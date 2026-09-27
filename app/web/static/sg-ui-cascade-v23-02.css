@@ -307,6 +307,9 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 }
 
 @media(max-width:900px){
+  body.page-cascade .cs-import-form>.cnv1-compact-protocol-actions{
+    position:static
+  }
   body.page-cascade .cs-channel-grid,
   body.page-cascade .cnv1-compact-protocol-grid{
     grid-template-columns:1fr
