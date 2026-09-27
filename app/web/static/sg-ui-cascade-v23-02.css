@@ -188,6 +188,12 @@ body.page-cascade .cs-import-form{
   display:grid;
   gap:10px
 }
+/* Keep the primary import action level with the export action in the left card. */
+body.page-cascade .cs-import-form>.cnv1-compact-protocol-actions{
+  position:absolute;
+  top:136px;
+  right:14px
+}
 body.page-cascade .cs-import-form>label{display:grid;gap:5px}
 body.page-cascade .cs-import-form input[type="text"],
 body.page-cascade .cs-import-form input[type="file"],
