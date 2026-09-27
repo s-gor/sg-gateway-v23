@@ -87,6 +87,54 @@
           {% endif %}
         </div>
 
+        <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail" id="cascade-mode">
+          <header class="xps2-section-head">
+            <div>
+              <div class="cnv1-card-kicker">ПЕРЕКЛЮЧЕНИЕ</div>
+              <h3>Режим выбора канала</h3>
+              <p>Routing видит один выход Cascade. Здесь определяется, какой из четырёх transport используется между серверами.</p>
+            </div>
+          </header>
+
+          <form class="cs-mode-form" method="post" action="{{ url_for('cascade_mode') }}" data-cascade-mode-form>
+            <div class="xps2-choice-grid cs-mode-grid">
+              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Авто</strong><p>Первый готовый канал по заданному приоритету.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'auto' else '' }}"><input type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'auto' else 'Выбрать' }}</span></label>
+              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Приоритет</strong><p>Автоматический переход к следующему готовому каналу.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'priority' else '' }}"><input type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'priority' else 'Выбрать' }}</span></label>
+              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Вручную</strong><p>Зафиксировать один канал без автоматического переключения.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'manual' else '' }}"><input type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'manual' else 'Выбрать' }}</span></label>
+            </div>
+
+            <div class="xps2-parameter-list">
+              <article class="xps2-parameter-row is-visible">
+                <div class="xps2-parameter-title"><strong>Ручной канал</strong><span>Используется только в режиме «Вручную»</span></div>
+                <label><span>Канал</span><select name="manual_channel"><option value="">—</option>{% for channel in cascade.channels %}<option value="{{ channel.id }}" {% if cascade.manual_channel == channel.id %}selected{% endif %} {% if not channel.ready %}disabled{% endif %}>{{ channel.title }}</option>{% endfor %}</select></label>
+                <div class="xps2-parameter-note">Выберите один из 4 готовых каналов</div>
+              </article>
+            </div>
+
+            <div class="cs-priority-field">
+              <div class="xps2-section-head cs-priority-head"><div><div class="cnv1-card-kicker">ПРИОРИТЕТ</div><h3>Порядок каналов</h3><p>Перетащите карточки или используйте стрелки.</p></div></div>
+              <input type="hidden" name="priority" value="{{ cascade.priority | join(', ') }}" data-cascade-priority-input>
+              <div class="cs-priority-list" data-cascade-priority-list>
+                {% for channel_id in cascade.priority %}
+                <div class="cs-priority-item" draggable="true" data-priority-channel="{{ channel_id }}">
+                  <span class="cs-priority-rank">{{ loop.index }}</span>
+                  <strong>{{ priority_names.get(channel_id, channel_id) }}</strong>
+                  <div class="cs-priority-actions">
+                    <button type="button" class="button cs-priority-move" data-priority-move="up" title="Выше">↑</button>
+                    <button type="button" class="button cs-priority-move" data-priority-move="down" title="Ниже">↓</button>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <footer class="xps2-actions">
+              <p>Изменения применяются только после сохранения режима.</p>
+              <div><button class="button primary sg-ljd-key-action" type="submit">Сохранить режим</button></div>
+            </footer>
+          </form>
+        </section>
+
         <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail">
           <header class="xps2-section-head">
             <div>
@@ -216,53 +264,6 @@
           </div>
         </section>
 
-        <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail" id="cascade-mode">
-          <header class="xps2-section-head">
-            <div>
-              <div class="cnv1-card-kicker">ПЕРЕКЛЮЧЕНИЕ</div>
-              <h3>Режим выбора канала</h3>
-              <p>Routing видит один выход Cascade. Здесь определяется, какой из четырёх transport используется между серверами.</p>
-            </div>
-          </header>
-
-          <form class="cs-mode-form" method="post" action="{{ url_for('cascade_mode') }}" data-cascade-mode-form>
-            <div class="xps2-choice-grid cs-mode-grid">
-              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Авто</strong><p>Первый готовый канал по заданному приоритету.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'auto' else '' }}"><input type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'auto' else 'Выбрать' }}</span></label>
-              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Приоритет</strong><p>Автоматический переход к следующему готовому каналу.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'priority' else '' }}"><input type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'priority' else 'Выбрать' }}</span></label>
-              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Вручную</strong><p>Зафиксировать один канал без автоматического переключения.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'manual' else '' }}"><input type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'manual' else 'Выбрать' }}</span></label>
-            </div>
-
-            <div class="xps2-parameter-list">
-              <article class="xps2-parameter-row is-visible">
-                <div class="xps2-parameter-title"><strong>Ручной канал</strong><span>Используется только в режиме «Вручную»</span></div>
-                <label><span>Канал</span><select name="manual_channel"><option value="">—</option>{% for channel in cascade.channels %}<option value="{{ channel.id }}" {% if cascade.manual_channel == channel.id %}selected{% endif %} {% if not channel.ready %}disabled{% endif %}>{{ channel.title }}</option>{% endfor %}</select></label>
-                <div class="xps2-parameter-note">Выберите один из 4 готовых каналов</div>
-              </article>
-            </div>
-
-            <div class="cs-priority-field">
-              <div class="xps2-section-head cs-priority-head"><div><div class="cnv1-card-kicker">ПРИОРИТЕТ</div><h3>Порядок каналов</h3><p>Перетащите карточки или используйте стрелки.</p></div></div>
-              <input type="hidden" name="priority" value="{{ cascade.priority | join(', ') }}" data-cascade-priority-input>
-              <div class="cs-priority-list" data-cascade-priority-list>
-                {% for channel_id in cascade.priority %}
-                <div class="cs-priority-item" draggable="true" data-priority-channel="{{ channel_id }}">
-                  <span class="cs-priority-rank">{{ loop.index }}</span>
-                  <strong>{{ priority_names.get(channel_id, channel_id) }}</strong>
-                  <div class="cs-priority-actions">
-                    <button type="button" class="button cs-priority-move" data-priority-move="up" title="Выше">↑</button>
-                    <button type="button" class="button cs-priority-move" data-priority-move="down" title="Ниже">↓</button>
-                  </div>
-                </div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <footer class="xps2-actions">
-              <p>Изменения применяются только после сохранения режима.</p>
-              <div><button class="button primary sg-ljd-key-action" type="submit">Сохранить режим</button></div>
-            </footer>
-          </form>
-        </section>
       </div>
     </article>
   </section>
