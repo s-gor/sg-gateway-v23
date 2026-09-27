@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from app.cascade import bundle as cascade_bundle
 from app.cascade import runtime
 from app.cascade.adapters import xray_outbound
 from app.cascade.bundle import BUNDLE_FORMAT, CHANNEL_SPECS, validate_bundle
@@ -66,15 +68,57 @@ def _mark_all_ready(path: Path) -> None:
     path.write_text(json.dumps(state), encoding="utf-8")
 
 
-def test_bundle_requires_all_nine_channels():
+def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(_bundle())
     assert checked["complete"] is True
     assert len(checked["present"]) == 9
-    broken = _bundle()
-    broken["channels"] = broken["channels"][:-1]
-    checked = validate_bundle(broken)
+
+    partial = _bundle()
+    partial["channels"] = [
+        item for item in partial["channels"] if item["id"] == "awg31"
+    ]
+    checked = validate_bundle(partial)
     assert checked["complete"] is False
-    assert len(checked["missing"]) == 1
+    assert checked["present"] == ["awg31"]
+    assert len(checked["missing"]) == 8
+
+    empty = _bundle()
+    empty["channels"] = []
+    with pytest.raises(cascade_bundle.CascadeBundleError, match="ни одного"):
+        validate_bundle(empty)
+
+
+def test_service_client_without_https_requests_only_four_non_tls_channels(monkeypatch):
+    captured = {}
+
+    monkeypatch.setattr(cascade_bundle, "tls_overview", lambda: {"https_ready": False})
+    monkeypatch.setattr(cascade_bundle, "list_clients", lambda: [])
+
+    def create(name, access):
+        captured["name"] = name
+        captured["access"] = access
+        return 41
+
+    monkeypatch.setattr(cascade_bundle, "create_client", create)
+    monkeypatch.setattr(
+        cascade_bundle,
+        "get_client",
+        lambda client_id: SimpleNamespace(
+            id=client_id,
+            name=cascade_bundle.SERVICE_CLIENT_NAME,
+            expires_at=None,
+        ),
+    )
+
+    client = cascade_bundle._service_client()
+    assert client.id == 41
+    assert captured["name"] == cascade_bundle.SERVICE_CLIENT_NAME
+    assert captured["access"].split(",") == [
+        "amneziawg31",
+        "xray_reality_tcp",
+        "xray_xhttp_reality",
+        "mihomo",
+    ]
 
 
 def test_import_creates_nine_independent_channel_states(monkeypatch, tmp_path):
@@ -88,18 +132,26 @@ def test_import_creates_nine_independent_channel_states(monkeypatch, tmp_path):
     assert {item["status"] for item in result["channels"]} == {"unchecked"}
 
 
-def test_enable_is_strictly_nine_of_nine(monkeypatch, tmp_path):
+def test_enable_accepts_one_verified_channel(monkeypatch, tmp_path):
     state = _env(monkeypatch, tmp_path)
-    runtime.import_bundle(_bundle())
+    partial = _bundle()
+    partial["channels"] = [
+        item for item in partial["channels"] if item["id"] == "awg31"
+    ]
+    runtime.import_bundle(partial)
     raw = json.loads(state.read_text())
-    for channel in raw["channels"].values():
-        channel["ready"] = True
-        channel["status"] = "ready"
-    raw["channels"]["naiveproxy"]["ready"] = False
+    raw["channels"]["awg31"]["ready"] = True
+    raw["channels"]["awg31"]["status"] = "ready"
     raw["families"] = {"ipv4": True, "ipv6": False}
     state.write_text(json.dumps(raw))
-    with pytest.raises(runtime.CascadeError, match="9/9.*naiveproxy"):
-        runtime.enable()
+
+    monkeypatch.setattr(runtime, "_service_action", lambda *args, **kwargs: None)
+    monkeypatch.setattr(runtime, "_refresh_xray_runtime", lambda: None)
+
+    result = runtime.enable()
+    assert result["enabled"] is True
+    assert result["ready_count"] == 1
+    assert result["active_channel"] == "awg31"
 
 
 def test_auto_and_manual_select_real_channel(monkeypatch, tmp_path):
