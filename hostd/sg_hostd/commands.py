@@ -335,6 +335,55 @@ def _cascade_xray_refresh() -> HostCommandResult:
     return _sg_gateway_privileged_result("cascade.xray.refresh")
 
 
+def _cascade_ingress_refresh() -> HostCommandResult:
+    command = "cascade.ingress.refresh"
+    try:
+        from app.mihomo.service import build_candidate
+        from app.cascade.runtime import enabled as cascade_enabled
+
+        build_candidate()
+        split = apply_split_mihomo_singbox_runtime()
+
+        unit = "sg-gateway-cascade-awg-ingress.service"
+        if cascade_enabled():
+            service = subprocess.run(
+                ["systemctl", "enable", "--now", unit],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=90,
+            )
+            if service.returncode != 0:
+                return HostCommandResult(
+                    command=command,
+                    status="error",
+                    message=(service.stderr or service.stdout or "AWG Cascade ingress start failed").strip(),
+                    payload={"split": split},
+                )
+        else:
+            subprocess.run(
+                ["systemctl", "disable", "--now", unit],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=90,
+            )
+
+        return HostCommandResult(
+            command=command,
+            status="ok",
+            message="Cascade ingress runtimes refreshed",
+            payload={"split": split, "awg_bridge": bool(cascade_enabled())},
+        )
+    except Exception as exc:
+        return HostCommandResult(
+            command=command,
+            status="error",
+            message=str(exc),
+            payload={},
+        )
+
+
 def _cascade_service(action: str) -> HostCommandResult:
     command = f"cascade.service.{action}"
     if action not in {"start", "stop", "restart", "status"}:
@@ -927,6 +976,7 @@ _COMMANDS: dict[str, Callable[[], HostCommandResult]] = {
     "warp.export_json": _warp_export_json,
     "cascade.awg.test": _cascade_awg_test,
     "cascade.xray.refresh": _cascade_xray_refresh,
+    "cascade.ingress.refresh": _cascade_ingress_refresh,
     "cascade.service.start": _cascade_service_start,
     "cascade.service.stop": _cascade_service_stop,
     "cascade.service.restart": _cascade_service_restart,
