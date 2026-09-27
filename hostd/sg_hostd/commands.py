@@ -331,6 +331,10 @@ def _cascade_awg_test() -> HostCommandResult:
     return _sg_gateway_privileged_result("cascade.awg.test")
 
 
+def _cascade_xray_refresh() -> HostCommandResult:
+    return _sg_gateway_privileged_result("cascade.xray.refresh")
+
+
 def _cascade_service(action: str) -> HostCommandResult:
     command = f"cascade.service.{action}"
     if action not in {"start", "stop", "restart", "status"}:
@@ -922,6 +926,7 @@ _COMMANDS: dict[str, Callable[[], HostCommandResult]] = {
     "warp.test": _warp_test,
     "warp.export_json": _warp_export_json,
     "cascade.awg.test": _cascade_awg_test,
+    "cascade.xray.refresh": _cascade_xray_refresh,
     "cascade.service.start": _cascade_service_start,
     "cascade.service.stop": _cascade_service_stop,
     "cascade.service.restart": _cascade_service_restart,
