@@ -339,8 +339,6 @@ def _cascade_ingress_refresh() -> HostCommandResult:
     command = "cascade.ingress.refresh"
     try:
         from app.mihomo.service import build_candidate
-        from app.cascade.runtime import enabled as cascade_enabled
-
         build_candidate()
         split = apply_split_mihomo_singbox_runtime()
 
@@ -383,28 +381,19 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                 naive_refreshed = True
 
         unit = "sg-gateway-cascade-awg-ingress.service"
-        if cascade_enabled():
-            service = subprocess.run(
-                ["systemctl", "enable", "--now", unit],
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=90,
-            )
-            if service.returncode != 0:
-                return HostCommandResult(
-                    command=command,
-                    status="error",
-                    message=(service.stderr or service.stdout or "AWG Cascade ingress start failed").strip(),
-                    payload={"split": split},
-                )
-        else:
-            subprocess.run(
-                ["systemctl", "disable", "--now", unit],
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=90,
+        service = subprocess.run(
+            ["systemctl", "enable", "--now", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=90,
+        )
+        if service.returncode != 0:
+            return HostCommandResult(
+                command=command,
+                status="error",
+                message=(service.stderr or service.stdout or "AWG shared Routing ingress start failed").strip(),
+                payload={"split": split},
             )
 
         return HostCommandResult(
@@ -413,7 +402,7 @@ def _cascade_ingress_refresh() -> HostCommandResult:
             message="Cascade ingress runtimes refreshed",
             payload={
                 "split": split,
-                "awg_bridge": bool(cascade_enabled()),
+                "awg_bridge": True,
                 "naiveproxy": naive_refreshed,
             },
         )
