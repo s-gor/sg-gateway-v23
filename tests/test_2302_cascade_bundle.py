@@ -24,13 +24,8 @@ def _bundle() -> dict:
     payloads = {
         "reality_tcp": "vless://11111111-2222-3333-4444-555555555555@gw.example:443?type=tcp&security=reality&flow=xtls-rprx-vision&sni=www.bing.com&fp=chrome&pbk=pk&sid=abcd#Reality",
         "xhttp_reality": "vless://11111111-2222-3333-4444-555555555555@gw.example:443?type=xhttp&security=reality&sni=www.bing.com&fp=chrome&pbk=pk&sid=abcd&path=%2Fsg&mode=stream-one&encryption=mlkem768x25519plus.native.0rtt#XHTTP",
-        "xhttp_tls": "vless://11111111-2222-3333-4444-555555555555@gw.example:443?type=xhttp&security=tls&sni=gw.example&alpn=h2&path=%2Fsgtls&mode=auto&encryption=mlkem768x25519plus.native.0rtt#XHTTP-TLS",
-        "hysteria2": "hysteria2://secret@gw.example:443/?sni=gw.example&insecure=0#H2",
         "awg31": "awg31://import/v1/test-payload",
         "mieru": "mierus://user:pass@gw.example?profile=default&port=443&protocol=TCP&multiplexing=MULTIPLEXING_LOW&handshake-mode=HANDSHAKE_STANDARD#Mieru",
-        "anytls": "anytls://secret@gw.example:443?security=tls&sni=gw.example&alpn=sg-anytls&fp=chrome&type=tcp#AnyTLS",
-        "tuic": "tuic://11111111-2222-3333-4444-555555555555:secret@gw.example:443?congestion_control=bbr&udp_relay_mode=native&alpn=h3&sni=gw.example#TUIC",
-        "naiveproxy": "naive+https://user:secret-password@gw.example:443#Naive",
     }
     return {
         "format": BUNDLE_FORMAT,
@@ -61,8 +56,8 @@ def _mark_all_ready(path: Path) -> None:
     state["families"] = {"ipv4": True, "ipv6": False}
     state["last_test"] = {
         "ok": True,
-        "ready_count": 9,
-        "required_count": 9,
+        "ready_count": 4,
+        "required_count": 4,
         "checked_at": "2026-09-25T08:01:00+00:00",
     }
     path.write_text(json.dumps(state), encoding="utf-8")
@@ -71,7 +66,7 @@ def _mark_all_ready(path: Path) -> None:
 def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(_bundle())
     assert checked["complete"] is True
-    assert len(checked["present"]) == 9
+    assert len(checked["present"]) == 4
 
     partial = _bundle()
     partial["channels"] = [
@@ -80,7 +75,7 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(partial)
     assert checked["complete"] is False
     assert checked["present"] == ["awg31"]
-    assert len(checked["missing"]) == 8
+    assert len(checked["missing"]) == 3
 
     empty = _bundle()
     empty["channels"] = []
@@ -88,10 +83,9 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
         validate_bundle(empty)
 
 
-def test_service_client_without_https_requests_only_four_non_tls_channels(monkeypatch):
+def test_service_client_requests_exactly_four_cascade_channels(monkeypatch):
     captured = {}
 
-    monkeypatch.setattr(cascade_bundle, "tls_overview", lambda: {"https_ready": False})
     monkeypatch.setattr(cascade_bundle, "list_clients", lambda: [])
 
     def create(name, access):
@@ -121,14 +115,14 @@ def test_service_client_without_https_requests_only_four_non_tls_channels(monkey
     ]
 
 
-def test_import_creates_nine_independent_channel_states(monkeypatch, tmp_path):
+def test_import_creates_four_independent_channel_states(monkeypatch, tmp_path):
     state = _env(monkeypatch, tmp_path)
     result = runtime.import_bundle(_bundle(), name="Exit Amsterdam")
     assert state.is_file()
     assert result["configured"] is True
     assert result["ready_count"] == 0
-    assert result["required_count"] == 9
-    assert len(result["channels"]) == 9
+    assert result["required_count"] == 4
+    assert len(result["channels"]) == 4
     assert {item["status"] for item in result["channels"]} == {"unchecked"}
 
 
@@ -166,8 +160,8 @@ def test_auto_and_manual_select_real_channel(monkeypatch, tmp_path):
     assert core["protocol"] == "socks"
     assert core["settings"]["servers"][0] == {"address": "127.0.0.1", "port": 10490}
 
-    manual = runtime.set_mode("manual", manual_channel="anytls")
-    assert manual["active_channel"] == "anytls"
+    manual = runtime.set_mode("manual", manual_channel="mieru")
+    assert manual["active_channel"] == "mieru"
     assert runtime.outbound()["settings"]["servers"][0]["address"] == "127.0.0.1"
 
     awg = runtime.set_mode("manual", manual_channel="awg31")
@@ -179,9 +173,9 @@ def test_priority_reorders_auto_selection(monkeypatch, tmp_path):
     state = _env(monkeypatch, tmp_path)
     runtime.import_bundle(_bundle())
     _mark_all_ready(state)
-    runtime.set_mode("priority", priority=["anytls", "tuic", "hysteria2"])
+    runtime.set_mode("priority", priority=["awg31", "mieru", "xhttp_reality"])
     result = runtime.enable()
-    assert result["active_channel"] == "anytls"
+    assert result["active_channel"] == "awg31"
 
 
 def test_xray_adapter_preserves_reality_and_xhttp_contracts():
@@ -197,7 +191,3 @@ def test_xray_adapter_preserves_reality_and_xhttp_contracts():
     assert xhttp["streamSettings"]["network"] == "xhttp"
     assert xhttp["streamSettings"]["xhttpSettings"]["path"] == "/sg"
     assert xhttp["streamSettings"]["xhttpSettings"]["mode"] == "stream-one"
-
-    hysteria = xray_outbound(by_id["hysteria2"])
-    assert hysteria["protocol"] == "hysteria"
-    assert hysteria["settings"]["version"] == 2
