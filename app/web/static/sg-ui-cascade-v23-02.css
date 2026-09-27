@@ -34,8 +34,7 @@ body.page-cascade :is(
   .xps2-parameter-row input:not([type="checkbox"]):not([type="radio"]),
   .xps2-parameter-row select,
   .cs-import-form input[type="text"],
-  .cs-import-form input[type="file"],
-  .cs-import-form textarea
+  .cs-import-form input[type="file"]
 ){
   border-radius:var(--sg-ui-control-radius,9px)
 }
@@ -190,21 +189,9 @@ body.page-cascade .cs-import-form{
 }
 body.page-cascade .cs-import-form>label{display:grid;gap:5px}
 body.page-cascade .cs-import-form input[type="text"],
-body.page-cascade .cs-import-form input[type="file"],
-body.page-cascade .cs-import-form textarea{
+body.page-cascade .cs-import-form input[type="file"]{
   width:100%
 }
-body.page-cascade .cs-import-form textarea{
-  min-height:86px;
-  resize:vertical;
-  font:10px ui-monospace,SFMono-Regular,Consolas,monospace
-}
-body.page-cascade .cs-import-form details,
-body.page-cascade .cs-import-form summary{
-  color:var(--sg-muted);
-  font-size:10px
-}
-body.page-cascade .cs-import-form summary{cursor:pointer}
 body.page-cascade .cs-family{
   display:flex;
   align-items:center;
