@@ -129,20 +129,13 @@ def render_caddyfile(settings: NaiveProxySettings, users: list[NaiveProxyUser]) 
     # Explicit high-port listener and explicit SG-Gateway certificate avoid any
     # attempt by this Caddy instance to claim ports 80/443 or run ACME itself.
     order_line = "    order forward_proxy before reverse_proxy\n" if active else ""
-    cascade_upstream = ""
-    try:
-        from app.cascade.runtime import enabled as cascade_enabled
-
-        if cascade_enabled():
-            cascade_upstream = "        upstream socks5://127.0.0.1:10490\n"
-    except Exception:
-        cascade_upstream = ""
+    routing_upstream = "        upstream socks5://127.0.0.1:10492\n"
 
     proxy_block = (
         "    forward_proxy {\n"
         + auth
         + "\n"
-        + cascade_upstream
+        + routing_upstream
         + "        hide_ip\n        hide_via\n        probe_resistance\n    }\n"
         if active
         else ""
