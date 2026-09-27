@@ -292,11 +292,43 @@ def _geofiles_rollback() -> HostCommandResult:
 
 
 def _routing_apply() -> HostCommandResult:
-    return _sg_gateway_privileged_result("routing.apply")
+    result = _sg_gateway_privileged_result("routing.apply")
+    if result.status != "ok":
+        return result
+    ingress = _cascade_ingress_refresh()
+    if ingress.status != "ok":
+        return HostCommandResult(
+            command="routing.apply",
+            status="error",
+            message=ingress.message,
+            payload={"routing": result.payload, "ingress": ingress.payload},
+        )
+    return HostCommandResult(
+        command="routing.apply",
+        status="ok",
+        message=result.message,
+        payload={"routing": result.payload, "ingress": ingress.payload},
+    )
 
 
 def _routing_rollback() -> HostCommandResult:
-    return _sg_gateway_privileged_result("routing.rollback")
+    result = _sg_gateway_privileged_result("routing.rollback")
+    if result.status != "ok":
+        return result
+    ingress = _cascade_ingress_refresh()
+    if ingress.status != "ok":
+        return HostCommandResult(
+            command="routing.rollback",
+            status="error",
+            message=ingress.message,
+            payload={"routing": result.payload, "ingress": ingress.payload},
+        )
+    return HostCommandResult(
+        command="routing.rollback",
+        status="ok",
+        message=result.message,
+        payload={"routing": result.payload, "ingress": ingress.payload},
+    )
 
 
 def _warp_install() -> HostCommandResult:
