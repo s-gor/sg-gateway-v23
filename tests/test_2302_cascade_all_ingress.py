@@ -6,22 +6,22 @@ from app.cascade import awg_ingress
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_mihomo_server_routes_match_to_shared_cascade_socks():
+def test_mihomo_server_routes_match_to_shared_routing_socks():
     source = (ROOT / "app/mihomo/service.py").read_text(encoding="utf-8")
-    assert '"SG-Cascade"' in source
+    assert '"SG-Routing"' in source
     assert '"    type: socks5"' in source
     assert '"    server: 127.0.0.1"' in source
-    assert '"    port: 10490"' in source
-    assert 'cascade_rule = "  - MATCH,SG-Cascade"' in source
+    assert '"    port: 10492"' in source
+    assert 'routing_rule = "  - MATCH,SG-Routing"' in source
 
 
-def test_singbox_server_routes_final_to_shared_cascade_socks():
+def test_singbox_server_routes_final_to_shared_routing_socks():
     source = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")
     assert '"type": "socks"' in source
-    assert '"tag": "cascade"' in source
+    assert '"tag": "sg-routing"' in source
     assert '"server": "127.0.0.1"' in source
-    assert '"server_port": 10490' in source
-    assert 'final_outbound = "cascade"' in source
+    assert '"server_port": 10492' in source
+    assert 'final_outbound = "sg-routing"' in source
 
 
 def test_awg_transparent_bridge_uses_tproxy_and_shared_socks():
@@ -33,7 +33,7 @@ def test_awg_transparent_bridge_uses_tproxy_and_shared_socks():
         "type": "socks",
         "tag": "cascade",
         "server": "127.0.0.1",
-        "server_port": 10490,
+        "server_port": 10492,
         "version": "5",
     }]
     assert config["route"]["final"] == "cascade"
@@ -62,9 +62,9 @@ def test_clean_install_includes_awg_ingress_service():
     ) in installer
 
 
-def test_naiveproxy_routes_through_local_cascade_upstream():
+def test_naiveproxy_routes_through_shared_routing_upstream():
     source = (ROOT / "app/naiveproxy/runtime.py").read_text(encoding="utf-8")
-    assert "upstream socks5://127.0.0.1:10490" in source
+    assert "upstream socks5://127.0.0.1:10492" in source
 
 
 def test_hostd_refreshes_naiveproxy_when_runtime_exists():
