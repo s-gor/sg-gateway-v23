@@ -825,6 +825,26 @@ def _render_server_yaml(
         listeners.append("\n".join(lines))
 
     listener_block = ["listeners:", *listeners] if listeners else ["listeners: []"]
+
+    cascade_proxy: list[str] = []
+    cascade_rule = "  - MATCH,DIRECT"
+    try:
+        from app.cascade.runtime import enabled as cascade_enabled
+
+        if cascade_enabled():
+            cascade_proxy = [
+                "proxies:",
+                '  - name: "SG-Cascade"',
+                "    type: socks5",
+                "    server: 127.0.0.1",
+                "    port: 10490",
+                "    udp: true",
+            ]
+            cascade_rule = "  - MATCH,SG-Cascade"
+    except Exception:
+        cascade_proxy = []
+        cascade_rule = "  - MATCH,DIRECT"
+
     return "\n".join(
         [
             "# Managed by SG-Gateway. Do not edit by hand.",
@@ -833,8 +853,9 @@ def _render_server_yaml(
             "ipv6: true",
             "allow-lan: false",
             *listener_block,
+            *cascade_proxy,
             "rules:",
-            "  - MATCH,DIRECT",
+            cascade_rule,
             "",
         ]
     )
