@@ -13,31 +13,30 @@ def test_connections_uses_explicit_shared_page_hooks():
     assert 'data-sg-section="connections-head"' in source
 
 
-def test_connections_uses_framed_outer_contract():
-    css = (STATIC / "sg-ui-connections-v22-08.css").read_text(encoding="utf-8")
+def test_connections_uses_the_same_shared_frame_as_outbounds():
+    shared = (STATIC / "sg-page-frame-routing-v1.css").read_text(encoding="utf-8")
+
+    assert ":is(.cnv1-page, .ob49-page, .mtv2-page, .hlpv1-page)" in shared
+    assert ":is(.cnv1-heading, .ob49-heading, .mtv2-heading, .hlpv1-heading)" in shared
+    assert ":is(.cv2-heading-actions-actions, .cnv1-heading-actions, .ob49-heading-actions, .mtv2-heading-actions, .hlpv1-heading-actions)" in shared
+
     for declaration in (
-        "box-sizing: border-box;",
-        "display: grid;",
-        "padding: 0 18px 18px;",
-        "border: 1px solid var(--sgpf-line-strong);",
-        "border-radius: 16px;",
-        "background: var(--sgpf-page-bg);",
-        "box-shadow: var(--sgpf-shadow);",
-        "min-height: 78px;",
-        "margin: 0 -18px;",
-        "padding: 12px 18px;",
-        "border-bottom: 1px solid var(--sgpf-line-strong);",
+        "border: 1px solid var(--sgpf-line-strong) !important;",
+        "border-radius: 16px !important;",
+        "background: var(--sgpf-page-bg) !important;",
+        "min-height: 78px !important;",
+        "padding: 12px 18px !important;",
+        "border-bottom: 1px solid var(--sgpf-line-strong) !important;",
+        "padding: 0 18px 18px !important;",
+        "margin: 0 -18px !important;",
     ):
-        assert declaration in css
+        assert declaration in shared
 
 
-def test_connections_mobile_header_uses_framed_inset():
-    css = (STATIC / "sg-ui-connections-v22-08.css").read_text(encoding="utf-8")
-    assert "@media (max-width: 760px)" in css
-    assert "padding: 0 10px 10px;" in css
-    assert "margin-right: -10px;" in css
-    assert "margin-left: -10px;" in css
-    assert "padding: 12px 10px;" in css
-    assert ".sg-ui-connections-head .sg-ui-actions {" in css
-    assert "width: 100%;" in css
-
+def test_connections_mobile_header_uses_the_shared_mobile_frame():
+    shared = (STATIC / "sg-page-frame-routing-v1.css").read_text(encoding="utf-8")
+    assert "@media (max-width: 760px)" in shared
+    assert "gap: 10px !important;" in shared
+    assert "padding: 0 10px 10px !important;" in shared
+    assert "margin-right: -10px !important;" in shared
+    assert "margin-left: -10px !important;" in shared
