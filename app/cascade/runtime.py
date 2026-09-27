@@ -150,8 +150,8 @@ def _service_action(action: str, *, required: bool) -> None:
         raise CascadeError(result.message or f"Cascade service {action} failed")
 
 
-def _refresh_xray_runtime() -> None:
-    """Rebuild the live Xray config with the current Cascade state transactionally."""
+def _refresh_xray_runtime_root() -> None:
+    """Root-only rebuild of the live Xray config with current Cascade state."""
     from app.routing.runtime import (
         atomic_write_json,
         build_full_config,
@@ -181,11 +181,30 @@ def _refresh_xray_runtime() -> None:
             restart_status, restart_message = restart_xray(required=True)
             if restart_status == "error":
                 raise CascadeError(restart_message)
-    except Exception:
-        atomic_write_json(target, old, 0o600)
-        if was_active:
-            restart_xray(required=False)
-        raise
+    except Exception as exc:
+        try:
+            atomic_write_json(target, old, 0o600)
+            if was_active:
+                restart_xray(required=False)
+        finally:
+            if isinstance(exc, CascadeError):
+                raise
+            raise CascadeError(str(exc)) from exc
+
+
+def _refresh_xray_runtime() -> None:
+    """Refresh Xray through the privileged host helper from the web process."""
+    if os.geteuid() == 0:
+        _refresh_xray_runtime_root()
+        return
+
+    from app.hostd.client import run_hostd_command
+
+    result = run_hostd_command("cascade.xray.refresh", timeout=180)
+    if result.status != "ok":
+        raise CascadeError(
+            result.message or "Не удалось применить Cascade в Xray через sg-hostd"
+        )
 
 
 def _routing_uses_cascade() -> bool:
@@ -277,14 +296,16 @@ def set_mode(mode: str, *, manual_channel: str = "", priority: list[str] | None 
         try:
             _service_action("restart", required=True)
             _refresh_xray_runtime()
-        except Exception:
+        except Exception as exc:
             _atomic_write_json(state_path(), previous, 0o600)
             _service_action("restart", required=False)
             try:
                 _refresh_xray_runtime()
             except Exception:
                 pass
-            raise
+            if isinstance(exc, CascadeError):
+                raise
+            raise CascadeError(str(exc)) from exc
     return overview()
 
 def test_all_channels(*, timeout: int = 25) -> dict:
@@ -403,7 +424,7 @@ def enable() -> dict:
         if channels:
             _service_action("restart", required=True)
         _refresh_xray_runtime()
-    except Exception:
+    except Exception as exc:
         _atomic_write_json(state_path(), previous, 0o600)
         if channels:
             _service_action("stop", required=False)
@@ -411,7 +432,9 @@ def enable() -> dict:
             _refresh_xray_runtime()
         except Exception:
             pass
-        raise
+        if isinstance(exc, CascadeError):
+            raise
+        raise CascadeError(str(exc)) from exc
     return overview()
 
 def disable() -> dict:
@@ -429,14 +452,16 @@ def disable() -> dict:
     try:
         _service_action("stop", required=False)
         _refresh_xray_runtime()
-    except Exception:
+    except Exception as exc:
         _atomic_write_json(state_path(), previous, 0o600)
         _service_action("restart", required=False)
         try:
             _refresh_xray_runtime()
         except Exception:
             pass
-        raise
+        if isinstance(exc, CascadeError):
+            raise
+        raise CascadeError(str(exc)) from exc
     return overview()
 
 def family_capabilities() -> dict[str, bool]:
