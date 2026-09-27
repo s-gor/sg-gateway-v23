@@ -60,3 +60,15 @@ def test_clean_install_includes_awg_ingress_service():
         'install -m 0644 "$PREFIX/deploy/sg-gateway-cascade-awg-ingress.service" '
         "/etc/systemd/system/sg-gateway-cascade-awg-ingress.service"
     ) in installer
+
+
+def test_naiveproxy_routes_through_local_cascade_upstream():
+    source = (ROOT / "app/naiveproxy/runtime.py").read_text(encoding="utf-8")
+    assert "upstream socks5://127.0.0.1:10490" in source
+
+
+def test_hostd_refreshes_naiveproxy_when_runtime_exists():
+    source = (ROOT / "hostd/sg_hostd/commands.py").read_text(encoding="utf-8")
+    assert 'Path("/var/lib/sg-gateway/naiveproxy/state.json")' in source
+    assert "NaiveProxySettings" in source
+    assert '["systemctl", "restart", "sg-gateway-naiveproxy.service"]' in source
