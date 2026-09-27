@@ -150,6 +150,8 @@ def test_enable_accepts_one_verified_channel(monkeypatch, tmp_path):
 
 def test_auto_and_manual_select_real_channel(monkeypatch, tmp_path):
     state = _env(monkeypatch, tmp_path)
+    monkeypatch.setattr(runtime, "_service_action", lambda *args, **kwargs: None)
+    monkeypatch.setattr(runtime, "_refresh_xray_runtime", lambda: None)
     runtime.import_bundle(_bundle())
     _mark_all_ready(state)
 
@@ -171,6 +173,8 @@ def test_auto_and_manual_select_real_channel(monkeypatch, tmp_path):
 
 def test_priority_reorders_auto_selection(monkeypatch, tmp_path):
     state = _env(monkeypatch, tmp_path)
+    monkeypatch.setattr(runtime, "_service_action", lambda *args, **kwargs: None)
+    monkeypatch.setattr(runtime, "_refresh_xray_runtime", lambda: None)
     runtime.import_bundle(_bundle())
     _mark_all_ready(state)
     runtime.set_mode("priority", priority=["awg31", "mieru", "xhttp_reality"])
