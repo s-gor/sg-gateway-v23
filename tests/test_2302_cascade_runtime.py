@@ -126,3 +126,41 @@ def test_disabled_cascade_rule_is_rejected(monkeypatch, tmp_path):
         runtime.sanitize_managed_fragment(
             {"routing": {"rules": [{"type": "field", "network": "tcp", "outboundTag": "cascade4"}]}}
         )
+
+
+def test_cascade_xray_refresh_uses_hostd_from_web_process(monkeypatch):
+    calls = []
+
+    class Result:
+        status = "ok"
+        message = "ok"
+
+    monkeypatch.setattr(cascade.os, "geteuid", lambda: 996)
+
+    import app.hostd.client as hostd_client
+
+    def fake_run(command, timeout=5):
+        calls.append((command, timeout))
+        return Result()
+
+    monkeypatch.setattr(hostd_client, "run_hostd_command", fake_run)
+    cascade._refresh_xray_runtime()
+    assert calls == [("cascade.xray.refresh", 180)]
+
+
+def test_cascade_xray_refresh_hostd_failure_becomes_cascade_error(monkeypatch):
+    class Result:
+        status = "error"
+        message = "hostd refresh failed"
+
+    monkeypatch.setattr(cascade.os, "geteuid", lambda: 996)
+
+    import app.hostd.client as hostd_client
+    monkeypatch.setattr(
+        hostd_client,
+        "run_hostd_command",
+        lambda command, timeout=5: Result(),
+    )
+
+    with pytest.raises(cascade.CascadeError, match="hostd refresh failed"):
+        cascade._refresh_xray_runtime()
