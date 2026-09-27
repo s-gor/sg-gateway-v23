@@ -189,3 +189,10 @@ def test_cascade_channel_card_markup_matches_connections_profile_cards():
     assert "xps2-choice-status" in sample
     assert "cs-channel-head" not in sample
     assert "cs-channel-icon" not in sample
+
+
+def test_cascade_mode_controls_are_above_channel_cards():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    assert template.index('id="cascade-mode"') < template.index(
+        '<div class="cnv1-card-kicker">КАНАЛЫ</div>'
+    )
