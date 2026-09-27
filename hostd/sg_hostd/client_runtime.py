@@ -1164,12 +1164,13 @@ def _render_xray_config(rows) -> str:
                 "sniffing": sniffing,
             })
 
-    if not inbounds:
-        raise ClientRuntimeError("У активных клиентов не выбран ни один Xray-профиль")
-
     try:
-        from app.routing.runtime import build_managed_outbounds
+        from app.routing.runtime import (
+            build_managed_outbounds,
+            ensure_shared_routing_inbound,
+        )
 
+        inbounds = ensure_shared_routing_inbound(inbounds)
         outbounds = build_managed_outbounds([])
     except Exception as exc:
         raise ClientRuntimeError(str(exc)) from exc
