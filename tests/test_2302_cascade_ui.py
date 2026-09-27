@@ -98,7 +98,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
     assert "Создать / скачать bundle" in template
-    assert "Служебный доступ по 4 каналам" in template
+    assert "Служебный доступ Cascade" in template
     assert "cascade.ready_count < 1" in template
     assert "SERVER-TO-SERVER · 4 КАНАЛА" in template
     assert "СЕРВЕР ВАШИХ КЛИЕНТОВ" in template
