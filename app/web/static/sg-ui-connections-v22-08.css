@@ -44,6 +44,7 @@
 
 .sg-ui-connections-head > div:first-child {
   min-width: 0;
+  transform: translateY(8px);
 }
 
 .sg-ui-connections-head h1 {
@@ -82,8 +83,9 @@ body.page-connections .cnv1-heading.sg-ui-page-head {
 }
 
 body.page-connections .cnv1-heading-actions.sg-ui-actions {
-  align-self: flex-start;
+  align-self: center;
   gap: var(--sg-ui-grid-gap, 12px);
+  transform: translateY(8px);
 }
 
 body.page-connections :is(
@@ -241,6 +243,11 @@ body.page-connections .xps2-naiveproxy-body .cnv1-form-actions {
 @media (max-width: 760px) {
   body.page-connections .cnv1-heading-actions.sg-ui-actions {
     align-self: stretch;
+    transform: none;
+  }
+
+  .sg-ui-connections-head > div:first-child {
+    transform: none;
   }
 
   body.page-connections .cnv1-engine-xray .sg-ui-rail {
