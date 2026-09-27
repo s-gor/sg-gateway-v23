@@ -99,10 +99,12 @@ def test_cascade_dashboard_has_nine_real_channel_slots():
     ):
         assert f'("{channel_id}",' in source
     assert "for channel in cascade.channels" in template
-    assert "Для включения Каскада должны быть готовы все девять" in template
+    assert "Для включения Каскада достаточно одного проверенного канала" in template
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
     assert "Создать / скачать bundle" in template
+    assert "Служебный доступ по доступным каналам" in template
+    assert "cascade.ready_count < 1" in template
     assert "СЕРВЕР ВАШИХ КЛИЕНТОВ" in template
     assert "ВЫХОДНОЙ СЕРВЕР" in template
     assert "К этому серверу подключаются ваши клиенты" in template
