@@ -25,7 +25,7 @@ def test_connections_uses_framed_outer_contract():
         "box-shadow: var(--sgpf-shadow);",
         "min-height: 128px;",
         "margin: 0 -18px;",
-        "padding: 12px 18px;",
+        "padding: 18px 18px;",
         "border-bottom: 1px solid var(--sgpf-line-strong);",
     ):
         assert declaration in css
