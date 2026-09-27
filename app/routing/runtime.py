@@ -24,6 +24,9 @@ LEGACY_ROUTING_TAGS = {"direct", "warp"}
 ALLOWED_ROUTING_TAGS = PUBLIC_ROUTING_TAGS | LEGACY_ROUTING_TAGS
 MANAGED_OUTBOUND_TAGS = ALLOWED_ROUTING_TAGS | {"warp-core", "cascade-core"}
 
+SHARED_ROUTING_INBOUND_TAG = "sg-shared-routing-in"
+SHARED_ROUTING_SOCKS_PORT = 10492
+
 
 def xray_config_path() -> Path:
     return Path(os.getenv("SG_GATEWAY_XRAY_CONFIG", "/usr/local/etc/xray/config.json"))
@@ -397,6 +400,33 @@ def build_managed_outbounds(existing_outbounds: list | None = None) -> list[dict
     return managed
 
 
+def shared_routing_inbound() -> dict:
+    """Internal SOCKS ingress used by non-Xray protocols to share Routing."""
+    return {
+        "tag": SHARED_ROUTING_INBOUND_TAG,
+        "listen": "127.0.0.1",
+        "port": SHARED_ROUTING_SOCKS_PORT,
+        "protocol": "socks",
+        "settings": {"auth": "noauth", "udp": True},
+        "sniffing": {
+            "enabled": True,
+            "destOverride": ["http", "tls", "quic"],
+            "routeOnly": True,
+        },
+    }
+
+
+def ensure_shared_routing_inbound(source: list[dict] | None) -> list[dict]:
+    inbounds = [
+        dict(item)
+        for item in (source or [])
+        if isinstance(item, dict)
+        and str(item.get("tag") or "") != SHARED_ROUTING_INBOUND_TAG
+    ]
+    inbounds.append(shared_routing_inbound())
+    return inbounds
+
+
 def build_full_config(
     routing_fragment: dict | None = None,
     *,
@@ -409,6 +439,11 @@ def build_full_config(
             "inbounds": [],
             "outbounds": [],
         }
+
+    inbounds = config.get("inbounds")
+    config["inbounds"] = ensure_shared_routing_inbound(
+        inbounds if isinstance(inbounds, list) else []
+    )
 
     outbounds = config.get("outbounds")
     config["outbounds"] = build_managed_outbounds(
