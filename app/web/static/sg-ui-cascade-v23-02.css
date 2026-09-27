@@ -183,6 +183,42 @@ body.page-cascade .cnv1-compact-protocol-actions .button{
   justify-content:center
 }
 
+body.page-cascade .cs-server-grid>.cnv1-compact-protocol-card{
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:16px
+}
+body.page-cascade .cs-server-grid>.cnv1-compact-protocol-card>.cnv1-compact-protocol-head{
+  grid-column:1/-1
+}
+body.page-cascade .cs-server-grid>.cnv1-compact-protocol-card>.cnv1-compact-protocol-endpoint{
+  grid-column:1;
+  align-self:start
+}
+body.page-cascade .cs-bundle-action-export{
+  grid-column:2;
+  grid-row:2;
+  align-self:start;
+  padding-top:10px
+}
+body.page-cascade .cs-import-form{
+  grid-column:1/-1;
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:16px
+}
+body.page-cascade .cs-import-form>label,
+body.page-cascade .cs-import-form>.cs-family{
+  grid-column:1
+}
+body.page-cascade .cs-bundle-action-import{
+  grid-column:2;
+  grid-row:1 / span 2;
+  align-self:end;
+  padding-bottom:1px
+}
+body.page-cascade .cs-import-form>label:last-of-type{
+  grid-column:1/-1
+}
+
 body.page-cascade .cs-import-form{
   display:grid;
   gap:10px
@@ -288,6 +324,22 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 }
 
 @media(max-width:900px){
+  body.page-cascade .cs-server-grid>.cnv1-compact-protocol-card,
+  body.page-cascade .cs-import-form{
+    grid-template-columns:1fr
+  }
+  body.page-cascade .cs-bundle-action-export,
+  body.page-cascade .cs-bundle-action-import,
+  body.page-cascade .cs-import-form>label,
+  body.page-cascade .cs-import-form>.cs-family,
+  body.page-cascade .cs-import-form>label:last-of-type{
+    grid-column:1;
+    grid-row:auto
+  }
+  body.page-cascade .cs-bundle-action-export,
+  body.page-cascade .cs-bundle-action-import{
+    padding:0
+  }
   body.page-cascade .cs-channel-grid,
   body.page-cascade .cnv1-compact-protocol-grid{
     grid-template-columns:1fr
