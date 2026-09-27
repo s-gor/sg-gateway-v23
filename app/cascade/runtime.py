@@ -266,9 +266,7 @@ def set_mode(mode: str, *, manual_channel: str = "", priority: list[str] | None 
         if manual not in CHANNEL_IDS:
             raise CascadeError("Выберите канал для ручного режима")
         channel = _channel_map(payload).get(manual)
-        if bool(payload.get("enabled")) and (
-            not isinstance(channel, dict) or not channel.get("ready")
-        ):
+        if not isinstance(channel, dict) or not channel.get("ready"):
             raise CascadeError("Выбранный ручной канал сейчас не готов")
         payload["manual_channel"] = manual
     payload["mode"] = selected
@@ -334,7 +332,7 @@ def test_all_channels(*, timeout: int = 25) -> dict:
     }
     payload["active_channel"] = _choose_active_channel(payload)
     payload["last_test"] = {
-        "ok": len(ready_items) == len(CHANNEL_IDS),
+        "ok": bool(ready_items),
         "ready_count": len(ready_items),
         "required_count": len(CHANNEL_IDS),
         "checked_at": _utc_now(),
@@ -348,7 +346,7 @@ def _multi_channel_enabled(state: dict) -> bool:
     if not bool(state.get("enabled")):
         return False
     channels = _channel_map(state)
-    return bool(channels) and all(
+    return bool(channels) and any(
         isinstance(channels.get(channel_id), dict) and channels[channel_id].get("ready")
         for channel_id in CHANNEL_IDS
     ) and bool(_choose_active_channel(state))
@@ -384,17 +382,6 @@ def enable() -> dict:
     previous = _clone(payload)
     channels = _channel_map(payload)
     if channels:
-        missing = [
-            channel_id
-            for channel_id in CHANNEL_IDS
-            if not isinstance(channels.get(channel_id), dict)
-            or not bool(channels[channel_id].get("ready"))
-        ]
-        if missing:
-            raise CascadeError(
-                "Каскад включается только при готовности 9/9 каналов. Не готовы: "
-                + ", ".join(missing)
-            )
         active = _choose_active_channel(payload)
         if not active:
             raise CascadeError("Нет готового канала, который можно сделать активным")
