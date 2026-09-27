@@ -1,6 +1,6 @@
 [Unit]
-Description=SG-Gateway Cascade transparent AWG ingress bridge
-After=network-online.target sg-gateway-cascade.service sg-gateway-awg.service sg-gateway-awg31.service
+Description=SG-Gateway shared Routing AWG ingress bridge
+After=network-online.target xray.service sg-gateway-awg.service sg-gateway-awg31.service
 Wants=network-online.target
 
 [Service]
