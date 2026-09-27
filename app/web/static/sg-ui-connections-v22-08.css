@@ -3,74 +3,16 @@
 
 /* Connections now follows the exact outer page/header contract used by
    System and Security. Keep protocol-card internals page-specific. */
-[data-sg-ui-page="connections"] {
-  box-sizing: border-box;
-  display: grid;
-  gap: 14px;
-  width: 100%;
-  max-width: none;
-  min-width: 0;
-  margin: 0;
-  padding: 0 18px 18px;
-  border: 1px solid var(--sgpf-line-strong);
-  border-radius: 16px;
-  background: var(--sgpf-page-bg);
-  box-shadow: var(--sgpf-shadow);
-}
-
-[data-sg-ui-page="connections"] > .sg-ui-page-head,
-[data-sg-ui-page="connections"] > [data-sg-section] {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: none;
-  min-width: 0;
-  margin-left: 0;
-  margin-right: 0;
-}
-
-.sg-ui-connections-head {
-  grid-column: 1 / -1;
-  width: auto;
-  min-height: 78px;
-  margin: 0 -18px;
-  padding: 12px 18px;
-  align-items: center;
-  border: 0;
-  border-bottom: 1px solid var(--sgpf-line-strong);
-  border-radius: 16px 16px 0 0;
-  background: var(--sgpf-header);
-  box-shadow: var(--sgpf-shadow);
-}
-
-.sg-ui-connections-head > div:first-child {
-  min-width: 0;
-}
-
 .sg-ui-connections-head h1 {
-  font-size: 27px;
-  line-height: 1.05;
+  margin: 6px 0 4px;
+  color: var(--sgpf-text);
+  font-size: clamp(32px, 3vw, 44px);
+  line-height: 1;
+  letter-spacing: -.04em;
 }
 
 .sg-ui-connections-head .sg-ui-actions {
   min-width: 0;
-}
-
-@media (max-width: 760px) {
-  [data-sg-ui-page="connections"] {
-    gap: 10px;
-    padding: 0 10px 10px;
-  }
-
-  .sg-ui-connections-head {
-    min-height: 0;
-    margin-right: -10px;
-    margin-left: -10px;
-    padding: 12px 10px;
-  }
-
-  .sg-ui-connections-head .sg-ui-actions {
-    width: 100%;
-  }
 }
 
 body.page-connections .cnv1-page.sg-ui-page {
@@ -82,7 +24,6 @@ body.page-connections .cnv1-heading.sg-ui-page-head {
 }
 
 body.page-connections .cnv1-heading-actions.sg-ui-actions {
-  align-self: flex-start;
   gap: var(--sg-ui-grid-gap, 12px);
 }
 
@@ -239,10 +180,6 @@ body.page-connections .xps2-naiveproxy-body .cnv1-form-actions {
 }
 
 @media (max-width: 760px) {
-  body.page-connections .cnv1-heading-actions.sg-ui-actions {
-    align-self: stretch;
-  }
-
   body.page-connections .cnv1-engine-xray .sg-ui-rail {
     padding-inline: var(--sg-ui-rail-inset, 14px);
   }
