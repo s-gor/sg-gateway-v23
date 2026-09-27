@@ -205,3 +205,13 @@ def test_cascade_setup_is_first_before_mode_channels_and_state():
     channels = template.index('<div class="cnv1-card-kicker">КАНАЛЫ</div>')
     state = template.index('<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>')
     assert setup < mode < channels < state
+
+
+def test_cascade_bundle_setup_card_is_compact_and_file_only():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    assert "Служебный доступ Cascade" in template
+    assert "Служебный доступ по 4 каналам" not in template
+    assert "Или вставить JSON вручную" not in template
+    file_pos = template.index("<span>Файл bundle</span>")
+    import_pos = template.index(">Импортировать bundle</button>", file_pos)
+    assert import_pos > file_pos
