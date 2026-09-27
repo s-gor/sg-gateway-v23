@@ -215,3 +215,14 @@ def test_cascade_bundle_setup_card_is_compact_and_file_only():
     file_pos = template.index("<span>Файл bundle</span>")
     import_pos = template.index(">Импортировать bundle</button>", file_pos)
     assert import_pos > file_pos
+
+
+def test_cascade_bundle_actions_use_top_right_card_space():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    assert "cs-bundle-action-export" in template
+    assert "cs-bundle-action-import" in template
+    assert ".cs-bundle-action-export" in css
+    assert ".cs-bundle-action-import" in css
+    assert "grid-template-columns:minmax(0,1fr) auto" in css
+    assert "grid-row:1 / span 2" in css
