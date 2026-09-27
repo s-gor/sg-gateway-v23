@@ -207,6 +207,17 @@ def _refresh_xray_runtime() -> None:
         )
 
 
+def _refresh_ingress_runtime() -> None:
+    """Refresh Mihomo, sing-box and transparent AWG ingress through hostd."""
+    from app.hostd.client import run_hostd_command
+
+    result = run_hostd_command("cascade.ingress.refresh", timeout=300)
+    if result.status != "ok":
+        raise CascadeError(
+            result.message or "Не удалось применить Cascade для всех входящих протоколов"
+        )
+
+
 def _routing_uses_cascade() -> bool:
     from app.routing.runtime import managed_routing_path
 
@@ -296,11 +307,13 @@ def set_mode(mode: str, *, manual_channel: str = "", priority: list[str] | None 
         try:
             _service_action("restart", required=True)
             _refresh_xray_runtime()
+            _refresh_ingress_runtime()
         except Exception as exc:
             _atomic_write_json(state_path(), previous, 0o600)
             _service_action("restart", required=False)
             try:
                 _refresh_xray_runtime()
+                _refresh_ingress_runtime()
             except Exception:
                 pass
             if isinstance(exc, CascadeError):
@@ -424,12 +437,14 @@ def enable() -> dict:
         if channels:
             _service_action("restart", required=True)
         _refresh_xray_runtime()
+        _refresh_ingress_runtime()
     except Exception as exc:
         _atomic_write_json(state_path(), previous, 0o600)
         if channels:
             _service_action("stop", required=False)
         try:
             _refresh_xray_runtime()
+            _refresh_ingress_runtime()
         except Exception:
             pass
         if isinstance(exc, CascadeError):
@@ -452,11 +467,13 @@ def disable() -> dict:
     try:
         _service_action("stop", required=False)
         _refresh_xray_runtime()
+        _refresh_ingress_runtime()
     except Exception as exc:
         _atomic_write_json(state_path(), previous, 0o600)
         _service_action("restart", required=False)
         try:
             _refresh_xray_runtime()
+            _refresh_ingress_runtime()
         except Exception:
             pass
         if isinstance(exc, CascadeError):
