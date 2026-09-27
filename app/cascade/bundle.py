@@ -10,15 +10,13 @@ from app.clients.repository import (
     get_client,
     get_primary_device,
     list_clients,
-    update_client,
 )
 from app.clients.runtime import ClientWorkflowError, apply_clients_runtime
-from app.security.tls import overview as tls_overview
 
 
 SERVICE_CLIENT_NAME = "SG Cascade Service"
 BUNDLE_FORMAT = "sg-cascade-bundle-v1"
-BASE_SERVICE_ACCESS = ",".join(
+SERVICE_ACCESS = ",".join(
     (
         "amneziawg31",
         "xray_reality_tcp",
@@ -26,27 +24,12 @@ BASE_SERVICE_ACCESS = ",".join(
         "mihomo",
     )
 )
-TLS_SERVICE_ACCESS = ",".join(
-    (
-        "xray_xhttp_tls",
-        "xray_hysteria2",
-        "anytls",
-        "tuic",
-        "naiveproxy",
-    )
-)
-SERVICE_ACCESS = f"{BASE_SERVICE_ACCESS},{TLS_SERVICE_ACCESS}"
 
 CHANNEL_SPECS = (
     ("reality_tcp", "Reality TCP", "xray-reality-tcp", "Xray"),
     ("xhttp_reality", "XHTTP Reality", "xray-xhttp-reality", "Xray"),
-    ("xhttp_tls", "XHTTP TLS", "xray-xhttp-tls", "Xray"),
-    ("hysteria2", "Hysteria2", "hysteria2", "Xray"),
     ("awg31", "AmneziaWG 3.1", "amneziawg31-uri", "AWG"),
     ("mieru", "Mieru", "mieru", "Mihomo"),
-    ("anytls", "AnyTLS", "anytls", "sing-box"),
-    ("tuic", "TUIC", "tuic", "sing-box"),
-    ("naiveproxy", "NaiveProxy", "naiveproxy", "NaiveProxy"),
 )
 
 
@@ -58,30 +41,17 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _service_access() -> str:
-    return SERVICE_ACCESS if bool(tls_overview().get("https_ready")) else BASE_SERVICE_ACCESS
-
-
 def _service_client():
-    access = _service_access()
     for client in list_clients():
-        if client.name != SERVICE_CLIENT_NAME:
-            continue
-        if access == SERVICE_ACCESS:
-            try:
-                update_client(client.id, SERVICE_CLIENT_NAME, client.expires_at, SERVICE_ACCESS)
-            except ValueError as exc:
-                raise CascadeBundleError(str(exc)) from exc
-            return get_client(client.id) or client
-        return client
+        if client.name == SERVICE_CLIENT_NAME:
+            return client
 
-    client_id = create_client(SERVICE_CLIENT_NAME, access)
+    client_id = create_client(SERVICE_CLIENT_NAME, SERVICE_ACCESS)
     if not client_id:
-        if access == BASE_SERVICE_ACCESS:
-            raise CascadeBundleError(
-                "Не удалось создать служебный доступ Каскада для доступных без HTTPS каналов"
-            )
-        raise CascadeBundleError("Не удалось создать служебный доступ Каскада")
+        raise CascadeBundleError(
+            "Не удалось создать служебный доступ Каскада "
+            "(Reality TCP, XHTTP Reality, AmneziaWG 3.1, Mieru)"
+        )
     client = get_client(client_id)
     if client is None:
         raise CascadeBundleError("Служебный клиент Каскада не найден после создания")
