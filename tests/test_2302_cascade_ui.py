@@ -196,3 +196,12 @@ def test_cascade_mode_controls_are_above_channel_cards():
     assert template.index('id="cascade-mode"') < template.index(
         '<div class="cnv1-card-kicker">КАНАЛЫ</div>'
     )
+
+
+def test_cascade_setup_is_first_before_mode_channels_and_state():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    setup = template.index('<div class="cnv1-card-kicker">НАСТРОЙКА</div>')
+    mode = template.index('id="cascade-mode"')
+    channels = template.index('<div class="cnv1-card-kicker">КАНАЛЫ</div>')
+    state = template.index('<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>')
+    assert setup < mode < channels < state
