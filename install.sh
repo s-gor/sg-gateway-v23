@@ -2296,6 +2296,9 @@ PYFULLUPLOAD
 stage_systemd_units() {
   # Old layered installers left overrides here. They must not survive a full install.
   rm -rf /etc/systemd/system/sg-hostd.service.d
+  # AWG Cascade uses ip netns. ProtectSystem=strict makes unlisted paths read-only,
+  # so create and explicitly allow the standard iproute2 namespace directory.
+  install -d -m 0755 /run/netns
   cat > /etc/systemd/system/sg-hostd.service <<EOF
 [Unit]
 Description=SG-Gateway privileged host helper
@@ -2322,7 +2325,7 @@ ProtectHome=true
 ProtectSystem=strict
 RuntimeDirectory=sg-gateway
 RuntimeDirectoryMode=0755
-ReadWritePaths=-/run/sg-gateway -${DATA_DIR} -${LOG_DIR} -${CONFIG_DIR} -/etc/mihomo -/var/lib/mihomo -/etc/sing-box -/var/lib/sing-box -/var/log/sing-box -/usr/local/etc/xray -/usr/local/share/xray -/etc/amnezia -/etc/sysctl.d -/etc/nginx -/etc/letsencrypt -/var/www/sg-gateway-acme -/var/www/sg-gateway-placeholder -/etc/systemd/system/sg-gateway.service.d
+ReadWritePaths=-/run/sg-gateway -/run/netns -${DATA_DIR} -${LOG_DIR} -${CONFIG_DIR} -/etc/mihomo -/var/lib/mihomo -/etc/sing-box -/var/lib/sing-box -/var/log/sing-box -/usr/local/etc/xray -/usr/local/share/xray -/etc/amnezia -/etc/sysctl.d -/etc/nginx -/etc/letsencrypt -/var/www/sg-gateway-acme -/var/www/sg-gateway-placeholder -/etc/systemd/system/sg-gateway.service.d
 
 [Install]
 WantedBy=multi-user.target
