@@ -43,13 +43,13 @@ def test_connections_22_08_css_uses_only_canonical_geometry_tokens():
     assert "calc(" not in css
 
 
-def test_connections_22_08_css_does_not_own_global_shell_but_owns_page_frame():
+def test_connections_22_08_css_does_not_own_global_or_shared_page_frame():
     css = _page_css()
     assert ".sg-content" not in css
     assert ".sg-shell" not in css
-    assert '[data-sg-ui-page="connections"] {' in css
-    assert "border: 1px solid var(--sgpf-line-strong);" in css
-    assert "padding: 0 18px 18px;" in css
+    assert '[data-sg-ui-page="connections"] {' not in css
+    assert "border: 1px solid var(--sgpf-line-strong);" not in css
+    assert "padding: 0 18px 18px;" not in css
 
 
 def test_connections_22_08_css_has_no_theme_palette_or_important_fence():
