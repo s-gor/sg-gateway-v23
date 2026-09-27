@@ -127,7 +127,7 @@ def run() -> int:
     if not Path(binary).is_file():
         raise CascadeAwgIngressError("sing-box не найден для AWG Cascade ingress")
 
-    runtime = Path("/run/sg-gateway/cascade")
+    runtime = Path("/run/sg-gateway/cascade-awg-ingress")
     runtime.mkdir(parents=True, exist_ok=True)
     config_path = runtime / "awg-ingress.json"
     config_path.write_text(
