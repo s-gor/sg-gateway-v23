@@ -112,6 +112,7 @@ MANAGED_PATHS=(
   etc/systemd/system/sg-gateway-awg3.service
   etc/systemd/system/sg-gateway-singbox.service
   etc/systemd/system/sg-gateway-cascade.service
+  etc/systemd/system/sg-gateway-cascade-awg-ingress.service
   etc/systemd/system/sg-gateway-udp-edge.service
   etc/systemd/system/mihomo.service
   etc/nginx/nginx.conf
@@ -2361,6 +2362,7 @@ EOF
 
   install -m 0644 "$PREFIX/deploy/sg-gateway-singbox.service" /etc/systemd/system/sg-gateway-singbox.service
   install -m 0644 "$PREFIX/deploy/sg-gateway-cascade.service" /etc/systemd/system/sg-gateway-cascade.service
+  install -m 0644 "$PREFIX/deploy/sg-gateway-cascade-awg-ingress.service" /etc/systemd/system/sg-gateway-cascade-awg-ingress.service
   install -m 0644 "$PREFIX/deploy/mihomo.service" /etc/systemd/system/mihomo.service
 
   install -d -m 0755 /etc/nginx/stream-conf.d /etc/nginx/sites-available /etc/nginx/sites-enabled
@@ -2525,7 +2527,7 @@ EOF
   nginx -t
   systemctl reload nginx.service
   systemctl daemon-reload
-  systemctl disable --now sg-gateway-cascade.service >/dev/null 2>&1 || true
+  systemctl disable --now sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service >/dev/null 2>&1 || true
   [[ "$(systemctl show -p User --value sg-hostd.service)" == "root" ]]
   [[ -z "$(systemctl show -p DropInPaths --value sg-hostd.service)" ]]
   if (( UPDATE_MODE == 0 )); then
@@ -3116,7 +3118,7 @@ create_backup() {
   for service in \
     sg-hostd.service xray.service mihomo.service \
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service \
-    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
+    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
     sg-gateway.service nginx.service; do
     active=0
     enabled=0
@@ -3139,7 +3141,7 @@ restore_backup() {
   systemctl stop \
     sg-gateway.service sg-hostd.service xray.service mihomo.service \
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service \
-    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-naiveproxy.service nginx.service \
+    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service nginx.service \
     >/dev/null 2>&1 || true
 
   rollback_remove_managed_paths /
@@ -3168,7 +3170,7 @@ restore_backup() {
   local services=(
     sg-hostd.service xray.service mihomo.service
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service
-    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service
+    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service
     sg-gateway.service nginx.service
   )
 
@@ -3259,7 +3261,7 @@ stage_backup_and_prepare() {
   systemctl stop \
     sg-gateway.service sg-hostd.service xray.service mihomo.service \
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service \
-    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
+    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
     >/dev/null 2>&1 || true
 
   rm -rf "$PREFIX.new" "$PREFIX"
@@ -3452,7 +3454,7 @@ restore_update_runtime_services() {
   local service
   for service in \
     mihomo.service sg-gateway-awg.service sg-gateway-awg3.service \
-    sg-gateway-awg31.service sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service; do
+    sg-gateway-awg31.service sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service; do
     if service_was_enabled_before_update "$service"; then
       systemctl_with_retry enable "$service"
     fi
