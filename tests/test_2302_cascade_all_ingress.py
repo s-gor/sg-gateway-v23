@@ -1,0 +1,62 @@
+from pathlib import Path
+
+from app.cascade import awg_ingress
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_mihomo_server_routes_match_to_shared_cascade_socks():
+    source = (ROOT / "app/mihomo/service.py").read_text(encoding="utf-8")
+    assert '"SG-Cascade"' in source
+    assert '"    type: socks5"' in source
+    assert '"    server: 127.0.0.1"' in source
+    assert '"    port: 10490"' in source
+    assert 'cascade_rule = "  - MATCH,SG-Cascade"' in source
+
+
+def test_singbox_server_routes_final_to_shared_cascade_socks():
+    source = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")
+    assert '"type": "socks"' in source
+    assert '"tag": "cascade"' in source
+    assert '"server": "127.0.0.1"' in source
+    assert '"server_port": 10490' in source
+    assert 'final_outbound = "cascade"' in source
+
+
+def test_awg_transparent_bridge_uses_tproxy_and_shared_socks():
+    config = awg_ingress._config()
+    assert {item["network"] for item in config["inbounds"]} == {"tcp", "udp"}
+    assert all(item["type"] == "tproxy" for item in config["inbounds"])
+    assert all(item["listen_port"] == 10491 for item in config["inbounds"])
+    assert config["outbounds"] == [{
+        "type": "socks",
+        "tag": "cascade",
+        "server": "127.0.0.1",
+        "server_port": 10490,
+        "version": "5",
+    }]
+    assert config["route"]["final"] == "cascade"
+
+
+def test_cascade_state_changes_refresh_every_ingress():
+    source = (ROOT / "app/cascade/runtime.py").read_text(encoding="utf-8")
+    assert 'run_hostd_command("cascade.ingress.refresh", timeout=300)' in source
+    assert source.count("_refresh_ingress_runtime()") >= 6
+
+
+def test_hostd_refreshes_proxy_and_awg_ingress_runtimes():
+    source = (ROOT / "hostd/sg_hostd/commands.py").read_text(encoding="utf-8")
+    assert '"cascade.ingress.refresh": _cascade_ingress_refresh' in source
+    assert "build_candidate()" in source
+    assert "apply_split_mihomo_singbox_runtime()" in source
+    assert '"sg-gateway-cascade-awg-ingress.service"' in source
+
+
+def test_clean_install_includes_awg_ingress_service():
+    installer = (ROOT / "install.sh").read_text(encoding="utf-8")
+    assert "etc/systemd/system/sg-gateway-cascade-awg-ingress.service" in installer
+    assert (
+        'install -m 0644 "$PREFIX/deploy/sg-gateway-cascade-awg-ingress.service" '
+        "/etc/systemd/system/sg-gateway-cascade-awg-ingress.service"
+    ) in installer
