@@ -109,7 +109,7 @@ def normalize_outbound(document: object) -> dict:
 
 CHANNEL_IDS = tuple(item[0] for item in CHANNEL_SPECS)
 DEFAULT_PRIORITY = list(CHANNEL_IDS)
-XRAY_ROUTABLE_CHANNELS = {"reality_tcp", "xhttp_reality", "xhttp_tls", "hysteria2"}
+XRAY_ROUTABLE_CHANNELS = {"reality_tcp", "xhttp_reality"}
 SIDECAR_SOCKS_PORT = 10490
 VALID_MODES = {"auto", "manual", "priority"}
 
