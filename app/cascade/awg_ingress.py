@@ -14,8 +14,8 @@ MARK = "0x2302"
 TABLE = "10940"
 PRIORITY = "10940"
 TPROXY_PORT = 10491
-SOCKS_PORT = 10490
-NFT_TABLE = "sg_cascade_ingress"
+SOCKS_PORT = 10492
+NFT_TABLE = "sg_routing_ingress"
 AWG_INTERFACES = ("awg0", "awg31")
 
 
@@ -36,12 +36,6 @@ def _run(command: list[str], *, check: bool = True, timeout: int = 30) -> subpro
             (result.stderr or result.stdout or "command failed").strip()
         )
     return result
-
-
-def _cascade_enabled() -> bool:
-    from app.cascade.runtime import enabled
-
-    return bool(enabled())
 
 
 def _cleanup() -> None:
@@ -119,10 +113,6 @@ def _config() -> dict:
 
 
 def run() -> int:
-    if not _cascade_enabled():
-        _cleanup()
-        return 0
-
     binary = shutil.which("sing-box") or "/usr/local/bin/sing-box"
     if not Path(binary).is_file():
         raise CascadeAwgIngressError("sing-box не найден для AWG Cascade ingress")
@@ -179,7 +169,7 @@ def main() -> int:
     try:
         return run()
     except Exception as exc:
-        print(f"SG Cascade AWG ingress: {exc}", file=sys.stderr, flush=True)
+        print(f"SG Routing AWG ingress: {exc}", file=sys.stderr, flush=True)
         _cleanup()
         return 1
 
