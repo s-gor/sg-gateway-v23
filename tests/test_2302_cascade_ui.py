@@ -83,19 +83,14 @@ def test_routing_exposes_verified_cascade_actions():
     assert '"all_cascade"' in backend
 
 
-def test_cascade_dashboard_has_nine_real_channel_slots():
+def test_cascade_dashboard_has_four_real_channel_slots():
     source = Path("app/cascade/bundle.py").read_text(encoding="utf-8")
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     for channel_id in (
         "reality_tcp",
         "xhttp_reality",
-        "xhttp_tls",
-        "hysteria2",
         "awg31",
         "mieru",
-        "anytls",
-        "tuic",
-        "naiveproxy",
     ):
         assert f'("{channel_id}",' in source
     assert "for channel in cascade.channels" in template
@@ -103,8 +98,9 @@ def test_cascade_dashboard_has_nine_real_channel_slots():
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
     assert "Создать / скачать bundle" in template
-    assert "Служебный доступ по доступным каналам" in template
+    assert "Служебный доступ по 4 каналам" in template
     assert "cascade.ready_count < 1" in template
+    assert "SERVER-TO-SERVER · 4 КАНАЛА" in template
     assert "СЕРВЕР ВАШИХ КЛИЕНТОВ" in template
     assert "ВЫХОДНОЙ СЕРВЕР" in template
     assert "К этому серверу подключаются ваши клиенты" in template
