@@ -13,40 +13,31 @@ def test_connections_uses_explicit_shared_page_hooks():
     assert 'data-sg-section="connections-head"' in source
 
 
-def _shared_header_contract(path: str, prefix: str) -> tuple[str, ...]:
-    source = (STATIC / path).read_text(encoding="utf-8")
-    required = (
-        "width: 100%;",
-        "max-width: none;",
-        "min-width: 0;",
-        "margin: 0;",
-        "padding: 0;",
-        "box-sizing: border-box;",
-        "min-height: 68px;",
-        "padding-block: 4px 10px;",
-        "border-bottom: 1px solid var(--sg-ui-border);",
-        "font-size: 27px;",
-        "line-height: 1.05;",
-    )
-    for declaration in required:
-        assert declaration in source, f"{path}: missing {declaration}"
-    assert prefix in source
-    return required
-
-
-def test_connections_outer_scale_matches_security_contract():
-    security = _shared_header_contract("sg-ui-security-v22-08.css", ".sg-ui-security-head")
-    connections = _shared_header_contract("sg-ui-connections-v22-08.css", ".sg-ui-connections-head")
-    assert connections == security
+def test_connections_uses_framed_outer_contract():
     css = (STATIC / "sg-ui-connections-v22-08.css").read_text(encoding="utf-8")
-    assert "margin-left: 0;" in css
-    assert "margin-right: 0;" in css
+    for declaration in (
+        "box-sizing: border-box;",
+        "display: grid;",
+        "padding: 0 18px 18px;",
+        "border: 1px solid var(--sgpf-line-strong);",
+        "border-radius: 16px;",
+        "background: var(--sgpf-page-bg);",
+        "box-shadow: var(--sgpf-shadow);",
+        "min-height: 78px;",
+        "margin: 0 -18px;",
+        "padding: 12px 18px;",
+        "border-bottom: 1px solid var(--sgpf-line-strong);",
+    ):
+        assert declaration in css
 
 
-def test_connections_mobile_header_matches_security_contract():
+def test_connections_mobile_header_uses_framed_inset():
     css = (STATIC / "sg-ui-connections-v22-08.css").read_text(encoding="utf-8")
     assert "@media (max-width: 760px)" in css
-    assert ".sg-ui-connections-head {" in css
-    assert "min-height: 0;" in css
+    assert "padding: 0 10px 10px;" in css
+    assert "margin-right: -10px;" in css
+    assert "margin-left: -10px;" in css
+    assert "padding: 12px 10px;" in css
     assert ".sg-ui-connections-head .sg-ui-actions {" in css
     assert "width: 100%;" in css
+
