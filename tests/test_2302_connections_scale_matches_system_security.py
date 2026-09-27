@@ -16,9 +16,9 @@ def test_connections_uses_explicit_shared_page_hooks():
 def test_connections_uses_the_same_shared_frame_as_outbounds():
     shared = (STATIC / "sg-page-frame-routing-v1.css").read_text(encoding="utf-8")
 
-    assert ":is(.cnv1-page, .ob49-page, .mtv2-page, .hlpv1-page)" in shared
-    assert ":is(.cnv1-heading, .ob49-heading, .mtv2-heading, .hlpv1-heading)" in shared
-    assert ":is(.cv2-heading-actions-actions, .cnv1-heading-actions, .ob49-heading-actions, .mtv2-heading-actions, .hlpv1-heading-actions)" in shared
+    assert ":is(.secv2-page, .cnv1-page, .ob49-page, .mtv2-page, .hlpv1-page)" in shared
+    assert ":is(.ts2-page-heading, .cnv1-heading, .ob49-heading, .mtv2-heading, .hlpv1-heading)" in shared
+    assert ":is(.cv2-heading-actions-actions, .ts2-heading-actions, .cnv1-heading-actions, .ob49-heading-actions, .mtv2-heading-actions, .hlpv1-heading-actions)" in shared
 
     for declaration in (
         "border: 1px solid var(--sgpf-line-strong) !important;",
