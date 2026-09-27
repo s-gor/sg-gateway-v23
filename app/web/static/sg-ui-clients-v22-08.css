@@ -37,7 +37,7 @@
   box-shadow: var(--sgpf-shadow);
 }
 
-[data-sg-ui-page="clients"] > .sg-ui-page-head {
+body.clients-clarity-hotfix2 [data-sg-ui-page="clients"] > .sg-ui-page-head {
   grid-column: 1 / -1;
   width: auto;
   min-height: 78px;
@@ -171,7 +171,7 @@ html[data-theme="light"] [data-sg-section="clients-list"] {
     padding: 0 10px 10px;
   }
 
-  [data-sg-ui-page="clients"] > .sg-ui-page-head {
+  body.clients-clarity-hotfix2 [data-sg-ui-page="clients"] > .sg-ui-page-head {
     margin-right: -10px;
     margin-left: -10px;
     padding: 12px 10px;
