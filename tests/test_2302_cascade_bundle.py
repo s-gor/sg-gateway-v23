@@ -88,18 +88,22 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
         validate_bundle(empty)
 
 
-def test_service_client_without_https_requests_only_four_non_tls_channels(monkeypatch):
-    captured = {}
+def test_service_client_always_creates_base_access_first(monkeypatch):
+    captured = {"created": [], "updated": []}
 
-    monkeypatch.setattr(cascade_bundle, "tls_overview", lambda: {"https_ready": False})
+    monkeypatch.setattr(cascade_bundle, "tls_overview", lambda: {"https_ready": True})
     monkeypatch.setattr(cascade_bundle, "list_clients", lambda: [])
 
     def create(name, access):
-        captured["name"] = name
-        captured["access"] = access
+        captured["created"].append((name, access))
         return 41
 
+    def update(client_id, name, expires_at, access):
+        captured["updated"].append((client_id, name, expires_at, access))
+        raise ValueError("optional TLS expansion failed")
+
     monkeypatch.setattr(cascade_bundle, "create_client", create)
+    monkeypatch.setattr(cascade_bundle, "update_client", update)
     monkeypatch.setattr(
         cascade_bundle,
         "get_client",
@@ -112,12 +116,19 @@ def test_service_client_without_https_requests_only_four_non_tls_channels(monkey
 
     client = cascade_bundle._service_client()
     assert client.id == 41
-    assert captured["name"] == cascade_bundle.SERVICE_CLIENT_NAME
-    assert captured["access"].split(",") == [
-        "amneziawg31",
-        "xray_reality_tcp",
-        "xray_xhttp_reality",
-        "mihomo",
+    assert captured["created"] == [
+        (
+            cascade_bundle.SERVICE_CLIENT_NAME,
+            cascade_bundle.BASE_SERVICE_ACCESS,
+        )
+    ]
+    assert captured["updated"] == [
+        (
+            41,
+            cascade_bundle.SERVICE_CLIENT_NAME,
+            None,
+            cascade_bundle.SERVICE_ACCESS,
+        )
     ]
 
 
