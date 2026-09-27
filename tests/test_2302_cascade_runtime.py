@@ -120,6 +120,7 @@ def test_cascade6_rule_is_rejected_when_family_not_ready(monkeypatch, tmp_path):
 def test_disabled_cascade_rule_is_rejected(monkeypatch, tmp_path):
     _env(monkeypatch, tmp_path)
     monkeypatch.setattr(cascade, "_refresh_xray_runtime", lambda: None)
+    monkeypatch.setattr(cascade, "_refresh_ingress_runtime", lambda: None)
     cascade.configure(_outbound(), ipv4_ready=True)
     _mark_tested(tmp_path, ipv4=True, enabled=True)
     cascade.disable()
