@@ -1554,26 +1554,14 @@ def _render_singbox_config(anytls_rows, tuic_rows, settings: dict[str, Any]) -> 
 
     if not inbounds:
         raise ClientRuntimeError("Нет активных клиентов AnyTLS или TUIC v5")
-    cascade_active = False
-    try:
-        from app.cascade.runtime import enabled as cascade_enabled
-
-        cascade_active = bool(cascade_enabled())
-    except Exception:
-        cascade_active = False
-
-    if cascade_active:
-        outbounds = [{
-            "type": "socks",
-            "tag": "cascade",
-            "server": "127.0.0.1",
-            "server_port": 10490,
-            "version": "5",
-        }]
-        final_outbound = "cascade"
-    else:
-        outbounds = [{"type": "direct", "tag": "direct"}]
-        final_outbound = "direct"
+    outbounds = [{
+        "type": "socks",
+        "tag": "sg-routing",
+        "server": "127.0.0.1",
+        "server_port": 10492,
+        "version": "5",
+    }]
+    final_outbound = "sg-routing"
 
     payload = {
         "log": {"level": "warn", "timestamp": True},
