@@ -58,33 +58,36 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _service_access() -> str:
-    return SERVICE_ACCESS if bool(tls_overview().get("https_ready")) else BASE_SERVICE_ACCESS
-
-
 def _service_client():
-    access = _service_access()
-    for client in list_clients():
-        if client.name != SERVICE_CLIENT_NAME:
-            continue
-        if access == SERVICE_ACCESS:
-            try:
-                update_client(client.id, SERVICE_CLIENT_NAME, client.expires_at, SERVICE_ACCESS)
-            except ValueError as exc:
-                raise CascadeBundleError(str(exc)) from exc
-            return get_client(client.id) or client
-        return client
-
-    client_id = create_client(SERVICE_CLIENT_NAME, access)
-    if not client_id:
-        if access == BASE_SERVICE_ACCESS:
-            raise CascadeBundleError(
-                "Не удалось создать служебный доступ Каскада для доступных без HTTPS каналов"
-            )
-        raise CascadeBundleError("Не удалось создать служебный доступ Каскада")
-    client = get_client(client_id)
+    client = next(
+        (item for item in list_clients() if item.name == SERVICE_CLIENT_NAME),
+        None,
+    )
     if client is None:
-        raise CascadeBundleError("Служебный клиент Каскада не найден после создания")
+        client_id = create_client(SERVICE_CLIENT_NAME, BASE_SERVICE_ACCESS)
+        if not client_id:
+            raise CascadeBundleError(
+                "Не удалось создать базовый служебный доступ Каскада "
+                "(AmneziaWG 3.1, Reality TCP, XHTTP Reality, Mieru)"
+            )
+        client = get_client(client_id)
+        if client is None:
+            raise CascadeBundleError("Служебный клиент Каскада не найден после создания")
+
+    # HTTPS only expands the bundle. A broken/partial TLS setup must never
+    # make the already-usable non-HTTPS Cascade channels unavailable.
+    if bool(tls_overview().get("https_ready")):
+        try:
+            update_client(
+                client.id,
+                SERVICE_CLIENT_NAME,
+                client.expires_at,
+                SERVICE_ACCESS,
+            )
+        except (ValueError, RuntimeError):
+            pass
+        client = get_client(client.id) or client
+
     return client
 
 
