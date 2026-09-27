@@ -1,12 +1,28 @@
 /* SG-Gateway 22.08 Routing. Shared layout owns horizontal page rails. */
 .sg-ui-routing {
+  box-sizing: border-box;
+  display: grid;
+  gap: 14px;
   color: var(--r096-text, var(--sg-ui-text));
+  padding: 0 18px 18px;
+  border: 1px solid var(--r096-line-strong, var(--sgpf-line-strong));
+  border-radius: 16px;
+  background: var(--r096-page-bg, var(--sgpf-page-bg));
+  box-shadow: var(--r096-shadow, var(--sgpf-shadow));
 }
 
 .sg-ui-routing-head {
-  min-height: 68px;
-  padding-block: 4px 10px;
-  border-bottom: 1px solid var(--r096-line, var(--sg-ui-border));
+  grid-column: 1 / -1;
+  width: auto;
+  min-height: 78px;
+  margin: 0 -18px;
+  padding: 12px 18px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--r096-line-strong, var(--sgpf-line-strong));
+  border-radius: 16px 16px 0 0;
+  background: var(--r096-header, var(--sgpf-header));
+  box-shadow: var(--r096-shadow, var(--sgpf-shadow));
 }
 
 .sg-ui-routing-head > div:first-child {
@@ -19,7 +35,8 @@
 }
 
 .sg-ui-routing-tabs {
-  padding-block: 0 10px;
+  min-width: 0;
+  padding: 0 0 14px;
   border-bottom: 1px solid var(--r096-line, var(--sg-ui-border));
 }
 
@@ -33,8 +50,16 @@
 }
 
 @media (max-width: 760px) {
+  .sg-ui-routing {
+    gap: 10px;
+    padding: 0 10px 10px;
+  }
+
   .sg-ui-routing-head {
     min-height: 0;
+    margin-right: -10px;
+    margin-left: -10px;
+    padding: 12px 10px;
   }
 
   .sg-ui-routing-tabs .sg-ui-tab {
