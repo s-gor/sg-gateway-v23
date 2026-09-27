@@ -43,9 +43,9 @@
             <svg viewBox="0 0 24 24"><path d="M5 6h6v4H5zM13 14h6v4h-6zM11 8h3a3 3 0 0 1 3 3v3M13 16h-3a3 3 0 0 1-3-3v-3"/></svg>
           </div>
           <div>
-            <div class="cnv1-card-kicker">SERVER-TO-SERVER · ДО 9 КАНАЛОВ</div>
+            <div class="cnv1-card-kicker">SERVER-TO-SERVER · 4 КАНАЛА</div>
             <h2>Cascade</h2>
-            <p>Доступные каналы между двумя SG-Gateway готовятся и проверяются независимо.</p>
+            <p>Четыре канала между двумя SG-Gateway готовятся и проверяются независимо.</p>
           </div>
         </div>
         <div class="xps2-version-stack">
@@ -99,7 +99,7 @@
               <h3>Соединения между серверами</h3>
               <p>Каждый канал проверяется отдельно. Для включения Каскада достаточно одного проверенного канала.</p>
             </div>
-            <span class="xps2-https-state">{{ cascade.ready_count }}/{{ cascade.required_count }} готовы</span>
+            <span class="xps2-https-state">{{ cascade.ready_count }}/4 готовы</span>
           </header>
 
           <div class="xps2-choice-grid cs-channel-grid">
@@ -153,7 +153,7 @@
             <article class="xps2-parameter-row is-visible">
               <div class="xps2-parameter-title"><strong>Последняя проверка</strong><span>Результат проверки всех каналов</span></div>
               <div class="cs-state-value">{{ ctest.get('checked_at', '—') }}</div>
-              <div class="xps2-parameter-note">{{ cascade.ready_count }}/{{ cascade.required_count }} готовы</div>
+              <div class="xps2-parameter-note">{{ cascade.ready_count }}/4 готовы</div>
             </article>
             <article class="xps2-parameter-row is-visible cs-state-wide">
               <div class="xps2-parameter-title"><strong>Резервные каналы</strong><span>Порядок автоматического переключения</span></div>
@@ -186,7 +186,7 @@
               </header>
               <div class="cnv1-compact-protocol-endpoint">
                 <span>ЧТО БУДЕТ СОЗДАНО</span>
-                <strong>Служебный доступ по доступным каналам</strong>
+                <strong>Служебный доступ по 4 каналам</strong>
                 <small>Обычные клиенты и их доступы не изменяются.</small>
               </div>
               <div class="cnv1-compact-protocol-actions">
@@ -226,7 +226,7 @@
             <div>
               <div class="cnv1-card-kicker">ПЕРЕКЛЮЧЕНИЕ</div>
               <h3>Режим выбора канала</h3>
-              <p>Routing видит один выход Cascade. Здесь определяется, какой из доступных transport используется между серверами.</p>
+              <p>Routing видит один выход Cascade. Здесь определяется, какой из четырёх transport используется между серверами.</p>
             </div>
           </header>
 
@@ -241,7 +241,7 @@
               <article class="xps2-parameter-row is-visible">
                 <div class="xps2-parameter-title"><strong>Ручной канал</strong><span>Используется только в режиме «Вручную»</span></div>
                 <label><span>Канал</span><select name="manual_channel"><option value="">—</option>{% for channel in cascade.channels %}<option value="{{ channel.id }}" {% if cascade.manual_channel == channel.id %}selected{% endif %} {% if not channel.ready %}disabled{% endif %}>{{ channel.title }}</option>{% endfor %}</select></label>
-                <div class="xps2-parameter-note">Выберите один из готовых каналов</div>
+                <div class="xps2-parameter-note">Выберите один из 4 готовых каналов</div>
               </article>
             </div>
 
@@ -278,7 +278,7 @@
     </div>
     <div>
       <strong>Fail-closed</strong>
-      <p>Каскад не включится, пока не проверен хотя бы один канал. Отсутствующие каналы не блокируют работу, а Routing не отправляет каскадный трафик напрямую.</p>
+      <p>Каскад использует только четыре канала: Reality TCP, XHTTP Reality, AmneziaWG 3.1 и Mieru. Для включения достаточно одного проверенного канала; при отказе активного канала Routing не отправляет каскадный трафик напрямую.</p>
     </div>
   </section>
 </section>
