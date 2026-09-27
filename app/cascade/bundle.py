@@ -10,25 +10,32 @@ from app.clients.repository import (
     get_client,
     get_primary_device,
     list_clients,
+    update_client,
 )
 from app.clients.runtime import ClientWorkflowError, apply_clients_runtime
+from app.security.tls import overview as tls_overview
 
 
 SERVICE_CLIENT_NAME = "SG Cascade Service"
 BUNDLE_FORMAT = "sg-cascade-bundle-v1"
-SERVICE_ACCESS = ",".join(
+BASE_SERVICE_ACCESS = ",".join(
     (
         "amneziawg31",
         "xray_reality_tcp",
         "xray_xhttp_reality",
+        "mihomo",
+    )
+)
+TLS_SERVICE_ACCESS = ",".join(
+    (
         "xray_xhttp_tls",
         "xray_hysteria2",
-        "mihomo",
         "anytls",
         "tuic",
         "naiveproxy",
     )
 )
+SERVICE_ACCESS = f"{BASE_SERVICE_ACCESS},{TLS_SERVICE_ACCESS}"
 
 CHANNEL_SPECS = (
     ("reality_tcp", "Reality TCP", "xray-reality-tcp", "Xray"),
@@ -51,12 +58,29 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _service_access() -> str:
+    return SERVICE_ACCESS if bool(tls_overview().get("https_ready")) else BASE_SERVICE_ACCESS
+
+
 def _service_client():
+    access = _service_access()
     for client in list_clients():
-        if client.name == SERVICE_CLIENT_NAME:
-            return client
-    client_id = create_client(SERVICE_CLIENT_NAME, SERVICE_ACCESS)
+        if client.name != SERVICE_CLIENT_NAME:
+            continue
+        if access == SERVICE_ACCESS:
+            try:
+                update_client(client.id, SERVICE_CLIENT_NAME, client.expires_at, SERVICE_ACCESS)
+            except ValueError as exc:
+                raise CascadeBundleError(str(exc)) from exc
+            return get_client(client.id) or client
+        return client
+
+    client_id = create_client(SERVICE_CLIENT_NAME, access)
     if not client_id:
+        if access == BASE_SERVICE_ACCESS:
+            raise CascadeBundleError(
+                "Не удалось создать служебный доступ Каскада для доступных без HTTPS каналов"
+            )
         raise CascadeBundleError("Не удалось создать служебный доступ Каскада")
     client = get_client(client_id)
     if client is None:
@@ -104,6 +128,10 @@ def ensure_service_bundle() -> dict:
         )
 
     ready_count = sum(1 for item in channels if item["ready"])
+    if ready_count == 0:
+        raise CascadeBundleError(
+            "Нет ни одного готового канала Каскада. Проверьте Connections и повторите создание bundle."
+        )
     return {
         "format": BUNDLE_FORMAT,
         "created_at": _utc_now(),
@@ -111,7 +139,8 @@ def ensure_service_bundle() -> dict:
         "device_id": device.id,
         "ready_count": ready_count,
         "required_count": len(CHANNEL_SPECS),
-        "ready": ready_count == len(CHANNEL_SPECS),
+        "ready": ready_count > 0,
+        "complete": ready_count == len(CHANNEL_SPECS),
         "channels": channels,
     }
 
@@ -156,13 +185,16 @@ def validate_bundle(document: object) -> dict:
                 "payload": payload,
             }
     expected = {item[0] for item in CHANNEL_SPECS}
+    present = expected & set(by_id)
+    if not present:
+        raise CascadeBundleError("Cascade bundle не содержит ни одного поддерживаемого канала")
     return {
         "format": BUNDLE_FORMAT,
         "created_at": str(document.get("created_at") or ""),
         "channels": [by_id[key] for key in expected if key in by_id],
-        "present": sorted(expected & set(by_id)),
-        "missing": sorted(expected - set(by_id)),
-        "complete": expected <= set(by_id),
+        "present": sorted(present),
+        "missing": sorted(expected - present),
+        "complete": expected <= present,
     }
 
 
