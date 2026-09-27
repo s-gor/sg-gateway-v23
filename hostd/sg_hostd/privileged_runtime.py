@@ -28,6 +28,7 @@ _ACTIONS: dict[str, tuple[str, str, int]] = {
     "warp.test": ("app.routing.warp_helper", "test", 180),
     "warp.export_json": ("app.routing.warp_helper", "export-json", 60),
     "cascade.awg.test": ("app.cascade.awg_test_helper", "test", 120),
+    "cascade.xray.refresh": ("app.cascade.runtime_helper", "refresh-xray", 180),
 }
 
 _PYTHON = Path("/opt/sg-gateway/.venv/bin/python")
