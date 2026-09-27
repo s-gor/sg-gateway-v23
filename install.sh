@@ -2527,7 +2527,8 @@ EOF
   nginx -t
   systemctl reload nginx.service
   systemctl daemon-reload
-  systemctl disable --now sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service >/dev/null 2>&1 || true
+  systemctl disable --now sg-gateway-cascade.service >/dev/null 2>&1 || true
+  systemctl enable --now sg-gateway-cascade-awg-ingress.service >/dev/null 2>&1 || true
   [[ "$(systemctl show -p User --value sg-hostd.service)" == "root" ]]
   [[ -z "$(systemctl show -p DropInPaths --value sg-hostd.service)" ]]
   if (( UPDATE_MODE == 0 )); then
