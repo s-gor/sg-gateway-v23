@@ -344,6 +344,44 @@ def _cascade_ingress_refresh() -> HostCommandResult:
         build_candidate()
         split = apply_split_mihomo_singbox_runtime()
 
+        naive_state = Path("/var/lib/sg-gateway/naiveproxy/state.json")
+        naive_refreshed = False
+        if naive_state.is_file():
+            from app.naiveproxy.runtime import (
+                NaiveProxySettings,
+                NaiveProxyUser,
+                validate_runtime,
+                write_runtime,
+            )
+
+            raw = json.loads(naive_state.read_text(encoding="utf-8"))
+            settings_raw = raw.get("settings") if isinstance(raw, dict) else None
+            users_raw = raw.get("users") if isinstance(raw, dict) else None
+            if isinstance(settings_raw, dict) and isinstance(users_raw, list):
+                settings = NaiveProxySettings(**settings_raw)
+                users = [
+                    NaiveProxyUser(**item)
+                    for item in users_raw
+                    if isinstance(item, dict)
+                ]
+                write_runtime(settings, users)
+                validate_runtime()
+                restart = subprocess.run(
+                    ["systemctl", "restart", "sg-gateway-naiveproxy.service"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=90,
+                )
+                if restart.returncode != 0:
+                    return HostCommandResult(
+                        command=command,
+                        status="error",
+                        message=(restart.stderr or restart.stdout or "NaiveProxy restart failed").strip(),
+                        payload={"split": split},
+                    )
+                naive_refreshed = True
+
         unit = "sg-gateway-cascade-awg-ingress.service"
         if cascade_enabled():
             service = subprocess.run(
@@ -373,7 +411,11 @@ def _cascade_ingress_refresh() -> HostCommandResult:
             command=command,
             status="ok",
             message="Cascade ingress runtimes refreshed",
-            payload={"split": split, "awg_bridge": bool(cascade_enabled())},
+            payload={
+                "split": split,
+                "awg_bridge": bool(cascade_enabled()),
+                "naiveproxy": naive_refreshed,
+            },
         )
     except Exception as exc:
         return HostCommandResult(
