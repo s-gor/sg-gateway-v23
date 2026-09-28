@@ -364,20 +364,20 @@
                 <span class="xps2-choice-topline">РЕЖИМ</span>
                 <strong>Авто</strong>
                 <p>Первый готовый канал по заданному приоритету.</p>
-                <span class="xps2-choice-status {{ 'active' if cascade.mode == 'auto' else '' }}"><input type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'auto' else 'Выбрать' }}</span>
+                <span class="xps2-choice-status cs-mode-status {{ 'active' if cascade.mode == 'auto' else '' }}"><input type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}> <span>{{ 'Активен' if cascade.mode == 'auto' else 'Выбрать' }}</span></span>
               </label>
               <label class="xps2-choice cs-mode-choice">
                 <span class="xps2-choice-topline">РЕЖИМ</span>
                 <strong>Приоритет</strong>
                 <p>Автоматический переход к следующему готовому каналу.</p>
-                <span class="xps2-choice-status {{ 'active' if cascade.mode == 'priority' else '' }}"><input type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'priority' else 'Выбрать' }}</span>
+                <span class="xps2-choice-status cs-mode-status {{ 'active' if cascade.mode == 'priority' else '' }}"><input type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}> <span>{{ 'Активен' if cascade.mode == 'priority' else 'Выбрать' }}</span></span>
               </label>
               <label class="xps2-choice cs-mode-choice cs-mode-manual">
                 <span class="xps2-choice-topline">РЕЖИМ</span>
                 <strong>Вручную</strong>
                 <p>Зафиксировать один канал без автоматического переключения.</p>
                 <div class="cs-mode-manual-bottom">
-                  <span class="xps2-choice-status {{ 'active' if cascade.mode == 'manual' else '' }}"><input type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'manual' else 'Выбрать' }}</span>
+                  <span class="xps2-choice-status cs-mode-status {{ 'active' if cascade.mode == 'manual' else '' }}"><input type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}> <span>{{ 'Активен' if cascade.mode == 'manual' else 'Выбрать' }}</span></span>
                   <span class="cs-manual-picker">
                     <span>Канал</span>
                     <select name="manual_channel">
@@ -423,8 +423,8 @@
               </div>
             </div>
 
-            <footer class="xps2-actions">
-              <p>Изменения применяются только после сохранения режима.</p>
+            <footer class="xps2-actions cs-mode-actions">
+              <p><span class="cs-mode-saved-dot"></span> Сохранённый режим: <strong>{{ {'auto':'Авто','manual':'Вручную','priority':'Приоритет'}.get(cascade.mode, cascade.mode) }}</strong></p>
               <div><button class="button cs-cascade-action" type="submit">Сохранить режим</button></div>
             </footer>
           </form>
