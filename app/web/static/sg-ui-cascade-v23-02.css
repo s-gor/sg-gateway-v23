@@ -626,31 +626,43 @@ body.page-cascade .cs-family input[type="checkbox"]{
 /* Mode cards also reuse xps2-choice. */
 body.page-cascade .cs-mode-form{
   display:grid;
-  gap:16px;
-  margin-top:17px
+  gap:12px;
+  margin-top:3px
 }
 body.page-cascade .cs-mode-grid{
   grid-template-columns:repeat(3,minmax(0,1fr));
   margin-top:0
 }
 body.page-cascade .cs-mode-choice{
-  min-height:118px;
-  padding:12px 14px
+  min-height:0;
+  padding:12px 14px;
+  align-self:stretch
+}
+body.page-cascade .cs-mode-choice:has(input[name="mode"]:checked){
+  border-color:color-mix(in srgb,var(--sg-green) 55%,var(--sg-line));
+  background:color-mix(in srgb,var(--sg-green) 5%,var(--sg-panel));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-green) 28%,transparent)
 }
 body.page-cascade .cs-mode-choice p{
   margin-bottom:8px
 }
 body.page-cascade .cs-mode-choice input[type="radio"]{
-  appearance:none;
-  -webkit-appearance:none;
-  width:16px;
-  height:16px;
-  margin:0 4px 0 0;
-  border:1px solid var(--sg-muted);
-  border-radius:50%;
-  background:var(--sg-panel);
-  outline:0;
-  box-shadow:none;
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  flex:0 0 16px;
+  width:16px!important;
+  min-width:16px!important;
+  max-width:16px!important;
+  height:16px!important;
+  min-height:16px!important;
+  max-height:16px!important;
+  margin:0 4px 0 0!important;
+  padding:0!important;
+  border:1px solid var(--sg-muted)!important;
+  border-radius:50%!important;
+  background:var(--sg-panel)!important;
+  outline:0!important;
+  box-shadow:none!important;
   vertical-align:middle
 }
 body.page-cascade .cs-mode-choice input[type="radio"]:checked{
@@ -713,7 +725,8 @@ body.page-cascade .cs-priority-head h3{
 body.page-cascade .cs-priority-list{
   display:grid;
   grid-template-columns:repeat(5,minmax(0,1fr));
-  gap:10px
+  column-gap:10px;
+  row-gap:6px
 }
 body.page-cascade .cs-priority-item{
   display:grid;
@@ -755,12 +768,12 @@ body.page-cascade .cs-priority-actions{
 }
 body.page-cascade .cs-priority-item-reserved{
   cursor:default;
-  opacity:.72
+  opacity:.82
 }
 body.page-cascade .cs-priority-reserved{
-  color:var(--sg-muted);
+  color:color-mix(in srgb,var(--sg-muted) 86%,var(--sg-text));
   font-size:9px;
-  font-weight:800;
+  font-weight:850;
   text-transform:uppercase;
   letter-spacing:.04em
 }
@@ -770,7 +783,10 @@ body.page-cascade .cs-priority-move.button{
   min-height:36px;
   height:36px;
   padding:0;
-  justify-content:center
+  justify-content:center;
+  box-shadow:none;
+  background:color-mix(in srgb,var(--sg-panel-soft) 72%,var(--sg-panel));
+  border-color:var(--sg-line-soft)
 }
 
 body.page-cascade .cnv1-note-panel.sg-ui-card{
