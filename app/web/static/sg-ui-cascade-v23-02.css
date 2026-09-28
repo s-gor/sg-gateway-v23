@@ -188,11 +188,19 @@ body.page-cascade .cs-export-row,
 body.page-cascade .cs-name-action-row{
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
-  align-items:end;
   gap:14px
+}
+body.page-cascade .cs-export-row{
+  align-items:center
+}
+body.page-cascade .cs-name-action-row{
+  align-items:end
 }
 body.page-cascade .cs-export-row .cnv1-compact-protocol-endpoint{
   padding:10px 0 0
+}
+body.page-cascade .cs-export-row .cnv1-compact-protocol-actions{
+  align-self:center
 }
 body.page-cascade .cs-name-field{
   display:grid;
