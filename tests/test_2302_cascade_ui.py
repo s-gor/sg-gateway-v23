@@ -389,3 +389,16 @@ def test_gateway_b_uses_compact_traffic_soc_instead_of_protocol_cards():
     assert "body.page-cascade .cs-soc-flow" in css
     assert "body.page-cascade .cs-soc-lane" in css
     assert "body.page-cascade .cs-soc-facts" in css
+
+
+def test_gateway_b_soc_is_ready_for_nine_real_channels():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "planned_cascade_channels" in template
+    for title in ("Reality TCP", "XHTTP Reality", "AmneziaWG 3.1", "Mieru", "XHTTP TLS", "Hysteria 2", "AnyTLS", "TUIC", "NaiveProxy"):
+        assert title in template
+    assert "cascade_server.required_count" in template
+    assert "current_channel_ids" in template
+    assert "grid-template-columns:repeat(3,minmax(0,1fr))" in css
+    assert 'grid-template-areas:' in css
