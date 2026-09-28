@@ -952,7 +952,7 @@ def create_app() -> Flask:
     def cascade_enable():
         try:
             enable_cascade()
-            flash("Каскад включён.", "success")
+            flash("Каскад включён. Связанные правила Routing восстановлены автоматически.", "success")
         except CascadeError as exc:
             flash(f"Каскад не включён: {exc}", "error")
         return redirect(url_for("cascade"))
@@ -962,7 +962,7 @@ def create_app() -> Flask:
         try:
             disable_cascade()
             flash(
-                "Каскад выключен. Bundle и результаты проверок сохранены.",
+                "Каскад выключен. Связанные правила Routing поставлены на паузу; Bundle и результаты проверок сохранены.",
                 "success",
             )
         except CascadeError as exc:
