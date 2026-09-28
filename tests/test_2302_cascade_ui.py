@@ -131,11 +131,13 @@ def test_cascade_uses_two_channel_rows_of_five_and_visual_priority():
     assert "SG-Net" in template
 
 
-def test_cascade_priority_ui_hides_internal_ids_from_status_summary():
+def test_cascade_channel_summary_replaces_large_state_panel():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    assert "priority_names.get(item, item)" in template
-    assert "Резервные каналы" in template
-    assert "Идентификаторы каналов через запятую" not in template
+    assert "cs-channel-summary" in template
+    assert "Готово · {{ cascade.ready_count }}/10" in template
+    assert "Fail-closed" in template
+    assert '<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>' not in template
+    assert "Резервные каналы" not in template
 
 
 def test_cascade_reuses_native_connections_visual_components():
@@ -204,10 +206,9 @@ def test_cascade_channels_are_directly_before_mode_controls():
     assert channels < mode
 
 
-def test_cascade_setup_channels_mode_state_order():
+def test_cascade_setup_channels_mode_order():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     setup = template.index('<div class="cnv1-card-kicker">НАСТРОЙКА</div>')
     channels = template.index('<div class="cnv1-card-kicker">КАНАЛЫ</div>')
     mode = template.index('id="cascade-mode"')
-    state = template.index('<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>')
-    assert setup < channels < mode < state
+    assert setup < channels < mode
