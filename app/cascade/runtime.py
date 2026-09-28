@@ -480,6 +480,39 @@ def disable() -> dict:
         raise CascadeError(str(exc)) from exc
     return overview()
 
+def remove() -> dict:
+    payload = _read_state()
+    path = state_path()
+    if not payload and not path.exists():
+        return overview()
+
+    previous = _clone(payload)
+    was_enabled = bool(payload.get("enabled"))
+    had_channels = bool(_channel_map(payload))
+    try:
+        _service_action("stop", required=False)
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+        _refresh_xray_runtime()
+        _refresh_ingress_runtime()
+    except Exception as exc:
+        if previous:
+            _atomic_write_json(path, previous, 0o600)
+        if was_enabled and had_channels:
+            _service_action("restart", required=False)
+        try:
+            _refresh_xray_runtime()
+            _refresh_ingress_runtime()
+        except Exception:
+            pass
+        if isinstance(exc, CascadeError):
+            raise
+        raise CascadeError(str(exc)) from exc
+    return overview()
+
+
 def family_capabilities() -> dict[str, bool]:
     state = _read_state()
     if not bool(state.get("enabled")):
