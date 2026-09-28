@@ -66,59 +66,137 @@ body.page-cascade .cs-endpoint-icon{
 }
 body.page-cascade .cs-live-chain{
   margin:14px 18px 0;
-  padding:12px 14px;
-  display:grid;
-  grid-template-columns:minmax(170px,.9fr) minmax(360px,1.8fr) minmax(170px,.9fr) minmax(120px,.55fr);
-  gap:12px;
-  align-items:center;
+  padding:0;
+  overflow:hidden;
   border:1px solid var(--sg-line-soft);
   border-radius:var(--sg-ui-nested-radius,10px);
-  background:linear-gradient(90deg,color-mix(in srgb,var(--sg-blue) 5%,var(--sg-panel)),var(--sg-panel))
+  background:linear-gradient(145deg,color-mix(in srgb,var(--sg-blue) 6%,var(--sg-panel)),var(--sg-panel) 48%)
 }
-body.page-cascade .cs-live-node,
-body.page-cascade .cs-internet-node{
+body.page-cascade .cs-route-heading{
+  display:flex;
+  justify-content:space-between;
+  gap:18px;
+  align-items:flex-start;
+  padding:16px 18px 13px;
+  border-bottom:1px solid var(--sg-line-soft)
+}
+body.page-cascade .cs-route-heading h3{
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  align-items:center;
+  margin:4px 0 0;
+  font-size:17px
+}
+body.page-cascade .cs-route-name{
+  display:inline-flex;
+  align-items:center;
+  gap:7px
+}
+body.page-cascade .cs-route-name img,
+body.page-cascade .cs-live-ip img,
+body.page-cascade .cs-fact-ip img{
+  width:22px;
+  height:15px;
+  object-fit:cover;
+  border-radius:3px;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--sg-line) 72%,transparent)
+}
+body.page-cascade .cs-route-arrow{
+  color:var(--sg-blue);
+  font-size:19px;
+  font-weight:800
+}
+body.page-cascade .cs-route-state{
+  min-height:28px;
+  padding:5px 10px;
+  display:inline-flex;
+  align-items:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  color:var(--sg-muted);
+  font-size:10px;
+  font-weight:850;
+  white-space:nowrap
+}
+body.page-cascade .cs-route-state.is-ok{
+  color:var(--sg-green);
+  border-color:color-mix(in srgb,var(--sg-green) 48%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 7%,var(--sg-panel))
+}
+body.page-cascade .cs-route-state.is-warn{
+  color:var(--sg-yellow);
+  border-color:color-mix(in srgb,var(--sg-yellow) 46%,var(--sg-line-soft))
+}
+body.page-cascade .cs-route-line{
+  display:grid;
+  grid-template-columns:minmax(190px,.95fr) minmax(300px,1.45fr) minmax(190px,.95fr) 28px minmax(120px,.65fr);
+  gap:12px;
+  align-items:center;
+  padding:15px 18px
+}
+body.page-cascade .cs-route-point{
+  min-width:0;
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr);
+  gap:10px;
+  align-items:center;
+  padding:12px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:10px;
+  background:var(--sg-panel)
+}
+body.page-cascade .cs-route-point.is-ok{
+  border-color:color-mix(in srgb,var(--sg-green) 38%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 4%,var(--sg-panel))
+}
+body.page-cascade .cs-route-point.is-warn{
+  border-color:color-mix(in srgb,var(--sg-yellow) 38%,var(--sg-line-soft))
+}
+body.page-cascade .cs-route-index{
+  width:32px;
+  height:32px;
+  display:grid;
+  place-items:center;
+  border:1px solid color-mix(in srgb,var(--sg-blue) 50%,var(--sg-line-soft));
+  border-radius:50%;
+  color:var(--sg-blue);
+  font-weight:900
+}
+body.page-cascade .cs-route-point>div{
   min-width:0;
   display:grid;
   gap:3px
 }
-body.page-cascade .cs-live-role{
+body.page-cascade .cs-route-point small{
   color:var(--sg-muted);
-  font-size:9px;
+  font-size:8.5px;
   font-weight:850;
-  letter-spacing:.08em
+  letter-spacing:.06em
 }
-body.page-cascade .cs-live-node>strong,
-body.page-cascade .cs-internet-node strong{
+body.page-cascade .cs-route-point strong{
   color:var(--sg-text);
   font-size:12px
 }
-body.page-cascade .cs-live-node small,
-body.page-cascade .cs-internet-node small,
-body.page-cascade .cs-live-legend{
+body.page-cascade .cs-route-point em{
   color:var(--sg-muted);
-  font-size:10px
+  font-size:9.5px;
+  font-style:normal
 }
-body.page-cascade .cs-live-ip{
+body.page-cascade .cs-live-ip,
+body.page-cascade .cs-fact-ip{
   display:flex;
   align-items:center;
   gap:7px;
   min-width:0
 }
-body.page-cascade .cs-live-ip img{
-  width:22px;
-  height:15px;
-  object-fit:cover;
-  border-radius:3px;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--sg-line) 70%,transparent)
-}
-body.page-cascade .cs-live-node.is-live>strong,
-body.page-cascade .cs-internet-node.is-live strong{
-  color:var(--sg-green)
-}
-body.page-cascade .cs-live-link{
+body.page-cascade .cs-route-transport{
   display:grid;
   gap:7px;
-  min-width:0
+  min-width:0;
+  padding:10px 12px;
+  border-radius:10px;
+  background:color-mix(in srgb,var(--sg-blue) 4%,var(--sg-panel))
 }
 body.page-cascade .cs-live-caption{
   display:flex;
@@ -126,7 +204,9 @@ body.page-cascade .cs-live-caption{
   justify-content:space-between;
   gap:10px;
   color:var(--sg-muted);
-  font-size:10px
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.07em
 }
 body.page-cascade .cs-live-caption strong{
   color:var(--sg-text);
@@ -135,57 +215,159 @@ body.page-cascade .cs-live-caption strong{
 body.page-cascade .cs-beads{
   display:grid;
   grid-template-columns:repeat(10,1fr);
-  gap:7px;
+  gap:6px;
   align-items:center
 }
 body.page-cascade .cs-bead{
   position:relative;
-  height:10px;
+  height:11px;
   border-radius:999px;
-  background:color-mix(in srgb,var(--sg-muted) 26%,transparent);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-line) 75%,transparent)
+  background:color-mix(in srgb,var(--sg-muted) 24%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-line) 76%,transparent)
 }
 body.page-cascade .cs-bead.is-ready{
   background:var(--sg-green);
-  box-shadow:0 0 8px color-mix(in srgb,var(--sg-green) 42%,transparent)
+  box-shadow:0 0 8px color-mix(in srgb,var(--sg-green) 40%,transparent)
 }
 body.page-cascade .cs-bead.is-active{
   background:var(--sg-blue);
-  box-shadow:0 0 0 2px color-mix(in srgb,var(--sg-blue) 20%,transparent),0 0 12px color-mix(in srgb,var(--sg-blue) 52%,transparent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--sg-blue) 18%,transparent),0 0 12px color-mix(in srgb,var(--sg-blue) 48%,transparent);
   animation:cs-bead-pulse 1.8s ease-in-out infinite
 }
 body.page-cascade .cs-bead.is-error{
   background:var(--sg-red);
   box-shadow:0 0 8px color-mix(in srgb,var(--sg-red) 36%,transparent)
 }
+body.page-cascade .cs-live-legend{
+  color:var(--sg-muted);
+  font-size:9.5px
+}
+body.page-cascade .cs-route-arrow-big{
+  color:var(--sg-blue);
+  font-size:24px;
+  text-align:center
+}
 body.page-cascade .cs-internet-node{
+  display:grid;
   grid-template-columns:auto 1fr;
   align-items:center;
   gap:8px;
-  padding-left:12px;
-  border-left:1px solid var(--sg-line-soft)
+  min-width:0
 }
 body.page-cascade .cs-internet-node div{
+  min-width:0;
   display:grid;
   gap:2px
 }
+body.page-cascade .cs-internet-node strong{
+  color:var(--sg-text);
+  font-size:12px
+}
+body.page-cascade .cs-internet-node small{
+  color:var(--sg-muted);
+  font-size:9.5px
+}
 body.page-cascade .cs-internet-globe{
-  width:30px;
-  height:30px;
+  width:34px;
+  height:34px;
   display:grid;
   place-items:center;
   border:1px solid var(--sg-line-soft);
   border-radius:50%;
   color:var(--sg-muted);
-  font-size:18px
+  font-size:20px
 }
 body.page-cascade .cs-internet-node.is-live .cs-internet-globe{
   color:var(--sg-green);
-  border-color:color-mix(in srgb,var(--sg-green) 48%,var(--sg-line-soft));
-  box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 24%,transparent)
+  border-color:color-mix(in srgb,var(--sg-green) 50%,var(--sg-line-soft));
+  box-shadow:0 0 11px color-mix(in srgb,var(--sg-green) 25%,transparent)
 }
-body.page-cascade .cs-flag-placeholder{
-  font-size:16px
+body.page-cascade .cs-verification-steps{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:9px;
+  padding:0 18px 14px
+}
+body.page-cascade .cs-verification-steps>div{
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr);
+  gap:2px 9px;
+  align-items:center;
+  min-width:0;
+  padding:10px 11px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:9px;
+  background:var(--sg-panel)
+}
+body.page-cascade .cs-verification-steps>div>span{
+  grid-row:1/3;
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:50%;
+  color:var(--sg-muted);
+  font-size:10px;
+  font-weight:900
+}
+body.page-cascade .cs-verification-steps b{
+  color:var(--sg-text);
+  font-size:11px
+}
+body.page-cascade .cs-verification-steps small{
+  color:var(--sg-muted);
+  font-size:9px;
+  line-height:1.35
+}
+body.page-cascade .cs-verification-steps>div.done{
+  border-color:color-mix(in srgb,var(--sg-green) 34%,var(--sg-line-soft))
+}
+body.page-cascade .cs-verification-steps>div.done>span{
+  color:var(--sg-green);
+  border-color:color-mix(in srgb,var(--sg-green) 55%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 7%,var(--sg-panel))
+}
+body.page-cascade .cs-verification-steps>div.failed{
+  border-color:color-mix(in srgb,var(--sg-red) 38%,var(--sg-line-soft))
+}
+body.page-cascade .cs-verification-steps>div.failed>span{
+  color:var(--sg-red)
+}
+body.page-cascade .cs-verification-steps>div.pending>span{
+  color:var(--sg-blue)
+}
+body.page-cascade .cs-route-facts{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:0;
+  border-top:1px solid var(--sg-line-soft);
+  background:color-mix(in srgb,var(--sg-panel-soft) 60%,var(--sg-panel))
+}
+body.page-cascade .cs-route-facts>div{
+  min-width:0;
+  display:grid;
+  gap:4px;
+  padding:10px 14px;
+  border-right:1px solid var(--sg-line-soft)
+}
+body.page-cascade .cs-route-facts>div:last-child{
+  border-right:0
+}
+body.page-cascade .cs-route-facts span{
+  color:var(--sg-muted);
+  font-size:8.5px;
+  font-weight:800;
+  letter-spacing:.06em;
+  text-transform:uppercase
+}
+body.page-cascade .cs-route-facts b{
+  min-width:0;
+  overflow:hidden;
+  color:var(--sg-text);
+  font-size:10.5px;
+  text-overflow:ellipsis;
+  white-space:nowrap
 }
 @keyframes cs-bead-pulse{
   0%,100%{transform:scale(1);opacity:1}
@@ -539,6 +721,20 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 }
 
 @media(max-width:900px){
+  body.page-cascade .cs-route-heading{
+    flex-direction:column
+  }
+  body.page-cascade .cs-route-line{
+    grid-template-columns:1fr
+  }
+  body.page-cascade .cs-route-arrow-big{
+    transform:rotate(90deg)
+  }
+  body.page-cascade .cs-verification-steps,
+  body.page-cascade .cs-route-facts{
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+
   body.page-cascade .cs-live-chain{
     grid-template-columns:1fr;
     margin-inline:14px
@@ -586,6 +782,15 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 }
 
 @media(max-width:650px){
+  body.page-cascade .cs-verification-steps,
+  body.page-cascade .cs-route-facts{
+    grid-template-columns:1fr
+  }
+  body.page-cascade .cs-route-facts>div{
+    border-right:0;
+    border-bottom:1px solid var(--sg-line-soft)
+  }
+
   body.page-cascade .cs-channel-grid{grid-template-columns:1fr}
   body.page-cascade .cs-priority-list{grid-template-columns:1fr}
   body.page-cascade .xps2-parameter-row{grid-template-columns:1fr}
