@@ -26,6 +26,17 @@
   ('09', 'SING-BOX', 'TUIC'),
   ('10', 'NAIVE', 'NaiveProxy')
 ] %}
+{% set planned_cascade_channels = [
+  ('reality_tcp', 'Reality TCP'),
+  ('xhttp_reality', 'XHTTP Reality'),
+  ('awg31', 'AmneziaWG 3.1'),
+  ('mieru', 'Mieru'),
+  ('xhttp_tls', 'XHTTP TLS'),
+  ('hysteria2', 'Hysteria 2'),
+  ('anytls', 'AnyTLS'),
+  ('tuic', 'TUIC'),
+  ('naive', 'NaiveProxy')
+] %}
 
 <section class="cnv1-page sg-ui-page cs-page" data-sg-ui-page="cascade" data-cascade-role="{{ cascade_role }}">
   <header class="cnv1-heading sg-ui-page-head">
@@ -390,8 +401,8 @@
             <div class="cs-export-row">
               <div class="cnv1-compact-protocol-endpoint">
                 <span>ЧТО БУДЕТ СОЗДАНО</span>
-                <strong>Служебный доступ по 4 каналам</strong>
-                <small>{{ cascade_server.ready_count }}/4 реальных каналов сейчас готовы.</small>
+                <strong>Служебный доступ по {{ cascade_server.required_count }} каналам</strong>
+                <small>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} реальных каналов сейчас готовы.</small>
               </div>
               <div class="cnv1-compact-protocol-actions">
                 <a class="button cs-cascade-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать bundle</a>
@@ -420,7 +431,7 @@
               <div>
                 <small>ИСТОЧНИК</small>
                 <strong>Gateway A</strong>
-                <p>Сервер клиентов подключается по одному из готовых каналов.</p>
+                <p>Сервер клиентов подключается по одному из готовых реальных каналов.</p>
               </div>
             </article>
 
@@ -476,14 +487,15 @@
             </div>
           </div>
 
+          {% set current_channel_ids = cascade_server.channels | map(attribute='id') | list %}
           <div class="cs-soc-reserve">
             <strong>Резерв позже</strong>
             <span>SG-Net</span>
-            <span>XHTTP TLS</span>
-            <span>Hysteria 2</span>
-            <span>AnyTLS</span>
-            <span>TUIC</span>
-            <span>NaiveProxy</span>
+            {% for channel_id, title in planned_cascade_channels %}
+              {% if channel_id not in current_channel_ids %}
+              <span>{{ title }}</span>
+              {% endif %}
+            {% endfor %}
           </div>
           <p class="cs-soc-note">Сейчас здесь показывается реальная готовность каналов. Live-соединения и скорость добавим после подключения runtime-счётчиков.</p>
         </section>
