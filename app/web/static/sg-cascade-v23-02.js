@@ -1,12 +1,4 @@
 (() => {
-  const fileInput = document.querySelector("[data-cascade-file-input]");
-  const fileName = document.querySelector("[data-cascade-file-name]");
-  if (fileInput instanceof HTMLInputElement && fileName instanceof HTMLElement) {
-    fileInput.addEventListener("change", () => {
-      fileName.textContent = fileInput.files && fileInput.files[0] ? fileInput.files[0].name : "Файл не выбран";
-    });
-  }
-
   const list = document.querySelector("[data-cascade-priority-list]");
   const input = document.querySelector("[data-cascade-priority-input]");
   if (!(list instanceof HTMLElement) || !(input instanceof HTMLInputElement)) return;
