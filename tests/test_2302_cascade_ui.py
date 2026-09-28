@@ -11,30 +11,29 @@ def test_cascade_is_a_first_class_menu_section():
     assert base.index("url_for('outbounds')") < base.index("url_for('cascade')") < base.index('href="/routing"')
 
 
+
 def test_cascade_page_uses_sg_ui_shell_and_real_state():
     source = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert '{% extends "base.html" %}' in source
     assert "SG-Gateway · Cascade" in source
     assert "SG-GATEWAY / CASCADE" in source
     assert "<h1>Cascade</h1>" in source
-    assert "sg-ui-page" in source
-    assert "sg-ui-section" in source
-    assert "sg-ui-cascade-v23-02.css" in source
-    assert "Клиент" in source
-    assert "СЕРВЕР ВАШИХ КЛИЕНТОВ" in source
-    assert "ВЫХОДНОЙ СЕРВЕР" in source
-    assert "Интернет" in source
+    assert "data-cascade-role" in source
+    assert "Выберите роль этого SG-Gateway в каскаде" in source
+    assert "Gateway A · сервер клиентов" in source
+    assert "Gateway B · выходной сервер" in source
+    assert "КАНАЛЫ ДО GATEWAY B" in source
+    assert "ВХОДЯЩИЕ КАНАЛЫ CASCADE" in source
     assert "cascade.channels" in source
-    assert "cascade.ready_count" in source
-    assert "Готово · {{ cascade.ready_count }}/10" in source
-    assert "cascade.ipv4_ready" in source
-    assert "cascade.ipv6_ready" in source
+    assert "cascade_server.channels" in source
     assert "cascade_test_all" in source
     assert "cascade_bundle_export" in source
     assert "cascade_import" in source
     assert "cascade_mode" in source
     assert "cascade_enable" in source
     assert "cascade_disable" in source
+    assert "cascade_role" in source
+    assert "cascade_role_clear" in source
     assert "confirm(" not in source
     assert "alert(" not in source
     assert "prompt(" not in source
@@ -49,6 +48,7 @@ def test_cascade_page_does_not_echo_saved_secrets():
     assert "password" not in source.lower()
 
 
+
 def test_cascade_routes_are_present():
     source = Path("app/main.py").read_text(encoding="utf-8")
     for route in (
@@ -60,11 +60,13 @@ def test_cascade_routes_are_present():
         '@app.post("/cascade/enable")',
         '@app.post("/cascade/disable")',
         '@app.post("/cascade/remove")',
+        '@app.post("/cascade/role")',
+        '@app.post("/cascade/role/clear")',
     ):
         assert route in source
     assert 'active_page="cascade"' in source
-    assert "import_cascade_bundle(" in source
-    assert "test_all_cascade_channels(" in source
+    assert "set_cascade_role(" in source
+    assert "clear_cascade_role()" in source
 
 
 def test_routing_exposes_verified_cascade_actions():
@@ -84,27 +86,21 @@ def test_routing_exposes_verified_cascade_actions():
     assert '"all_cascade"' in backend
 
 
+
 def test_cascade_dashboard_has_four_real_channel_slots():
     source = Path("app/cascade/bundle.py").read_text(encoding="utf-8")
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    for channel_id in (
-        "reality_tcp",
-        "xhttp_reality",
-        "awg31",
-        "mieru",
-    ):
+    for channel_id in ("reality_tcp", "xhttp_reality", "awg31", "mieru"):
         assert f'("{channel_id}",' in source
     assert "for channel in cascade.channels" in template
-    assert "Для включения Каскада достаточно одного проверенного канала" in template
+    assert "for channel in cascade_server.channels" in template
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
     assert "Создать / скачать bundle" in template
     assert "Служебный доступ по 4 каналам" in template
     assert "cascade.ready_count < 1" in template
-    assert "SERVER-TO-SERVER · 10 КАНАЛОВ" in template
-    assert "СЕРВЕР ВАШИХ КЛИЕНТОВ" in template
-    assert "ВЫХОДНОЙ СЕРВЕР" in template
-    assert "К этому серверу подключаются ваши клиенты" in template
+    assert "КАНАЛЫ ДО GATEWAY B" in template
+    assert "ВХОДЯЩИЕ КАНАЛЫ CASCADE" in template
     assert "Название выходного сервера" in template
 
 
@@ -132,45 +128,34 @@ def test_cascade_uses_two_channel_rows_of_five_and_visual_priority():
     assert "SG-Net" in template
 
 
+
 def test_cascade_channel_summary_replaces_large_state_panel():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "cs-channel-summary" in template
     assert "Готово · {{ cascade.ready_count }}/10" in template
-    assert "Fail-closed" in template
+    assert "Готово · {{ cascade_server.ready_count }}/10" in template
     assert '<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>' not in template
-    assert "Резервные каналы" not in template
 
 
-def test_cascade_live_chain_has_flags_beads_and_gateway_b_status():
+
+def test_cascade_roles_have_distinct_user_interfaces():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-    backend = Path("app/cascade/bundle.py").read_text(encoding="utf-8")
-    main = Path("app/main.py").read_text(encoding="utf-8")
+    runtime = Path("app/cascade/runtime.py").read_text(encoding="utf-8")
 
-    assert "cs-live-chain" in template
-    assert "cs-route-line" in template
-    assert "cs-verification-steps" in template
-    assert "cs-route-facts" in template
-    assert "cs-beads" in template
-    assert "range(10 - (bead_channels | length))" in template
-    assert "country_flag_url(server_identity.country_code)" in template
-    assert "cascade_remote_country_code" in template
-    assert "cascade_remote_verified" in template
-    assert "Адрес Gateway B получен из bundle" in template
-    assert "СЕРВЕР ПОДКЛЮЧЕНИЯ · INBOUND" in template
-    assert "СЕРВЕР ВЫХОДА · OUTBOUND" in template
-    assert "Bundle принят" in template
-    assert "Каналы проверены" in template
-    assert "Выходной IP" in template
-    assert "Служебный доступ" in template
-    assert "Связь с Gateway A" in template
-    assert "Internet" in template
-    assert "body.page-cascade .cs-bead.is-active" in css
-    assert "body.page-cascade .cs-verification-steps" in css
-    assert "body.page-cascade .cs-route-facts" in css
-    assert "@keyframes cs-bead-pulse" in css
-    assert "def service_overview() -> dict:" in backend
-    assert "cascade_server=cascade_service_overview()" in main
+    assert "{% if not cascade_role %}" in template
+    assert "{% elif cascade_role == 'client' %}" in template
+    assert "{% elif cascade_role == 'exit' %}" in template
+    assert "Этот блок относится только к Gateway A." in template
+    assert "Авто / Приоритет / Вручную на Gateway B не используются." in template
+    assert "Готов принимать Cascade от Gateway A." in template
+    assert 'data-cascade-role="{{ cascade_role }}"' in template
+    assert "cs-role-grid" in css
+    assert "data-cascade-role=\"client\"" in css
+    assert "data-cascade-role=\"exit\"" in css
+    assert 'VALID_ROLES = {"client", "exit"}' in runtime
+    assert "def set_role(role: str) -> dict:" in runtime
+    assert "def clear_role() -> dict:" in runtime
 
 
 def test_cascade_reuses_native_connections_visual_components():
@@ -227,17 +212,19 @@ def test_cascade_channel_card_markup_matches_connections_profile_cards():
     assert "cs-channel-icon" not in sample
 
 
-def test_cascade_channels_are_directly_before_mode_controls():
+
+def test_gateway_a_channels_are_before_mode_controls():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    channels = template.index('<div class="cnv1-card-kicker">КАНАЛЫ</div>')
+    channels = template.index("КАНАЛЫ ДО GATEWAY B")
     mode = template.index('id="cascade-mode"')
     assert channels < mode
 
 
-def test_cascade_setup_channels_mode_order():
+
+def test_gateway_a_setup_channels_mode_order():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    setup = template.index('<div class="cnv1-card-kicker">НАСТРОЙКА</div>')
-    channels = template.index('<div class="cnv1-card-kicker">КАНАЛЫ</div>')
+    setup = template.index("НАСТРОЙКА GATEWAY A")
+    channels = template.index("КАНАЛЫ ДО GATEWAY B")
     mode = template.index('id="cascade-mode"')
     assert setup < channels < mode
 
