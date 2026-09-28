@@ -421,7 +421,8 @@ body.page-cascade .cs-route-facts b{
 /* Cascade channels: two fixed rows of five cards on wide screens. */
 body.page-cascade .cs-channel-rows{
   display:grid;
-  gap:var(--sg-ui-grid-gap,12px)
+  gap:var(--sg-ui-grid-gap,12px);
+  margin-top:17px
 }
 body.page-cascade .cs-channel-grid{
   grid-template-columns:repeat(5,minmax(0,1fr))
@@ -671,7 +672,7 @@ body.page-cascade .cs-family input[type="checkbox"]{
 body.page-cascade .cs-mode-form{
   display:grid;
   gap:12px;
-  margin-top:3px
+  margin-top:17px
 }
 body.page-cascade .cs-mode-grid{
   grid-template-columns:repeat(3,minmax(0,1fr));
