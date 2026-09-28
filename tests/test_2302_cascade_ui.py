@@ -370,3 +370,22 @@ def test_cascade_remove_action_is_confirmed_and_preserves_client_scope():
     assert "remove as remove_cascade" in source
     assert "def remove() -> dict:" in runtime
     assert "path.unlink()" in runtime
+
+
+def test_gateway_b_uses_compact_traffic_soc_instead_of_protocol_cards():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
+    assert "Gateway B принимает трафик от Gateway A" in template
+    assert "cs-soc-flow" in template
+    assert "cs-soc-lanes" in template
+    assert "cs-soc-node-a" in template
+    assert "cs-soc-node-b" in template
+    assert "cs-soc-internet" in template
+    assert "cs-soc-facts" in template
+    assert "cs-soc-reserve" in template
+    assert "Live-соединения и скорость добавим после подключения runtime-счётчиков." in template
+    assert "body.page-cascade .cs-soc-flow" in css
+    assert "body.page-cascade .cs-soc-lane" in css
+    assert "body.page-cascade .cs-soc-facts" in css
