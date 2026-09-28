@@ -256,10 +256,10 @@ def test_manual_channel_picker_lives_inside_manual_mode_card():
     assert "xps2-parameter-row is-visible" not in template
     assert 'cs-mode-manual:has(input[value="manual"]:checked) .cs-manual-picker' in css
     assert 'appearance:none!important' in css
-    assert 'min-width:16px!important' in css
-    assert 'min-height:16px!important' in css
+    assert 'min-width:12px!important' in css
+    assert 'min-height:12px!important' in css
     assert 'cs-mode-choice:has(input[name="mode"]:checked)' in css
-    assert "margin-top:17px" in css
+    assert "margin-top:12px" in css
     assert "row-gap:6px" in css
     assert "min-height:56px" in css
     assert "min-width:36px" in css
@@ -336,9 +336,10 @@ def test_saved_cascade_mode_uses_only_green_selector_dot():
 def test_manual_picker_does_not_resize_mode_card_when_selected():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
+    assert "position:absolute" in css
+    assert "bottom:10px" in css
     assert "visibility:hidden" in css
     assert "opacity:0" in css
-    assert "transform:translateY(-5px)" in css
     assert "visibility:visible" in css
     assert "pointer-events:auto" in css
 
@@ -361,3 +362,14 @@ def test_cascade_mode_cards_have_their_own_header_spacing_only():
     assert "margin-top:17px" in css
     channel_block = css[css.index("body.page-cascade .cs-channel-rows"):css.index("body.page-cascade .cs-channel-grid")]
     assert "margin-top" not in channel_block
+
+
+def test_cascade_mode_cards_are_compact_again():
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "gap:8px" in css
+    assert "margin-top:12px" in css
+    assert "padding:10px 14px" in css
+    assert "margin:8px 0 10px" in css
+    assert "width:12px!important" in css
+    assert "height:12px!important" in css
