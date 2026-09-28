@@ -23,7 +23,7 @@ def test_cascade_page_uses_sg_ui_shell_and_real_state():
     assert "Gateway A · сервер клиентов" in source
     assert "Gateway B · выходной сервер" in source
     assert "КАНАЛЫ ДО GATEWAY B" in source
-    assert "ВХОДЯЩИЕ КАНАЛЫ CASCADE" in source
+    assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in source
     assert "cascade.channels" in source
     assert "cascade_server.channels" in source
     assert "cascade_test_all" in source
@@ -97,7 +97,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
     assert "Создать / скачать bundle" in template
-    assert "Служебный доступ по 4 каналам" in template
+    assert "Служебный доступ по {{ cascade_server.required_count }} каналам" in template
     assert "cascade.ready_count < 1" in template
     assert "КАНАЛЫ ДО GATEWAY B" in template
     assert "ВХОДЯЩИЕ КАНАЛЫ CASCADE" in template
@@ -147,7 +147,7 @@ def test_cascade_roles_have_distinct_user_interfaces():
     assert "{% elif cascade_role == 'exit' %}" in template
     assert "Этот блок относится только к Gateway A." in template
     assert "Авто / Приоритет / Вручную на Gateway B не используются." in template
-    assert "Готов принимать Cascade от Gateway A." in template
+    assert "Gateway B принимает трафик от Gateway A" in template
     assert 'data-cascade-role="{{ cascade_role }}"' in template
     assert "cs-role-grid" in css
     assert "data-cascade-role=\"client\"" in css
