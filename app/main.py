@@ -829,11 +829,13 @@ def create_app() -> Flask:
         identity = _sg_gateway_server_identity(config)
         remote_ip = str(cascade_state.get("peer_address") or "").strip()
         remote_code = normalize_country_code(cascade_state.get("peer_country_code"))
+        remote_verified = False
         last_test = cascade_state.get("last_test")
         if isinstance(last_test, dict):
             ipv4 = last_test.get("ipv4")
             if isinstance(ipv4, dict) and ipv4.get("ip"):
                 remote_ip = str(ipv4.get("ip") or "").strip()
+                remote_verified = bool(ipv4.get("ok"))
         if remote_ip and remote_code == "unknown":
             try:
                 remote_code = normalize_country_code(lookup_country_code(remote_ip))
@@ -847,6 +849,7 @@ def create_app() -> Flask:
             cascade_identity=identity,
             cascade_remote_ip=remote_ip,
             cascade_remote_country_code=remote_code,
+            cascade_remote_verified=remote_verified,
         )
 
     @app.post("/cascade/save")
