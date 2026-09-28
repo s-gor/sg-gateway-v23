@@ -827,14 +827,14 @@ def create_app() -> Flask:
     def cascade():
         cascade_state = cascade_overview()
         identity = _sg_gateway_server_identity(config)
-        remote_ip = ""
-        remote_code = "unknown"
+        remote_ip = str(cascade_state.get("peer_address") or "").strip()
+        remote_code = normalize_country_code(cascade_state.get("peer_country_code"))
         last_test = cascade_state.get("last_test")
         if isinstance(last_test, dict):
             ipv4 = last_test.get("ipv4")
-            if isinstance(ipv4, dict):
+            if isinstance(ipv4, dict) and ipv4.get("ip"):
                 remote_ip = str(ipv4.get("ip") or "").strip()
-        if remote_ip:
+        if remote_ip and remote_code == "unknown":
             try:
                 remote_code = normalize_country_code(lookup_country_code(remote_ip))
             except Exception:
