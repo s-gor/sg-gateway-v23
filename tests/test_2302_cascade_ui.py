@@ -341,3 +341,12 @@ def test_manual_picker_does_not_resize_mode_card_when_selected():
     assert "transform:translateY(-5px)" in css
     assert "visibility:visible" in css
     assert "pointer-events:auto" in css
+
+
+def test_selected_mode_highlights_only_radio_not_status_pill():
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert 'background:var(--sg-green)!important' in css
+    assert 'body.page-cascade .cs-mode-choice .xps2-choice-status.active' in css
+    assert 'background:var(--sg-panel-deep)!important' in css
+    assert 'color:var(--sg-muted)!important' in css
