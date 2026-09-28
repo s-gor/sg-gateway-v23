@@ -163,31 +163,57 @@
             <span class="xps2-https-state">{{ cascade.ready_count }}/4 готовы</span>
           </header>
 
-          <div class="xps2-choice-grid cs-channel-grid">
-            {% for channel in cascade.channels %}
-            {% set state = 'active' if channel.active else channel.status %}
-            <article class="xps2-choice cs-channel state-{{ state }}" data-channel="{{ channel.id }}">
-              <span class="xps2-choice-topline">{{ '%02d' | format(loop.index) }} · {{ channel.engine }}</span>
-              <strong>{{ channel.title }}</strong>
-              <p>
-                {% if channel.last_test and channel.last_test.get('ipv4', {}).get('ip') %}
-                  IPv4: {{ channel.last_test.ipv4.ip }}
-                {% elif channel.last_test and channel.last_test.get('message') %}
-                  {{ channel.last_test.message }}
-                {% else %}
-                  {{ 'Доступ получен. Требуется проверка.' if channel.status == 'unchecked' else 'Нет рабочего доступа.' }}
-                {% endif %}
-              </p>
-              <span class="xps2-choice-status {{ 'active' if state in ['active','ready'] else ('pending' if state == 'checking' else ('locked' if state == 'error' else '')) }}">
-                {% if channel.active %}Активный
-                {% elif channel.status == 'ready' %}Готов
-                {% elif channel.status == 'checking' %}Проверка
-                {% elif channel.status == 'error' %}Ошибка
-                {% elif channel.status == 'unchecked' %}Не проверен
-                {% else %}Не настроен{% endif %}
-              </span>
-            </article>
-            {% endfor %}
+          <div class="cs-channel-rows">
+            <div class="xps2-choice-grid cs-channel-grid cs-channel-grid-primary">
+              {% for channel in cascade.channels %}
+              {% set state = 'active' if channel.active else channel.status %}
+              <article class="xps2-choice cs-channel state-{{ state }}" data-channel="{{ channel.id }}">
+                <span class="xps2-choice-topline">{{ '%02d' | format(loop.index) }} · {{ channel.engine }}</span>
+                <strong>{{ channel.title }}</strong>
+                <p>
+                  {% if channel.last_test and channel.last_test.get('ipv4', {}).get('ip') %}
+                    IPv4: {{ channel.last_test.ipv4.ip }}
+                  {% elif channel.last_test and channel.last_test.get('message') %}
+                    {{ channel.last_test.message }}
+                  {% else %}
+                    {{ 'Доступ получен. Требуется проверка.' if channel.status == 'unchecked' else 'Нет рабочего доступа.' }}
+                  {% endif %}
+                </p>
+                <span class="xps2-choice-status {{ 'active' if state in ['active','ready'] else ('pending' if state == 'checking' else ('locked' if state == 'error' else '')) }}">
+                  {% if channel.active %}Активный
+                  {% elif channel.status == 'ready' %}Готов
+                  {% elif channel.status == 'checking' %}Проверка
+                  {% elif channel.status == 'error' %}Ошибка
+                  {% elif channel.status == 'unchecked' %}Не проверен
+                  {% else %}Не настроен{% endif %}
+                </span>
+              </article>
+              {% endfor %}
+              <article class="xps2-choice cs-channel cs-channel-reserved" data-channel="sg-net">
+                <span class="xps2-choice-topline">05 · SG</span>
+                <strong>SG-Net</strong>
+                <p>Резервный канал SG-Gateway.</p>
+                <span class="xps2-choice-status locked">Резерв</span>
+              </article>
+            </div>
+
+            <div class="xps2-choice-grid cs-channel-grid cs-channel-grid-secondary">
+              {% set extra_channels = [
+                ('06', 'XRAY', 'XHTTP TLS'),
+                ('07', 'XRAY', 'Hysteria 2'),
+                ('08', 'SING-BOX', 'AnyTLS'),
+                ('09', 'SING-BOX', 'TUIC'),
+                ('10', 'NAIVE', 'NaiveProxy')
+              ] %}
+              {% for number, engine, title in extra_channels %}
+              <article class="xps2-choice cs-channel cs-channel-reserved" data-channel="{{ title | lower | replace(' ', '-') }}">
+                <span class="xps2-choice-topline">{{ number }} · {{ engine }}</span>
+                <strong>{{ title }}</strong>
+                <p>Канал будет подключён к Cascade позже.</p>
+                <span class="xps2-choice-status locked">Не настроен</span>
+              </article>
+              {% endfor %}
+            </div>
           </div>
         </section>
 
