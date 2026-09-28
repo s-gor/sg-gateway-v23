@@ -60,21 +60,25 @@ body.page-cascade .xps2-top-actions form{display:block}
 body.page-cascade .xps2-top-actions .button{min-width:190px}
 
 body.page-cascade .cs-cascade-action{
-  min-height:48px;
-  padding:0 22px;
+  width:220px;
+  min-width:220px;
+  max-width:220px;
+  min-height:42px;
+  height:42px;
+  padding:0 14px;
   border:1px solid var(--sg-line-soft);
-  border-radius:12px;
-  background:color-mix(in srgb,var(--sg-panel-soft) 78%,var(--sg-panel));
+  border-radius:9px;
+  background:var(--button);
   color:var(--sg-text);
   font-family:inherit!important;
-  font-size:14px!important;
+  font-size:13px!important;
   font-style:normal!important;
   font-variant:normal!important;
-  font-weight:800!important;
+  font-weight:600!important;
   line-height:1!important;
   letter-spacing:0!important;
   text-transform:none!important;
-  text-rendering:geometricPrecision;
+  text-rendering:auto;
   -webkit-font-smoothing:antialiased;
   box-shadow:none;
   text-decoration:none;
