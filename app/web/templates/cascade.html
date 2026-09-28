@@ -222,7 +222,7 @@
             <div>
               <div class="cnv1-card-kicker">ПЕРЕКЛЮЧЕНИЕ</div>
               <h3>Режим выбора канала</h3>
-              <p>Routing видит один выход Cascade. Здесь определяется, какой из четырёх transport используется между серверами.</p>
+              <p>Routing видит один выход Cascade. Здесь выбирается канал между двумя SG-Gateway.</p>
             </div>
           </header>
 
@@ -237,7 +237,7 @@
               <article class="xps2-parameter-row is-visible">
                 <div class="xps2-parameter-title"><strong>Ручной канал</strong><span>Используется только в режиме «Вручную»</span></div>
                 <label><span>Канал</span><select name="manual_channel"><option value="">—</option>{% for channel in cascade.channels %}<option value="{{ channel.id }}" {% if cascade.manual_channel == channel.id %}selected{% endif %} {% if not channel.ready %}disabled{% endif %}>{{ channel.title }}</option>{% endfor %}</select></label>
-                <div class="xps2-parameter-note">Выберите один из 4 готовых каналов</div>
+                <div class="xps2-parameter-note">Сейчас доступны 4 рабочих канала из 10 слотов</div>
               </article>
             </div>
 
@@ -253,6 +253,21 @@
                     <button type="button" class="button cs-priority-move" data-priority-move="up" title="Выше">↑</button>
                     <button type="button" class="button cs-priority-move" data-priority-move="down" title="Ниже">↓</button>
                   </div>
+                </div>
+                {% endfor %}
+                {% set reserved_priority = [
+                  ('5', 'SG-Net'),
+                  ('6', 'XHTTP TLS'),
+                  ('7', 'Hysteria 2'),
+                  ('8', 'AnyTLS'),
+                  ('9', 'TUIC'),
+                  ('10', 'NaiveProxy')
+                ] %}
+                {% for rank, title in reserved_priority %}
+                <div class="cs-priority-item cs-priority-item-reserved">
+                  <span class="cs-priority-rank">{{ rank }}</span>
+                  <strong>{{ title }}</strong>
+                  <span class="cs-priority-reserved">Резерв</span>
                 </div>
                 {% endfor %}
               </div>
