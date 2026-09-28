@@ -1,7 +1,7 @@
 /* SG-Gateway 23.02 Cascade.
    The page intentionally mirrors Connections. Custom CSS only:
    1) maps Connections' scoped composition to page-cascade;
-   2) keeps Cascade channels at two cards per row;
+   2) keeps Cascade channels in two rows of five;
    3) styles the priority sorter. */
 
 body.page-cascade .cnv1-page.sg-ui-page{gap:var(--sg-ui-page-gap,18px)}
@@ -63,6 +63,133 @@ body.page-cascade .cs-endpoint-icon{
   width:40px;
   height:40px;
   flex:0 0 40px
+}
+body.page-cascade .cs-live-chain{
+  margin:14px 18px 0;
+  padding:12px 14px;
+  display:grid;
+  grid-template-columns:minmax(170px,.9fr) minmax(360px,1.8fr) minmax(170px,.9fr) minmax(120px,.55fr);
+  gap:12px;
+  align-items:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:var(--sg-ui-nested-radius,10px);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--sg-blue) 5%,var(--sg-panel)),var(--sg-panel))
+}
+body.page-cascade .cs-live-node,
+body.page-cascade .cs-internet-node{
+  min-width:0;
+  display:grid;
+  gap:3px
+}
+body.page-cascade .cs-live-role{
+  color:var(--sg-muted);
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:.08em
+}
+body.page-cascade .cs-live-node>strong,
+body.page-cascade .cs-internet-node strong{
+  color:var(--sg-text);
+  font-size:12px
+}
+body.page-cascade .cs-live-node small,
+body.page-cascade .cs-internet-node small,
+body.page-cascade .cs-live-legend{
+  color:var(--sg-muted);
+  font-size:10px
+}
+body.page-cascade .cs-live-ip{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:0
+}
+body.page-cascade .cs-live-ip img{
+  width:22px;
+  height:15px;
+  object-fit:cover;
+  border-radius:3px;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--sg-line) 70%,transparent)
+}
+body.page-cascade .cs-live-node.is-live>strong,
+body.page-cascade .cs-internet-node.is-live strong{
+  color:var(--sg-green)
+}
+body.page-cascade .cs-live-link{
+  display:grid;
+  gap:7px;
+  min-width:0
+}
+body.page-cascade .cs-live-caption{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  color:var(--sg-muted);
+  font-size:10px
+}
+body.page-cascade .cs-live-caption strong{
+  color:var(--sg-text);
+  font-size:11px
+}
+body.page-cascade .cs-beads{
+  display:grid;
+  grid-template-columns:repeat(10,1fr);
+  gap:7px;
+  align-items:center
+}
+body.page-cascade .cs-bead{
+  position:relative;
+  height:10px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--sg-muted) 26%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-line) 75%,transparent)
+}
+body.page-cascade .cs-bead.is-ready{
+  background:var(--sg-green);
+  box-shadow:0 0 8px color-mix(in srgb,var(--sg-green) 42%,transparent)
+}
+body.page-cascade .cs-bead.is-active{
+  background:var(--sg-blue);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--sg-blue) 20%,transparent),0 0 12px color-mix(in srgb,var(--sg-blue) 52%,transparent);
+  animation:cs-bead-pulse 1.8s ease-in-out infinite
+}
+body.page-cascade .cs-bead.is-error{
+  background:var(--sg-red);
+  box-shadow:0 0 8px color-mix(in srgb,var(--sg-red) 36%,transparent)
+}
+body.page-cascade .cs-internet-node{
+  grid-template-columns:auto 1fr;
+  align-items:center;
+  gap:8px;
+  padding-left:12px;
+  border-left:1px solid var(--sg-line-soft)
+}
+body.page-cascade .cs-internet-node div{
+  display:grid;
+  gap:2px
+}
+body.page-cascade .cs-internet-globe{
+  width:30px;
+  height:30px;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:50%;
+  color:var(--sg-muted);
+  font-size:18px
+}
+body.page-cascade .cs-internet-node.is-live .cs-internet-globe{
+  color:var(--sg-green);
+  border-color:color-mix(in srgb,var(--sg-green) 48%,var(--sg-line-soft));
+  box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 24%,transparent)
+}
+body.page-cascade .cs-flag-placeholder{
+  font-size:16px
+}
+@keyframes cs-bead-pulse{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.12);opacity:.78}
 }
 
 /* Cascade channels: two fixed rows of five cards on wide screens. */
@@ -412,6 +539,16 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 }
 
 @media(max-width:900px){
+  body.page-cascade .cs-live-chain{
+    grid-template-columns:1fr;
+    margin-inline:14px
+  }
+  body.page-cascade .cs-internet-node{
+    padding-left:0;
+    padding-top:10px;
+    border-left:0;
+    border-top:1px solid var(--sg-line-soft)
+  }
   body.page-cascade .cs-channel-summary{
     max-width:none;
     justify-content:flex-start
