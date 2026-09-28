@@ -201,7 +201,7 @@ body.page-cascade .cs-export-row .cnv1-compact-protocol-endpoint{
 }
 body.page-cascade .cs-export-row .cnv1-compact-protocol-actions{
   align-self:center;
-  transform:translateY(7px)
+  transform:translateY(3px)
 }
 body.page-cascade .cs-name-field{
   display:grid;
