@@ -320,14 +320,23 @@ def test_all_textual_cascade_actions_share_exact_size_and_font():
     assert "border-radius:9px" in css
 
 
-def test_saved_cascade_mode_is_visually_explicit():
+def test_saved_cascade_mode_uses_only_green_selector_dot():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert "cs-mode-status" in template
-    assert "Активен" in template
-    assert "Сохранённый режим:" in template
-    assert "cs-mode-saved-dot" in template
-    assert 'cs-mode-choice:has(input[name="mode"]:checked)' in css
-    assert "body.page-cascade .cs-mode-status.active" in css
-    assert "body.page-cascade .cs-mode-saved-dot" in css
+    assert "Активен" not in template
+    assert "Сохранённый режим:" not in template
+    assert "cs-mode-saved-dot" not in template
+    assert 'cs-mode-choice:has(input[name="mode"]:checked)' not in css
+    assert 'border-color:var(--sg-green)!important' in css
+    assert 'background:var(--sg-green)!important' in css
+
+
+def test_manual_picker_does_not_resize_mode_card_when_selected():
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "visibility:hidden" in css
+    assert "opacity:0" in css
+    assert "transform:translateY(-5px)" in css
+    assert "visibility:visible" in css
+    assert "pointer-events:auto" in css
