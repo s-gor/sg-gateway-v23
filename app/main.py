@@ -60,6 +60,7 @@ from app.cascade.runtime import (
     enable as enable_cascade,
     import_bundle as import_cascade_bundle,
     overview as cascade_overview,
+    remove as remove_cascade,
     set_mode as set_cascade_mode,
     test_all_channels as test_all_cascade_channels,
     test_connection as test_cascade_connection,
@@ -990,6 +991,18 @@ def create_app() -> Flask:
             )
         except CascadeError as exc:
             flash(f"Каскад не выключен: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/remove")
+    def cascade_remove():
+        try:
+            remove_cascade()
+            flash(
+                "Каскад удалён. Gateway B, bundle и результаты проверок очищены; обычные клиенты не изменены.",
+                "success",
+            )
+        except CascadeError as exc:
+            flash(f"Каскад не удалён: {exc}", "error")
         return redirect(url_for("cascade"))
 
     @app.get("/routing")
