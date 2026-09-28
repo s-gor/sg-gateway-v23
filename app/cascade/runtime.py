@@ -112,6 +112,7 @@ DEFAULT_PRIORITY = list(CHANNEL_IDS)
 XRAY_ROUTABLE_CHANNELS = {"reality_tcp", "xhttp_reality"}
 SIDECAR_SOCKS_PORT = 10490
 VALID_MODES = {"auto", "manual", "priority"}
+VALID_ROLES = {"client", "exit"}
 
 
 def _channel_map(state: dict | None = None) -> dict[str, dict]:
@@ -237,6 +238,34 @@ def _routing_uses_cascade() -> bool:
     )
 
 
+def set_role(role: str) -> dict:
+    selected = str(role or "").strip().lower()
+    if selected not in VALID_ROLES:
+        raise CascadeError("Неизвестная роль Cascade")
+    payload = _read_state()
+    configured = bool(_channel_map(payload)) or bool(payload.get("outbound"))
+    current = str(payload.get("role") or "").strip().lower()
+    if configured and current and current != selected:
+        raise CascadeError("Сначала удалите текущую конфигурацию Cascade перед сменой роли")
+    payload["format"] = str(payload.get("format") or "sg-cascade-state-v2")
+    payload["role"] = selected
+    payload["updated_at"] = _utc_now()
+    _atomic_write_json(state_path(), payload, 0o600)
+    return overview()
+
+
+def clear_role() -> dict:
+    payload = _read_state()
+    if bool(_channel_map(payload)) or bool(payload.get("outbound")):
+        raise CascadeError("Сначала удалите текущую конфигурацию Cascade")
+    path = state_path()
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+    return overview()
+
+
 def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool = True, ipv6_ready: bool = False) -> dict:
     try:
         parsed = validate_bundle(document)
@@ -259,6 +288,7 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
         }
     payload = {
         "format": "sg-cascade-state-v2",
+        "role": "client",
         "enabled": False,
         "name": str(name or parsed.get("exit_name") or "Gateway B").strip() or "Gateway B",
         "peer_address": str(parsed.get("exit_address") or ""),
@@ -756,8 +786,14 @@ def overview() -> dict:
         channel_rows.append(row)
     ready_count = sum(1 for item in channel_rows if item.get("ready"))
 
+    configured = bool(channels_map) or outbound_doc is not None
+    role = str(state.get("role") or "").strip().lower()
+    if role not in VALID_ROLES:
+        role = "client" if configured else ""
+
     return {
-        "configured": bool(channels_map) or outbound_doc is not None,
+        "role": role,
+        "configured": configured,
         "enabled": active,
         "name": str(state.get("name") or "Gateway B"),
         "peer_name": str(state.get("peer_name") or state.get("name") or "Gateway B"),
