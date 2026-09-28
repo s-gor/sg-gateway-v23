@@ -153,6 +153,44 @@
           </div>
         </section>
 
+        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail">
+          <header class="xps2-section-head">
+            <div>
+              <div class="cnv1-card-kicker">КАНАЛЫ</div>
+              <h3>Соединения между серверами</h3>
+              <p>Каждый канал проверяется отдельно. Для включения Каскада достаточно одного проверенного канала.</p>
+            </div>
+            <span class="xps2-https-state">{{ cascade.ready_count }}/4 готовы</span>
+          </header>
+
+          <div class="xps2-choice-grid cs-channel-grid">
+            {% for channel in cascade.channels %}
+            {% set state = 'active' if channel.active else channel.status %}
+            <article class="xps2-choice cs-channel state-{{ state }}" data-channel="{{ channel.id }}">
+              <span class="xps2-choice-topline">{{ '%02d' | format(loop.index) }} · {{ channel.engine }}</span>
+              <strong>{{ channel.title }}</strong>
+              <p>
+                {% if channel.last_test and channel.last_test.get('ipv4', {}).get('ip') %}
+                  IPv4: {{ channel.last_test.ipv4.ip }}
+                {% elif channel.last_test and channel.last_test.get('message') %}
+                  {{ channel.last_test.message }}
+                {% else %}
+                  {{ 'Доступ получен. Требуется проверка.' if channel.status == 'unchecked' else 'Нет рабочего доступа.' }}
+                {% endif %}
+              </p>
+              <span class="xps2-choice-status {{ 'active' if state in ['active','ready'] else ('pending' if state == 'checking' else ('locked' if state == 'error' else '')) }}">
+                {% if channel.active %}Активный
+                {% elif channel.status == 'ready' %}Готов
+                {% elif channel.status == 'checking' %}Проверка
+                {% elif channel.status == 'error' %}Ошибка
+                {% elif channel.status == 'unchecked' %}Не проверен
+                {% else %}Не настроен{% endif %}
+              </span>
+            </article>
+            {% endfor %}
+          </div>
+        </section>
+
         <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail" id="cascade-mode">
           <header class="xps2-section-head">
             <div>
@@ -199,44 +237,6 @@
               <div><button class="button primary sg-ljd-key-action" type="submit">Сохранить режим</button></div>
             </footer>
           </form>
-        </section>
-
-        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail">
-          <header class="xps2-section-head">
-            <div>
-              <div class="cnv1-card-kicker">КАНАЛЫ</div>
-              <h3>Соединения между серверами</h3>
-              <p>Каждый канал проверяется отдельно. Для включения Каскада достаточно одного проверенного канала.</p>
-            </div>
-            <span class="xps2-https-state">{{ cascade.ready_count }}/4 готовы</span>
-          </header>
-
-          <div class="xps2-choice-grid cs-channel-grid">
-            {% for channel in cascade.channels %}
-            {% set state = 'active' if channel.active else channel.status %}
-            <article class="xps2-choice cs-channel state-{{ state }}" data-channel="{{ channel.id }}">
-              <span class="xps2-choice-topline">{{ '%02d' | format(loop.index) }} · {{ channel.engine }}</span>
-              <strong>{{ channel.title }}</strong>
-              <p>
-                {% if channel.last_test and channel.last_test.get('ipv4', {}).get('ip') %}
-                  IPv4: {{ channel.last_test.ipv4.ip }}
-                {% elif channel.last_test and channel.last_test.get('message') %}
-                  {{ channel.last_test.message }}
-                {% else %}
-                  {{ 'Доступ получен. Требуется проверка.' if channel.status == 'unchecked' else 'Нет рабочего доступа.' }}
-                {% endif %}
-              </p>
-              <span class="xps2-choice-status {{ 'active' if state in ['active','ready'] else ('pending' if state == 'checking' else ('locked' if state == 'error' else '')) }}">
-                {% if channel.active %}Активный
-                {% elif channel.status == 'ready' %}Готов
-                {% elif channel.status == 'checking' %}Проверка
-                {% elif channel.status == 'error' %}Ошибка
-                {% elif channel.status == 'unchecked' %}Не проверен
-                {% else %}Не настроен{% endif %}
-              </span>
-            </article>
-            {% endfor %}
-          </div>
         </section>
 
         <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail">
