@@ -140,6 +140,26 @@ def test_cascade_channel_summary_replaces_large_state_panel():
     assert "Резервные каналы" not in template
 
 
+def test_cascade_live_chain_has_flags_beads_and_gateway_b_status():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    backend = Path("app/cascade/bundle.py").read_text(encoding="utf-8")
+    main = Path("app/main.py").read_text(encoding="utf-8")
+
+    assert "cs-live-chain" in template
+    assert "cs-beads" in template
+    assert "range(10 - (bead_channels | length))" in template
+    assert "country_flag_url(server_identity.country_code)" in template
+    assert "cascade_remote_country_code" in template
+    assert "GATEWAY A" in template
+    assert "GATEWAY B" in template
+    assert "Internet" in template
+    assert "body.page-cascade .cs-bead.is-active" in css
+    assert "@keyframes cs-bead-pulse" in css
+    assert "def service_overview() -> dict:" in backend
+    assert "cascade_server=cascade_service_overview()" in main
+
+
 def test_cascade_reuses_native_connections_visual_components():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
