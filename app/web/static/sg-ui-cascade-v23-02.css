@@ -73,6 +73,44 @@ body.page-cascade .cs-channel-rows{
 body.page-cascade .cs-channel-grid{
   grid-template-columns:repeat(5,minmax(0,1fr))
 }
+body.page-cascade .cs-channels-head{
+  align-items:flex-start
+}
+body.page-cascade .cs-channel-summary{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  align-items:center;
+  gap:7px;
+  max-width:720px
+}
+body.page-cascade .cs-summary-pill{
+  min-height:28px;
+  padding:5px 9px;
+  display:inline-flex;
+  align-items:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  background:var(--sg-panel);
+  color:var(--sg-muted);
+  font-size:10px;
+  font-weight:800;
+  white-space:nowrap
+}
+body.page-cascade .cs-summary-pill.is-on,
+body.page-cascade .cs-summary-pill.is-ok{
+  color:var(--sg-green);
+  border-color:color-mix(in srgb,var(--sg-green) 45%,var(--sg-line-soft))
+}
+body.page-cascade .cs-summary-failclosed{
+  color:var(--sg-blue)
+}
+body.page-cascade .cs-summary-time{
+  width:100%;
+  color:var(--sg-muted);
+  font-size:10px;
+  text-align:right
+}
 body.page-cascade .cs-channel{
   cursor:default
 }
@@ -374,6 +412,13 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 }
 
 @media(max-width:900px){
+  body.page-cascade .cs-channel-summary{
+    max-width:none;
+    justify-content:flex-start
+  }
+  body.page-cascade .cs-summary-time{
+    text-align:left
+  }
   body.page-cascade .cs-export-row,
   body.page-cascade .cs-name-action-row,
   body.page-cascade .cs-family-action-row{
