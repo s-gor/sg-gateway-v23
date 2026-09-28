@@ -402,3 +402,16 @@ def test_gateway_b_soc_is_ready_for_nine_real_channels():
     assert "current_channel_ids" in template
     assert "grid-template-columns:repeat(3,minmax(0,1fr))" in css
     assert 'grid-template-areas:' in css
+
+
+def test_gateway_b_renders_all_nine_channel_slots_and_only_sgnet_in_reserve():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "is-reserved" in template
+    assert "РЕЗЕРВ" in template
+    assert "<strong>Резерв</strong>" in template
+    assert "<span>SG-Net</span>" in template
+    for title in ("XHTTP TLS", "Hysteria 2", "AnyTLS", "TUIC", "NaiveProxy"):
+        assert title in template
+    assert "body.page-cascade .cs-soc-lane.is-reserved" in css
