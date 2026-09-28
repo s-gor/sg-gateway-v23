@@ -1267,3 +1267,17 @@ body.page-cascade .cs-soc-note{
   body.page-cascade .cs-soc-lane-stat{display:none!important}
   body.page-cascade .cs-soc-facts{grid-template-columns:1fr}
 }
+
+body.page-cascade .cs-soc-lane.is-reserved{
+  opacity:.72;
+  border-style:dashed;
+  background:color-mix(in srgb,var(--sg-panel) 92%,var(--sg-panel-deep))
+}
+body.page-cascade .cs-soc-lane.is-reserved .cs-soc-lane-state{
+  color:var(--sg-muted);
+  background:var(--sg-panel-deep)
+}
+body.page-cascade .cs-soc-lane.is-reserved .cs-soc-lane-state i{
+  background:var(--sg-muted);
+  box-shadow:none
+}
