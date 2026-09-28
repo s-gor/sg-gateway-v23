@@ -100,7 +100,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "Служебный доступ по {{ cascade_server.required_count }} каналам" in template
     assert "cascade.ready_count < 1" in template
     assert "КАНАЛЫ ДО GATEWAY B" in template
-    assert "ВХОДЯЩИЕ КАНАЛЫ CASCADE" in template
+    assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
     assert "Название выходного сервера" in template
 
 
