@@ -263,3 +263,26 @@ def test_manual_channel_picker_lives_inside_manual_mode_card():
     assert "row-gap:6px" in css
     assert "min-height:56px" in css
     assert "min-width:36px" in css
+
+
+def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2303():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    version = Path("VERSION").read_text(encoding="utf-8").strip()
+
+    for label in (
+        "Проверить все каналы",
+        "Отключить каскад",
+        "Включить каскад",
+        "Создать / скачать bundle",
+        "Импортировать bundle",
+        "Выбрать файл",
+        "Сохранить режим",
+    ):
+        assert label in template
+    assert template.count("cs-cascade-action") >= 7
+    assert "body.page-cascade .cs-cascade-action" in css
+    assert "min-height:48px" in css
+    assert "font-size:14px" in css
+    assert "font-weight:800" in css
+    assert version == "0.1.0-023.03"
