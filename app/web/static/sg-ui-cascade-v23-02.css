@@ -641,7 +641,64 @@ body.page-cascade .cs-mode-choice p{
   margin-bottom:8px
 }
 body.page-cascade .cs-mode-choice input[type="radio"]{
-  accent-color:var(--sg-blue)
+  appearance:none;
+  -webkit-appearance:none;
+  width:16px;
+  height:16px;
+  margin:0 4px 0 0;
+  border:1px solid var(--sg-muted);
+  border-radius:50%;
+  background:var(--sg-panel);
+  outline:0;
+  box-shadow:none;
+  vertical-align:middle
+}
+body.page-cascade .cs-mode-choice input[type="radio"]:checked{
+  border-color:var(--sg-blue);
+  box-shadow:inset 0 0 0 4px var(--sg-panel),inset 0 0 0 8px var(--sg-blue)
+}
+body.page-cascade .cs-mode-choice input[type="radio"]:focus,
+body.page-cascade .cs-mode-choice input[type="radio"]:focus-visible{
+  outline:0;
+  box-shadow:none
+}
+body.page-cascade .cs-mode-choice input[type="radio"]:checked:focus,
+body.page-cascade .cs-mode-choice input[type="radio"]:checked:focus-visible{
+  box-shadow:inset 0 0 0 4px var(--sg-panel),inset 0 0 0 8px var(--sg-blue)
+}
+body.page-cascade .cs-mode-manual-bottom{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:auto
+}
+body.page-cascade .cs-mode-manual .xps2-choice-status{
+  margin-top:0
+}
+body.page-cascade .cs-manual-picker{
+  display:none;
+  grid-template-columns:auto minmax(110px,1fr);
+  align-items:center;
+  gap:8px;
+  min-width:185px
+}
+body.page-cascade .cs-mode-manual:has(input[value="manual"]:checked) .cs-manual-picker{
+  display:grid
+}
+body.page-cascade .cs-manual-picker>span{
+  color:var(--sg-muted);
+  font-size:9px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.05em
+}
+body.page-cascade .cs-manual-picker select{
+  width:100%;
+  min-height:34px;
+  padding:4px 28px 4px 9px;
+  border-radius:8px;
+  font-size:11px
 }
 
 /* Priority is the only component that does not exist on Connections. */
@@ -662,10 +719,10 @@ body.page-cascade .cs-priority-item{
   display:grid;
   grid-template-columns:auto minmax(0,1fr) auto;
   align-items:center;
-  gap:7px;
+  gap:9px;
   min-width:0;
-  min-height:42px;
-  padding:6px 8px;
+  min-height:56px;
+  padding:9px 10px;
   border:1px solid var(--sg-line-soft);
   border-radius:var(--sg-ui-nested-radius,10px);
   background:var(--sg-panel);
@@ -678,8 +735,8 @@ body.page-cascade .cs-priority-item.dragging{
 body.page-cascade .cs-priority-rank{
   display:grid;
   place-items:center;
-  width:26px;
-  height:26px;
+  width:30px;
+  height:30px;
   border-radius:8px;
   background:color-mix(in srgb,var(--sg-blue) 13%,var(--sg-panel));
   color:var(--sg-blue);
@@ -688,7 +745,7 @@ body.page-cascade .cs-priority-rank{
 body.page-cascade .cs-priority-item>strong{
   overflow:hidden;
   color:var(--sg-text);
-  font-size:11px;
+  font-size:12px;
   text-overflow:ellipsis;
   white-space:nowrap
 }
@@ -708,10 +765,10 @@ body.page-cascade .cs-priority-reserved{
   letter-spacing:.04em
 }
 body.page-cascade .cs-priority-move.button{
-  min-width:30px;
-  width:30px;
-  min-height:30px;
-  height:30px;
+  min-width:36px;
+  width:36px;
+  min-height:36px;
+  height:36px;
   padding:0;
   justify-content:center
 }
