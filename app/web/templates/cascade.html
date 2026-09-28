@@ -401,12 +401,12 @@
           </div>
         </section>
 
-        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail">
+        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail cs-soc-section">
           <header class="xps2-section-head cs-channels-head">
             <div>
-              <div class="cnv1-card-kicker">ВХОДЯЩИЕ КАНАЛЫ CASCADE</div>
-              <h3>Каналы, принимающие Gateway A</h3>
-              <p>На Gateway B карточка означает готовность принять соединение, а не выбор активного маршрута.</p>
+              <div class="cnv1-card-kicker">ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE</div>
+              <h3>Gateway B принимает трафик от Gateway A</h3>
+              <p>Здесь не выбирается активный маршрут. Gateway B принимает соединения по готовым каналам и выпускает трафик в Интернет.</p>
             </div>
             <div class="cs-channel-summary">
               <span class="cs-summary-pill {{ 'is-on' if cascade_server.ready else '' }}">{{ 'Готов принимать' if cascade_server.ready else 'Ожидает настройки' }}</span>
@@ -414,29 +414,78 @@
             </div>
           </header>
 
-          <div class="cs-channel-rows">
-            <div class="xps2-choice-grid cs-channel-grid cs-channel-grid-primary">
+          <div class="cs-soc-flow">
+            <article class="cs-soc-node cs-soc-node-a">
+              <span class="cs-soc-node-index">A</span>
+              <div>
+                <small>ИСТОЧНИК</small>
+                <strong>Gateway A</strong>
+                <p>Сервер клиентов подключается по одному из готовых каналов.</p>
+              </div>
+            </article>
+
+            <div class="cs-soc-lanes">
               {% for channel in cascade_server.channels %}
-              <article class="xps2-choice cs-channel {{ 'state-ready' if channel.ready else 'state-missing' }}" data-channel="{{ channel.id }}">
-                <span class="xps2-choice-topline">{{ '%02d' | format(loop.index) }} · {{ channel.engine }}</span>
+              <div class="cs-soc-lane {{ 'is-ready' if channel.ready else 'is-off' }}">
+                <span class="cs-soc-lane-no">{{ '%02d' | format(loop.index) }}</span>
                 <strong>{{ channel.title }}</strong>
-                <p>{{ 'Готов принимать Cascade от Gateway A.' if channel.ready else (channel.error if channel.error else 'Входящий доступ ещё не готов.') }}</p>
-                <span class="xps2-choice-status {{ 'active' if channel.ready else '' }}">{{ 'Принимает' if channel.ready else 'Не настроен' }}</span>
-              </article>
+                <span class="cs-soc-lane-state">
+                  <i></i>{{ 'ГОТОВ' if channel.ready else 'НЕ ГОТОВ' }}
+                </span>
+                <span class="cs-soc-lane-stat" title="Live-счётчики подключим отдельным шагом">conn · —</span>
+                <span class="cs-soc-lane-stat">↓ —</span>
+                <span class="cs-soc-lane-stat">↑ —</span>
+              </div>
               {% endfor %}
-              <article class="xps2-choice cs-channel cs-channel-reserved"><span class="xps2-choice-topline">05 · SG</span><strong>SG-Net</strong><p>Резервный входящий канал.</p><span class="xps2-choice-status locked">Резерв</span></article>
             </div>
-            <div class="xps2-choice-grid cs-channel-grid cs-channel-grid-secondary">
-              {% for number, engine, title in extra_channels[1:] %}
-              <article class="xps2-choice cs-channel cs-channel-reserved">
-                <span class="xps2-choice-topline">{{ number }} · {{ engine }}</span>
-                <strong>{{ title }}</strong>
-                <p>Входящий канал будет подключён к Cascade позже.</p>
-                <span class="xps2-choice-status locked">Резерв</span>
-              </article>
-              {% endfor %}
+
+            <article class="cs-soc-node cs-soc-node-b {{ 'is-ready' if cascade_server.ready else '' }}">
+              <span class="cs-soc-node-index">B</span>
+              <div>
+                <small>ВЫХОДНОЙ СЕРВЕР</small>
+                <strong>{{ server_identity.name }}</strong>
+                <p class="cs-soc-ip">{{ cascade_local_ip or 'IP не определён' }}</p>
+              </div>
+            </article>
+
+            <div class="cs-soc-arrow" aria-hidden="true">→</div>
+
+            <article class="cs-soc-internet">
+              <span class="cs-soc-globe">◎</span>
+              <strong>Internet</strong>
+              <small>выход для трафика</small>
+            </article>
+          </div>
+
+          <div class="cs-soc-facts">
+            <div>
+              <span class="cs-soc-fact-icon">✓</span>
+              <div><small>СЛУЖЕБНЫЙ ДОСТУП</small><strong>{{ 'Создан' if cascade_server.configured else 'Не создан' }}</strong></div>
+            </div>
+            <div>
+              <span class="cs-soc-fact-icon">≡</span>
+              <div><small>КАНАЛЫ</small><strong>{{ cascade_server.ready_count }}/10 готовы</strong></div>
+            </div>
+            <div>
+              <span class="cs-soc-fact-icon">↗</span>
+              <div><small>РОЛЬ</small><strong>Приём → Internet</strong></div>
+            </div>
+            <div>
+              <span class="cs-soc-fact-icon">▤</span>
+              <div><small>ВЫХОДНОЙ IP</small><strong>{{ cascade_local_ip or '—' }}</strong></div>
             </div>
           </div>
+
+          <div class="cs-soc-reserve">
+            <strong>Резерв позже</strong>
+            <span>SG-Net</span>
+            <span>XHTTP TLS</span>
+            <span>Hysteria 2</span>
+            <span>AnyTLS</span>
+            <span>TUIC</span>
+            <span>NaiveProxy</span>
+          </div>
+          <p class="cs-soc-note">Сейчас здесь показывается реальная готовность каналов. Live-соединения и скорость добавим после подключения runtime-счётчиков.</p>
         </section>
       </div>
     </article>
