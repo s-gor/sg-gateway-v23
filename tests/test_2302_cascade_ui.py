@@ -259,7 +259,7 @@ def test_manual_channel_picker_lives_inside_manual_mode_card():
     assert 'min-width:16px!important' in css
     assert 'min-height:16px!important' in css
     assert 'cs-mode-choice:has(input[name="mode"]:checked)' in css
-    assert "margin-top:3px" in css
+    assert "margin-top:17px" in css
     assert "row-gap:6px" in css
     assert "min-height:56px" in css
     assert "min-width:36px" in css
@@ -350,3 +350,12 @@ def test_selected_mode_highlights_only_radio_not_status_pill():
     assert 'body.page-cascade .cs-mode-choice .xps2-choice-status.active' in css
     assert 'background:var(--sg-panel-deep)!important' in css
     assert 'color:var(--sg-muted)!important' in css
+
+
+def test_cascade_section_content_spacing_is_consistent():
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert css.count("margin-top:17px") >= 3
+    assert "body.page-cascade .cs-channel-rows" in css
+    assert "body.page-cascade .cs-mode-form" in css
+    assert "body.page-cascade .cnv1-compact-protocol-grid" in css
