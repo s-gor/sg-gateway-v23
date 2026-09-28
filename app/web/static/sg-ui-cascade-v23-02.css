@@ -670,31 +670,35 @@ body.page-cascade .cs-family input[type="checkbox"]{
 /* Mode cards also reuse xps2-choice. */
 body.page-cascade .cs-mode-form{
   display:grid;
-  gap:12px;
+  gap:8px;
   margin-top:0
 }
 body.page-cascade .cs-mode-grid{
   grid-template-columns:repeat(3,minmax(0,1fr));
-  margin-top:17px
+  margin-top:12px
 }
 body.page-cascade .cs-mode-choice{
+  position:relative;
   min-height:0;
-  padding:12px 14px;
+  padding:10px 14px;
   align-self:stretch
 }
+body.page-cascade .cs-mode-choice>strong{
+  margin-top:10px
+}
 body.page-cascade .cs-mode-choice p{
-  margin-bottom:8px
+  margin:8px 0 10px
 }
 body.page-cascade .cs-mode-choice input[type="radio"]{
   appearance:none!important;
   -webkit-appearance:none!important;
-  flex:0 0 16px;
-  width:16px!important;
-  min-width:16px!important;
-  max-width:16px!important;
-  height:16px!important;
-  min-height:16px!important;
-  max-height:16px!important;
+  flex:0 0 12px;
+  width:12px!important;
+  min-width:12px!important;
+  max-width:12px!important;
+  height:12px!important;
+  min-height:12px!important;
+  max-height:12px!important;
   margin:0 4px 0 0!important;
   padding:0!important;
   border:1px solid var(--sg-muted)!important;
@@ -726,7 +730,6 @@ body.page-cascade .cs-mode-choice input[type="radio"]:checked:focus-visible{
 body.page-cascade .cs-mode-manual-bottom{
   display:flex;
   align-items:flex-end;
-  justify-content:space-between;
   gap:12px;
   margin-top:auto
 }
@@ -734,14 +737,16 @@ body.page-cascade .cs-mode-manual .xps2-choice-status{
   margin-top:0
 }
 body.page-cascade .cs-manual-picker{
+  position:absolute;
+  right:14px;
+  bottom:10px;
   display:grid;
   grid-template-columns:auto minmax(110px,1fr);
   align-items:center;
-  gap:8px;
+  gap:7px;
   min-width:185px;
   visibility:hidden;
   opacity:0;
-  transform:translateY(-5px);
   pointer-events:none
 }
 body.page-cascade .cs-mode-manual:has(input[value="manual"]:checked) .cs-manual-picker{
