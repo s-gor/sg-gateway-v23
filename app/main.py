@@ -51,6 +51,7 @@ from app.cascade.bundle import (
     CascadeBundleError,
     dumps_bundle as dumps_cascade_bundle,
     ensure_service_bundle as ensure_cascade_service_bundle,
+    service_overview as cascade_service_overview,
 )
 from app.cascade.runtime import (
     CascadeError,
@@ -824,10 +825,28 @@ def create_app() -> Flask:
 
     @app.get("/cascade")
     def cascade():
+        cascade_state = cascade_overview()
+        identity = _sg_gateway_server_identity(config)
+        remote_ip = ""
+        remote_code = "unknown"
+        last_test = cascade_state.get("last_test")
+        if isinstance(last_test, dict):
+            ipv4 = last_test.get("ipv4")
+            if isinstance(ipv4, dict):
+                remote_ip = str(ipv4.get("ip") or "").strip()
+        if remote_ip:
+            try:
+                remote_code = normalize_country_code(lookup_country_code(remote_ip))
+            except Exception:
+                remote_code = "unknown"
         return render_template(
             "cascade.html",
             active_page="cascade",
-            cascade=cascade_overview(),
+            cascade=cascade_state,
+            cascade_server=cascade_service_overview(),
+            cascade_identity=identity,
+            cascade_remote_ip=remote_ip,
+            cascade_remote_country_code=remote_code,
         )
 
     @app.post("/cascade/save")
