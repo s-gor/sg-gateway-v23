@@ -68,7 +68,7 @@
         {% set local_ready = cascade.configured %}
         {% set server_ready_count = cascade.ready_count if cascade.configured else cascade_server.ready_count %}
         {% set route_ready = cascade.enabled if cascade.configured else cascade_server.ready %}
-        {% set exit_confirmed = cascade_remote_ip if cascade.configured else server_identity.address %}
+        {% set exit_confirmed = cascade_remote_ip if cascade.configured else cascade_local_ip %}
 
         <div class="cs-route-heading">
           <div>
@@ -99,7 +99,7 @@
             <div>
               <small>{{ 'СЕРВЕР ПОДКЛЮЧЕНИЯ · INBOUND' if cascade.configured else 'GATEWAY A · INBOUND' }}</small>
               {% if cascade.configured %}
-                <strong class="cs-live-ip"><img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">{{ server_identity.address or '—' }}</strong>
+                <strong class="cs-live-ip"><img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">{{ cascade_local_ip or '—' }}</strong>
                 <em>{{ server_identity.name }}</em>
               {% else %}
                 <strong>Ожидается подключение</strong>
@@ -150,7 +150,7 @@
                 </strong>
                 <em>{{ 'Публичный IP подтверждён' if cascade_remote_verified else ('Адрес Gateway B получен из bundle' if cascade_remote_ip else 'Ожидает проверки выхода') }}</em>
               {% else %}
-                <strong class="cs-live-ip"><img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">{{ server_identity.address or '—' }}</strong>
+                <strong class="cs-live-ip"><img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">{{ cascade_local_ip or '—' }}</strong>
                 <em>{{ server_identity.name }}</em>
               {% endif %}
             </div>
@@ -180,7 +180,7 @@
 
         <div class="cs-route-facts">
           <div><span>Роль этого сервера</span><b>{{ 'Inbound · Gateway A' if cascade.configured else 'Outbound · Gateway B' }}</b></div>
-          <div><span>Публичный IP</span><b class="cs-fact-ip"><img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">{{ server_identity.address or '—' }}</b></div>
+          <div><span>Публичный IP</span><b class="cs-fact-ip"><img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">{{ cascade_local_ip or '—' }}</b></div>
           <div><span>Каналы</span><b>{{ server_ready_count }}/10 готовы</b></div>
           <div><span>Последняя проверка</span><b>{{ ctest.get('checked_at') if cascade.configured and ctest.get('checked_at') else (cascade.bundle_created_at if cascade.configured and cascade.bundle_created_at else 'ещё не запускалась') }}</b></div>
         </div>
