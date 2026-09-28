@@ -38,16 +38,16 @@
             <svg viewBox="0 0 24 24"><path d="M5 6h6v4H5zM13 14h6v4h-6zM11 8h3a3 3 0 0 1 3 3v3M13 16h-3a3 3 0 0 1-3-3v-3"/></svg>
           </div>
           <div>
-            <div class="cnv1-card-kicker">SERVER-TO-SERVER · 4 КАНАЛА</div>
+            <div class="cnv1-card-kicker">SERVER-TO-SERVER · 10 КАНАЛОВ</div>
             <h2>Cascade</h2>
-            <p>Четыре канала между двумя SG-Gateway готовятся и проверяются независимо.</p>
+            <p>Десять слотов каналов между двумя SG-Gateway. Каждый канал готовится и проверяется независимо.</p>
           </div>
         </div>
         <div class="xps2-version-stack">
           <span class="cnv1-engine-status {{ 'success' if cascade.enabled else ('warning' if cascade.configured else '') }}">
             <span></span>{{ 'Работает сейчас' if cascade.enabled else ('Подготовлен' if cascade.configured else 'Не настроен') }}
           </span>
-          <small>Готовность {{ cascade.ready_count }}/{{ cascade.required_count }}</small>
+          <small>Готовность {{ cascade.ready_count if cascade.configured else cascade_server.ready_count }}/10</small>
         </div>
       </header>
 
@@ -63,6 +63,75 @@
           </div>
         </div>
         <span class="cnv1-port-chip">{{ active.title if active else 'Каскад выключен' }}</span>
+      </section>
+      <section class="cs-live-chain sg-ljd-nested sg-ui-nested">
+        <div class="cs-live-node {{ 'is-live' if cascade.configured else 'is-waiting' }}">
+          <span class="cs-live-role">GATEWAY A</span>
+          {% if cascade.configured %}
+            <strong class="cs-live-ip">
+              <img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">
+              {{ server_identity.address or '—' }}
+            </strong>
+            <small>{{ server_identity.name }}</small>
+          {% else %}
+            <strong>Ожидается подключение</strong>
+            <small>сервер ваших клиентов</small>
+          {% endif %}
+        </div>
+
+        <div class="cs-live-link">
+          <div class="cs-live-caption">
+            <span>{{ 'Каналы к Gateway B' if cascade.configured else 'Входящие Cascade-каналы' }}</span>
+            <strong>{{ cascade.ready_count if cascade.configured else cascade_server.ready_count }}/10</strong>
+          </div>
+          <div class="cs-beads" aria-label="Состояние десяти каналов Cascade">
+            {% set bead_channels = cascade.channels if cascade.configured else cascade_server.channels %}
+            {% for channel in bead_channels %}
+              {% set bead_active = cascade.configured and channel.active %}
+              <span class="cs-bead {{ 'is-active' if bead_active else ('is-ready' if channel.ready else ('is-error' if channel.status is defined and channel.status == 'error' else 'is-off')) }}" title="{{ channel.title }}"></span>
+            {% endfor %}
+            {% for _ in range(10 - (bead_channels | length)) %}
+              <span class="cs-bead is-off" title="Канал ещё не подключён"></span>
+            {% endfor %}
+          </div>
+          <small class="cs-live-legend">
+            {% if cascade.configured %}
+              {{ active.title if active else 'Нет активного канала' }}
+            {% elif cascade_server.ready %}
+              Служебный доступ Gateway B готов
+            {% elif cascade_server.configured %}
+              Служебный доступ создан, каналы не готовы
+            {% else %}
+              Bundle ещё не создавался
+            {% endif %}
+          </small>
+        </div>
+
+        <div class="cs-live-node {{ 'is-live' if (cascade_remote_ip or (not cascade.configured and cascade_server.ready)) else 'is-waiting' }}">
+          <span class="cs-live-role">GATEWAY B</span>
+          {% if cascade.configured %}
+            <strong class="cs-live-ip">
+              {% if cascade_remote_ip %}
+                <img src="{{ country_flag_url(cascade_remote_country_code) }}" alt="" aria-hidden="true">
+                {{ cascade_remote_ip }}
+              {% else %}
+                <span class="cs-flag-placeholder">🏳</span> {{ cascade.name }}
+              {% endif %}
+            </strong>
+            <small>{{ cascade.name }} · {{ 'выход подтверждён' if cascade_remote_ip else 'ожидает проверки' }}</small>
+          {% else %}
+            <strong class="cs-live-ip">
+              <img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">
+              {{ server_identity.address or '—' }}
+            </strong>
+            <small>{{ server_identity.name }} · выходной сервер</small>
+          {% endif %}
+        </div>
+
+        <div class="cs-internet-node {{ 'is-live' if (cascade_remote_ip or (not cascade.configured and cascade_server.ready)) else 'is-waiting' }}">
+          <span class="cs-internet-globe">◎</span>
+          <div><strong>Internet</strong><small>{{ 'IPv4 подтверждён' if cascade_remote_ip else 'готовность выхода' }}</small></div>
+        </div>
       </section>
 
       <div class="xps2-panel sg-ui-section">
