@@ -154,13 +154,24 @@
         </section>
 
         <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail">
-          <header class="xps2-section-head">
+          <header class="xps2-section-head cs-channels-head">
             <div>
               <div class="cnv1-card-kicker">КАНАЛЫ</div>
               <h3>Соединения между серверами</h3>
               <p>Каждый канал проверяется отдельно. Для включения Каскада достаточно одного проверенного канала.</p>
             </div>
-            <span class="xps2-https-state">{{ cascade.ready_count }}/4 готовы</span>
+            <div class="cs-channel-summary">
+              <span class="cs-summary-pill {{ 'is-on' if cascade.enabled else '' }}">Каскад · {{ 'ВКЛ' if cascade.enabled else 'ВЫКЛ' }}</span>
+              <span class="cs-summary-pill">{{ {'auto':'Авто','manual':'Вручную','priority':'Приоритет'}.get(cascade.mode, cascade.mode) }}</span>
+              <span class="cs-summary-pill">Активный · {{ active.title if active else '—' }}</span>
+              <span class="cs-summary-pill {{ 'is-ok' if cascade.ipv4_ready else '' }}">IPv4 · {{ '✓' if cascade.ipv4_ready else '—' }}</span>
+              <span class="cs-summary-pill {{ 'is-ok' if cascade.ipv6_ready else '' }}">IPv6 · {{ '✓' if cascade.ipv6_ready else '—' }}</span>
+              <span class="cs-summary-pill">Готово · {{ cascade.ready_count }}/10</span>
+              <span class="cs-summary-pill cs-summary-failclosed">Fail-closed</span>
+              {% if ctest.get('checked_at') %}
+              <span class="cs-summary-time">Проверено: {{ ctest.get('checked_at') }}</span>
+              {% endif %}
+            </div>
           </header>
 
           <div class="cs-channel-rows">
@@ -280,53 +291,12 @@
           </form>
         </section>
 
-        <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail">
-          <header class="xps2-section-head">
-            <div>
-              <div class="cnv1-card-kicker">СОСТОЯНИЕ</div>
-              <h3>Состояние каскада</h3>
-              <p>Текущий канал, семейства IP и порядок резервирования.</p>
-            </div>
-          </header>
-
-          <div class="xps2-parameter-list cs-state-list">
-            <article class="xps2-parameter-row is-visible">
-              <div class="xps2-parameter-title"><strong>Режим</strong><span>Как выбирается активный канал</span></div>
-              <div class="cs-state-value">{{ {'auto':'Авто','manual':'Вручную','priority':'Приоритет'}.get(cascade.mode, cascade.mode) }}</div>
-              <div class="xps2-parameter-note">Активный: {{ active.title if active else '—' }}</div>
-            </article>
-            <article class="xps2-parameter-row is-visible">
-              <div class="xps2-parameter-title"><strong>Сеть</strong><span>Проверенные семейства IP</span></div>
-              <div class="cs-state-value">IPv4 · {{ 'Готов' if cascade.ipv4_ready else '—' }}</div>
-              <div class="xps2-parameter-note">IPv6 · {{ 'Готов' if cascade.ipv6_ready else '—' }}</div>
-            </article>
-            <article class="xps2-parameter-row is-visible">
-              <div class="xps2-parameter-title"><strong>Последняя проверка</strong><span>Результат проверки всех каналов</span></div>
-              <div class="cs-state-value">{{ ctest.get('checked_at', '—') }}</div>
-              <div class="xps2-parameter-note">{{ cascade.ready_count }}/4 готовы</div>
-            </article>
-            <article class="xps2-parameter-row is-visible cs-state-wide">
-              <div class="xps2-parameter-title"><strong>Резервные каналы</strong><span>Порядок автоматического переключения</span></div>
-              <div class="cs-state-value cs-priority-line">{% for item in cascade.priority %}{{ priority_names.get(item, item) }}{% if not loop.last %} → {% endif %}{% endfor %}</div>
-              <div class="xps2-parameter-note"><a href="#cascade-mode">Изменить порядок</a></div>
-            </article>
-          </div>
-        </section>
 
 
       </div>
     </article>
   </section>
 
-  <section class="cnv1-note-panel sg-ljd-card sg-ui-card">
-    <div class="cnv1-note-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-    </div>
-    <div>
-      <strong>Fail-closed</strong>
-      <p>Каскад использует только четыре канала: Reality TCP, XHTTP Reality, AmneziaWG 3.1 и Mieru. Для включения достаточно одного проверенного канала; при отказе активного канала Routing не отправляет каскадный трафик напрямую.</p>
-    </div>
-  </section>
 </section>
 {% endblock %}
 
