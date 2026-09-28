@@ -190,7 +190,7 @@
         <div class="xps2-top-actions">
           {% if cascade.configured %}
           <form method="post" action="{{ url_for('cascade_test_all') }}">
-            <button class="button" type="submit">Проверить все каналы</button>
+            <button class="button cs-cascade-action" type="submit">Проверить все каналы</button>
           </form>
           {% endif %}
           {% if cascade.enabled %}
@@ -198,11 +198,11 @@
                 data-sg-confirm="Выключить Каскад? Bundle и результаты проверок останутся сохранены."
                 data-sg-confirm-title="Выключить Каскад"
                 data-sg-confirm-button="Выключить">
-            <button class="button" type="submit">Отключить каскад</button>
+            <button class="button cs-cascade-action" type="submit">Отключить каскад</button>
           </form>
           {% else %}
           <form method="post" action="{{ url_for('cascade_enable') }}">
-            <button class="button primary sg-ljd-key-action" type="submit"
+            <button class="button cs-cascade-action" type="submit"
                     {% if cascade.ready_count < 1 %}disabled{% endif %}>Включить каскад</button>
           </form>
           {% endif %}
@@ -236,7 +236,7 @@
                   <small>Обычные клиенты и их доступы не изменяются.</small>
                 </div>
                 <div class="cnv1-compact-protocol-actions">
-                  <a class="button primary sg-ljd-key-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать bundle</a>
+                  <a class="button cs-cascade-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать bundle</a>
                 </div>
               </div>
             </article>
@@ -256,7 +256,7 @@
                 <div class="cs-name-action-row">
                   <label class="cs-name-field"><span>Название выходного сервера</span><input type="text" name="name" value="{{ cascade.name or 'Gateway B' }}" maxlength="80"></label>
                   <div class="cnv1-compact-protocol-actions cs-import-inline-action">
-                    <button class="button primary sg-ljd-key-action" type="submit">Импортировать bundle</button>
+                    <button class="button cs-cascade-action" type="submit">Импортировать bundle</button>
                   </div>
                 </div>
                 <div class="cs-family-action-row">
@@ -264,7 +264,7 @@
                     <label><input type="checkbox" name="ipv4_ready" value="1" {% if cascade.ipv4_requested or not cascade.configured %}checked{% endif %}> IPv4</label>
                     <label><input type="checkbox" name="ipv6_ready" value="1" {% if cascade.ipv6_requested %}checked{% endif %}> IPv6</label>
                   </div>
-                  <label class="button primary sg-ljd-key-action cs-file-button">
+                  <label class="button cs-cascade-action cs-file-button">
                     Выбрать файл
                     <input class="cs-file-input" type="file" name="bundle_file" accept=".json,application/json">
                   </label>
@@ -425,7 +425,7 @@
 
             <footer class="xps2-actions">
               <p>Изменения применяются только после сохранения режима.</p>
-              <div><button class="button primary sg-ljd-key-action" type="submit">Сохранить режим</button></div>
+              <div><button class="button cs-cascade-action" type="submit">Сохранить режим</button></div>
             </footer>
           </form>
         </section>
