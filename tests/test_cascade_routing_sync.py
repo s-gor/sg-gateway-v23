@@ -164,3 +164,36 @@ def test_remove_restores_state_if_runtime_refresh_fails(tmp_path, monkeypatch):
 
     restored = json.loads(cascade_state.read_text(encoding="utf-8"))
     assert restored == original
+
+
+def test_cascade_role_is_persisted_before_configuration(tmp_path, monkeypatch):
+    cascade_state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(cascade_state))
+
+    result = cascade_runtime.set_role("exit")
+    saved = json.loads(cascade_state.read_text(encoding="utf-8"))
+
+    assert saved["role"] == "exit"
+    assert result["role"] == "exit"
+    assert result["configured"] is False
+
+    cleared = cascade_runtime.clear_role()
+    assert cascade_state.exists() is False
+    assert cleared["role"] == ""
+
+
+def test_existing_config_infers_gateway_a_role(tmp_path, monkeypatch):
+    cascade_state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(cascade_state))
+    cascade_state.write_text(
+        json.dumps(
+            {
+                "enabled": False,
+                "outbound": _valid_cascade_outbound(),
+                "families": {"ipv4": False, "ipv6": False},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert cascade_runtime.overview()["role"] == "client"
