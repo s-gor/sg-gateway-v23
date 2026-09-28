@@ -58,6 +58,65 @@ def _service_client():
     return client
 
 
+def service_overview() -> dict:
+    """Read-only status of the Gateway-B Cascade service access."""
+    client = next((item for item in list_clients() if item.name == SERVICE_CLIENT_NAME), None)
+    if client is None:
+        return {
+            "configured": False,
+            "ready": False,
+            "complete": False,
+            "ready_count": 0,
+            "required_count": len(CHANNEL_SPECS),
+            "channels": [
+                {
+                    "id": channel_id,
+                    "title": title,
+                    "kind": kind,
+                    "engine": engine,
+                    "ready": False,
+                    "error": "",
+                }
+                for channel_id, title, kind, engine in CHANNEL_SPECS
+            ],
+        }
+
+    device = get_primary_device(client.id)
+    channels: list[dict] = []
+    for channel_id, title, kind, engine in CHANNEL_SPECS:
+        ready = False
+        error = ""
+        if device is None:
+            error = "Нет основного устройства"
+        else:
+            try:
+                ready = bool(protocol_ready(client, kind, device))
+            except Exception as exc:
+                error = str(exc)
+        channels.append(
+            {
+                "id": channel_id,
+                "title": title,
+                "kind": kind,
+                "engine": engine,
+                "ready": ready,
+                "error": error,
+            }
+        )
+
+    ready_count = sum(1 for item in channels if item["ready"])
+    return {
+        "configured": True,
+        "ready": ready_count > 0,
+        "complete": ready_count == len(CHANNEL_SPECS),
+        "ready_count": ready_count,
+        "required_count": len(CHANNEL_SPECS),
+        "channels": channels,
+        "client_id": client.id,
+        "device_id": device.id if device is not None else None,
+    }
+
+
 def ensure_service_bundle() -> dict:
     client = _service_client()
     device = get_primary_device(client.id)
