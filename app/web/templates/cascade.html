@@ -206,6 +206,14 @@
                     {% if cascade.ready_count < 1 %}disabled{% endif %}>Включить каскад</button>
           </form>
           {% endif %}
+          {% if cascade.configured %}
+          <form method="post" action="{{ url_for('cascade_remove') }}"
+                data-sg-confirm="Удалить Каскад? Gateway B, bundle, выбранный режим и результаты проверок будут удалены. Обычные клиенты не изменятся."
+                data-sg-confirm-title="Удалить Каскад"
+                data-sg-confirm-button="Удалить">
+            <button class="button danger cs-cascade-action" type="submit">Удалить каскад</button>
+          </form>
+          {% endif %}
         </div>
 
         <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail">
