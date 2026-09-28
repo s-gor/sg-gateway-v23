@@ -282,9 +282,13 @@ def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2303():
         assert label in template
     assert template.count("cs-cascade-action") >= 7
     assert "body.page-cascade .cs-cascade-action" in css
-    assert "min-height:48px" in css
-    assert "font-size:14px" in css
-    assert "font-weight:800" in css
+    assert "width:220px" in css
+    assert "min-width:220px" in css
+    assert "max-width:220px" in css
+    assert "min-height:42px" in css
+    assert "height:42px" in css
+    assert "font-size:13px!important" in css
+    assert "font-weight:600!important" in css
     assert version == "0.1.0-023.03"
 
 
@@ -296,9 +300,21 @@ def test_cascade_file_and_import_buttons_have_identical_typography_and_order():
     import_pos = template.index("Импортировать bundle")
     assert file_pos < import_pos
     assert "font-family:inherit!important" in css
-    assert "font-size:14px!important" in css
+    assert "font-size:13px!important" in css
     assert "font-style:normal!important" in css
-    assert "font-weight:800!important" in css
+    assert "font-weight:600!important" in css
     assert "line-height:1!important" in css
     assert "letter-spacing:0!important" in css
     assert "text-transform:none!important" in css
+
+
+def test_all_textual_cascade_actions_share_exact_size_and_font():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert '<a class="button cs-cascade-action" href="{{ url_for(\'routing\') }}">Открыть Routing</a>' in template
+    assert "width:220px" in css
+    assert "height:42px" in css
+    assert "font-size:13px!important" in css
+    assert "font-weight:600!important" in css
+    assert "border-radius:9px" in css
