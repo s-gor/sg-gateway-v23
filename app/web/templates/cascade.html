@@ -119,6 +119,7 @@
 
       <div class="xps2-panel sg-ui-section">
         <div class="xps2-top-actions">
+          <a class="button cs-cascade-action" href="{{ url_for('routing') }}">Открыть Routing</a>
           {% if cascade.configured %}
           <form method="post" action="{{ url_for('cascade_test_all') }}">
             <button class="button cs-cascade-action" type="submit">Проверить все каналы</button>
