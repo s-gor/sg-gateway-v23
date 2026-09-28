@@ -148,7 +148,7 @@
                     {{ cascade.name }}
                   {% endif %}
                 </strong>
-                <em>{{ 'Публичный IP подтверждён' if cascade_remote_ip else 'Ожидает проверки выхода' }}</em>
+                <em>{{ 'Публичный IP подтверждён' if cascade_remote_verified else ('Адрес Gateway B получен из bundle' if cascade_remote_ip else 'Ожидает проверки выхода') }}</em>
               {% else %}
                 <strong class="cs-live-ip"><img src="{{ country_flag_url(server_identity.country_code) }}" alt="" aria-hidden="true">{{ server_identity.address or '—' }}</strong>
                 <em>{{ server_identity.name }}</em>
@@ -160,7 +160,7 @@
 
           <div class="cs-internet-node {{ 'is-live' if exit_confirmed else 'is-waiting' }}">
             <span class="cs-internet-globe">◎</span>
-            <div><strong>Internet</strong><small>{{ 'Внешний IP получен' if cascade_remote_ip else ('Публичный IP сервера' if not cascade.configured else 'Ожидает проверки') }}</small></div>
+            <div><strong>Internet</strong><small>{{ 'Внешний IP подтверждён' if cascade_remote_verified else ('Gateway B известен' if cascade_remote_ip else ('Публичный IP сервера' if not cascade.configured else 'Ожидает проверки')) }}</small></div>
           </div>
         </div>
 
@@ -169,7 +169,7 @@
             <div class="{{ 'done' if cascade.configured else '' }}"><span>{{ '✓' if cascade.configured else '1' }}</span><b>Bundle принят</b><small>{{ cascade.name }} сохранён как Gateway B.</small></div>
             <div class="{{ 'done' if cascade.ready_count > 0 else ('failed' if ctest.get('checked_at') else '') }}"><span>{{ '✓' if cascade.ready_count > 0 else ('!' if ctest.get('checked_at') else '2') }}</span><b>Каналы проверены</b><small>{{ cascade.ready_count }}/10 готовы.</small></div>
             <div class="{{ 'done' if cascade.enabled else '' }}"><span>{{ '✓' if cascade.enabled else '3' }}</span><b>Маршрут включён</b><small>{{ active.title if active else 'Cascade сейчас выключен.' }}</small></div>
-            <div class="{{ 'done' if cascade_remote_ip else '' }}"><span>{{ '✓' if cascade_remote_ip else '4' }}</span><b>Выходной IP</b><small>{{ cascade_remote_ip or 'Запустите проверку каналов.' }}</small></div>
+            <div class="{{ 'done' if cascade_remote_verified else '' }}"><span>{{ '✓' if cascade_remote_verified else '4' }}</span><b>Выходной IP</b><small>{{ (cascade_remote_ip ~ (' · подтверждён' if cascade_remote_verified else ' · из bundle')) if cascade_remote_ip else 'Запустите проверку каналов.' }}</small></div>
           {% else %}
             <div class="{{ 'done' if cascade_server.configured else '' }}"><span>{{ '✓' if cascade_server.configured else '1' }}</span><b>Служебный доступ</b><small>{{ 'Создан для Gateway A.' if cascade_server.configured else 'Ещё не создан.' }}</small></div>
             <div class="{{ 'done' if cascade_server.ready_count > 0 else '' }}"><span>{{ '✓' if cascade_server.ready_count > 0 else '2' }}</span><b>Входящие каналы</b><small>{{ cascade_server.ready_count }}/10 готовы.</small></div>
