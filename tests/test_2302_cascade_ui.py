@@ -154,6 +154,8 @@ def test_cascade_live_chain_has_flags_beads_and_gateway_b_status():
     assert "range(10 - (bead_channels | length))" in template
     assert "country_flag_url(server_identity.country_code)" in template
     assert "cascade_remote_country_code" in template
+    assert "cascade_remote_verified" in template
+    assert "Адрес Gateway B получен из bundle" in template
     assert "СЕРВЕР ПОДКЛЮЧЕНИЯ · INBOUND" in template
     assert "СЕРВЕР ВЫХОДА · OUTBOUND" in template
     assert "Bundle принят" in template
