@@ -100,7 +100,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "Создать / скачать bundle" in template
     assert "Служебный доступ по 4 каналам" in template
     assert "cascade.ready_count < 1" in template
-    assert "SERVER-TO-SERVER · 4 КАНАЛА" in template
+    assert "SERVER-TO-SERVER · 10 КАНАЛОВ" in template
     assert "СЕРВЕР ВАШИХ КЛИЕНТОВ" in template
     assert "ВЫХОДНОЙ СЕРВЕР" in template
     assert "К этому серверу подключаются ваши клиенты" in template
@@ -147,14 +147,24 @@ def test_cascade_live_chain_has_flags_beads_and_gateway_b_status():
     main = Path("app/main.py").read_text(encoding="utf-8")
 
     assert "cs-live-chain" in template
+    assert "cs-route-line" in template
+    assert "cs-verification-steps" in template
+    assert "cs-route-facts" in template
     assert "cs-beads" in template
     assert "range(10 - (bead_channels | length))" in template
     assert "country_flag_url(server_identity.country_code)" in template
     assert "cascade_remote_country_code" in template
-    assert "GATEWAY A" in template
-    assert "GATEWAY B" in template
+    assert "СЕРВЕР ПОДКЛЮЧЕНИЯ · INBOUND" in template
+    assert "СЕРВЕР ВЫХОДА · OUTBOUND" in template
+    assert "Bundle принят" in template
+    assert "Каналы проверены" in template
+    assert "Выходной IP" in template
+    assert "Служебный доступ" in template
+    assert "Связь с Gateway A" in template
     assert "Internet" in template
     assert "body.page-cascade .cs-bead.is-active" in css
+    assert "body.page-cascade .cs-verification-steps" in css
+    assert "body.page-cascade .cs-route-facts" in css
     assert "@keyframes cs-bead-pulse" in css
     assert "def service_overview() -> dict:" in backend
     assert "cascade_server=cascade_service_overview()" in main
