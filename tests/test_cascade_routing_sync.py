@@ -109,3 +109,58 @@ def test_disable_no_longer_refuses_active_cascade_routing(tmp_path, monkeypatch)
     assert result["enabled"] is False
     saved = json.loads(cascade_state.read_text(encoding="utf-8"))
     assert saved["enabled"] is False
+
+
+def test_remove_deletes_cascade_state_and_refreshes_runtime(tmp_path, monkeypatch):
+    cascade_state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(cascade_state))
+    cascade_state.write_text(
+        json.dumps(
+            {
+                "enabled": False,
+                "name": "Gateway B",
+                "channels": {"reality_tcp": {"ready": True}},
+                "last_test": {"checked_at": "2026-09-28T12:00:00+00:00"},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    actions = []
+    monkeypatch.setattr(cascade_runtime, "_service_action", lambda action, **kwargs: actions.append(action))
+    monkeypatch.setattr(cascade_runtime, "_refresh_xray_runtime", lambda: actions.append("xray"))
+    monkeypatch.setattr(cascade_runtime, "_refresh_ingress_runtime", lambda: actions.append("ingress"))
+
+    result = cascade_runtime.remove()
+
+    assert cascade_state.exists() is False
+    assert result["configured"] is False
+    assert actions == ["stop", "xray", "ingress"]
+
+
+def test_remove_restores_state_if_runtime_refresh_fails(tmp_path, monkeypatch):
+    cascade_state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(cascade_state))
+    original = {
+        "enabled": False,
+        "name": "Gateway B",
+        "channels": {"reality_tcp": {"ready": True}},
+    }
+    cascade_state.write_text(json.dumps(original), encoding="utf-8")
+
+    monkeypatch.setattr(cascade_runtime, "_service_action", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        cascade_runtime,
+        "_refresh_xray_runtime",
+        lambda: (_ for _ in ()).throw(cascade_runtime.CascadeError("synthetic refresh failure")),
+    )
+    monkeypatch.setattr(cascade_runtime, "_refresh_ingress_runtime", lambda: None)
+
+    try:
+        cascade_runtime.remove()
+        assert False, "remove() must fail when runtime refresh fails"
+    except cascade_runtime.CascadeError as exc:
+        assert "synthetic refresh failure" in str(exc)
+
+    restored = json.loads(cascade_state.read_text(encoding="utf-8"))
+    assert restored == original
