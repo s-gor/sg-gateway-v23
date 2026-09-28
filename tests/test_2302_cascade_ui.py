@@ -126,6 +126,9 @@ def test_cascade_uses_two_channel_rows_of_five_and_visual_priority():
     assert "dragstart" in js
     assert "dragend" in js
     assert "data-priority-channel" in js
+    assert "reserved_priority" in template
+    assert "NaiveProxy" in template
+    assert "SG-Net" in template
 
 
 def test_cascade_priority_ui_hides_internal_ids_from_status_summary():
@@ -194,17 +197,17 @@ def test_cascade_channel_card_markup_matches_connections_profile_cards():
     assert "cs-channel-icon" not in sample
 
 
-def test_cascade_mode_controls_are_above_channel_cards():
+def test_cascade_channels_are_directly_before_mode_controls():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    assert template.index('id="cascade-mode"') < template.index(
-        '<div class="cnv1-card-kicker">КАНАЛЫ</div>'
-    )
+    channels = template.index('<div class="cnv1-card-kicker">КАНАЛЫ</div>')
+    mode = template.index('id="cascade-mode"')
+    assert channels < mode
 
 
-def test_cascade_setup_is_first_before_mode_channels_and_state():
+def test_cascade_setup_channels_mode_state_order():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     setup = template.index('<div class="cnv1-card-kicker">НАСТРОЙКА</div>')
-    mode = template.index('id="cascade-mode"')
     channels = template.index('<div class="cnv1-card-kicker">КАНАЛЫ</div>')
+    mode = template.index('id="cascade-mode"')
     state = template.index('<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>')
-    assert setup < mode < channels < state
+    assert setup < channels < mode < state
