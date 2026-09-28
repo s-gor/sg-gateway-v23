@@ -360,17 +360,35 @@
 
           <form class="cs-mode-form" method="post" action="{{ url_for('cascade_mode') }}" data-cascade-mode-form>
             <div class="xps2-choice-grid cs-mode-grid">
-              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Авто</strong><p>Первый готовый канал по заданному приоритету.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'auto' else '' }}"><input type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'auto' else 'Выбрать' }}</span></label>
-              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Приоритет</strong><p>Автоматический переход к следующему готовому каналу.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'priority' else '' }}"><input type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'priority' else 'Выбрать' }}</span></label>
-              <label class="xps2-choice cs-mode-choice"><span class="xps2-choice-topline">РЕЖИМ</span><strong>Вручную</strong><p>Зафиксировать один канал без автоматического переключения.</p><span class="xps2-choice-status {{ 'active' if cascade.mode == 'manual' else '' }}"><input type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'manual' else 'Выбрать' }}</span></label>
-            </div>
-
-            <div class="xps2-parameter-list">
-              <article class="xps2-parameter-row is-visible">
-                <div class="xps2-parameter-title"><strong>Ручной канал</strong><span>Используется только в режиме «Вручную»</span></div>
-                <label><span>Канал</span><select name="manual_channel"><option value="">—</option>{% for channel in cascade.channels %}<option value="{{ channel.id }}" {% if cascade.manual_channel == channel.id %}selected{% endif %} {% if not channel.ready %}disabled{% endif %}>{{ channel.title }}</option>{% endfor %}</select></label>
-                <div class="xps2-parameter-note">Сейчас доступны 4 рабочих канала из 10 слотов</div>
-              </article>
+              <label class="xps2-choice cs-mode-choice">
+                <span class="xps2-choice-topline">РЕЖИМ</span>
+                <strong>Авто</strong>
+                <p>Первый готовый канал по заданному приоритету.</p>
+                <span class="xps2-choice-status {{ 'active' if cascade.mode == 'auto' else '' }}"><input type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'auto' else 'Выбрать' }}</span>
+              </label>
+              <label class="xps2-choice cs-mode-choice">
+                <span class="xps2-choice-topline">РЕЖИМ</span>
+                <strong>Приоритет</strong>
+                <p>Автоматический переход к следующему готовому каналу.</p>
+                <span class="xps2-choice-status {{ 'active' if cascade.mode == 'priority' else '' }}"><input type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'priority' else 'Выбрать' }}</span>
+              </label>
+              <label class="xps2-choice cs-mode-choice cs-mode-manual">
+                <span class="xps2-choice-topline">РЕЖИМ</span>
+                <strong>Вручную</strong>
+                <p>Зафиксировать один канал без автоматического переключения.</p>
+                <div class="cs-mode-manual-bottom">
+                  <span class="xps2-choice-status {{ 'active' if cascade.mode == 'manual' else '' }}"><input type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'manual' else 'Выбрать' }}</span>
+                  <span class="cs-manual-picker">
+                    <span>Канал</span>
+                    <select name="manual_channel">
+                      <option value="">—</option>
+                      {% for channel in cascade.channels %}
+                      <option value="{{ channel.id }}" {% if cascade.manual_channel == channel.id %}selected{% endif %} {% if not channel.ready %}disabled{% endif %}>{{ channel.title }}</option>
+                      {% endfor %}
+                    </select>
+                  </span>
+                </div>
+              </label>
             </div>
 
             <div class="cs-priority-field">
