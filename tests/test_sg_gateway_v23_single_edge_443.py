@@ -92,8 +92,9 @@ def test_single_edge_router_has_deterministic_sni_routes_and_reality_fallback():
 
 def test_installer_summary_reports_public_edge_and_preserves_sg_version():
     text = (ROOT / "install.sh").read_text(encoding="utf-8")
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
-    assert 'VERSION="0.1.0-023.01"' in text
+    assert f'VERSION="{version}"' in text
     assert 'PUBLIC_EDGE_PORT="443"' in text
 
     require_start = text.index("require_supported_ubuntu() {")
