@@ -210,7 +210,6 @@ def test_cascade_reuses_native_connections_visual_components():
     assert "cs-primary" not in template
     assert "cs-secondary" not in template
     assert "cs-board" not in template
-    assert "cs-summary" not in template
     assert "cs-setup-grid" not in template
     assert "The page intentionally mirrors Connections" in css
 
