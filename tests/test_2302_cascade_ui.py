@@ -244,3 +244,17 @@ def test_cascade_setup_channels_mode_order():
     channels = template.index('<div class="cnv1-card-kicker">КАНАЛЫ</div>')
     mode = template.index('id="cascade-mode"')
     assert setup < channels < mode
+
+
+def test_manual_channel_picker_lives_inside_manual_mode_card():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "cs-mode-manual" in template
+    assert "cs-manual-picker" in template
+    assert 'select name="manual_channel"' in template
+    assert "xps2-parameter-row is-visible" not in template
+    assert 'cs-mode-manual:has(input[value="manual"]:checked) .cs-manual-picker' in css
+    assert 'appearance:none' in css
+    assert "min-height:56px" in css
+    assert "min-width:36px" in css
