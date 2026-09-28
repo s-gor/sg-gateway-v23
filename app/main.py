@@ -847,6 +847,7 @@ def create_app() -> Flask:
             cascade=cascade_state,
             cascade_server=cascade_service_overview(),
             cascade_identity=identity,
+            cascade_local_ip=str(getattr(config, "public_address", "") or getattr(config, "host", "") or "").strip(),
             cascade_remote_ip=remote_ip,
             cascade_remote_country_code=remote_code,
             cascade_remote_verified=remote_verified,
