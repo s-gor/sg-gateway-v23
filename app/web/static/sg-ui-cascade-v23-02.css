@@ -65,9 +65,13 @@ body.page-cascade .cs-endpoint-icon{
   flex:0 0 40px
 }
 
-/* Exactly the Connections profile cards, but 2 per row as requested. */
+/* Cascade channels: two fixed rows of five cards on wide screens. */
+body.page-cascade .cs-channel-rows{
+  display:grid;
+  gap:var(--sg-ui-grid-gap,12px)
+}
 body.page-cascade .cs-channel-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr))
+  grid-template-columns:repeat(5,minmax(0,1fr))
 }
 body.page-cascade .cs-channel{
   cursor:default
@@ -365,7 +369,9 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
   body.page-cascade .cs-import-inline-action{
     justify-content:flex-start
   }
-  body.page-cascade .cs-channel-grid,
+  body.page-cascade .cs-channel-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
   body.page-cascade .cnv1-compact-protocol-grid{
     grid-template-columns:1fr
   }
@@ -383,6 +389,7 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 }
 
 @media(max-width:650px){
+  body.page-cascade .cs-channel-grid{grid-template-columns:1fr}
   body.page-cascade .cs-priority-list{grid-template-columns:1fr}
   body.page-cascade .xps2-parameter-row{grid-template-columns:1fr}
   body.page-cascade .xps2-parameter-title{grid-column:1/-1}
