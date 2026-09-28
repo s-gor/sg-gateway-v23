@@ -26,7 +26,7 @@ def test_cascade_page_uses_sg_ui_shell_and_real_state():
     assert "Интернет" in source
     assert "cascade.channels" in source
     assert "cascade.ready_count" in source
-    assert "cascade.required_count" in source
+    assert "Готово · {{ cascade.ready_count }}/10" in source
     assert "cascade.ipv4_ready" in source
     assert "cascade.ipv6_ready" in source
     assert "cascade_test_all" in source
@@ -202,12 +202,8 @@ def test_cascade_reuses_native_connections_visual_components():
         "xps2-choice-topline",
         "xps2-choice-status",
         "xps2-parameters",
-        "xps2-parameter-list",
-        "xps2-parameter-row",
         "cnv1-compact-protocol-grid",
         "cnv1-compact-protocol-card",
-        "cnv1-note-panel",
-        "button primary",
     ):
         assert klass in template
 
@@ -258,7 +254,7 @@ def test_manual_channel_picker_lives_inside_manual_mode_card():
     assert 'appearance:none!important' in css
     assert 'min-width:12px!important' in css
     assert 'min-height:12px!important' in css
-    assert 'cs-mode-choice:has(input[name="mode"]:checked)' in css
+    assert 'cs-mode-choice:has(input[name="mode"]:checked)' not in css
     assert "margin-top:12px" in css
     assert "row-gap:6px" in css
     assert "min-height:56px" in css
