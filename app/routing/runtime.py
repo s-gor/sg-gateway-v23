@@ -279,6 +279,34 @@ def load_managed_fragment() -> dict:
             # that known legacy defect to the strict IPv4 default. WARP
             # failures remain fail-closed and are never silently bypassed.
             return default_routing()
+
+        # Cascade rules stay persisted exactly as the user configured them.
+        # When Cascade is switched off, only the runtime view is paused:
+        # matching traffic is sent to the blackhole outbound instead of being
+        # silently leaked through a direct path. Re-enabling Cascade restores
+        # the original cascade4/cascade6 rules automatically.
+        try:
+            from app.cascade.runtime import enabled as cascade_is_enabled
+
+            cascade_active = bool(cascade_is_enabled())
+        except Exception:
+            cascade_active = False
+        if not cascade_active:
+            paused = json.loads(json.dumps(value))
+            paused_routing = paused.get("routing") if isinstance(paused, dict) else None
+            paused_rules = (
+                paused_routing.get("rules")
+                if isinstance(paused_routing, dict)
+                else None
+            )
+            if isinstance(paused_rules, list):
+                for item in paused_rules:
+                    if not isinstance(item, dict):
+                        continue
+                    tag = str(item.get("outboundTag") or "").strip().lower()
+                    if tag in {"cascade4", "cascade6"}:
+                        item["outboundTag"] = "block"
+                value = paused
     return sanitize_managed_fragment(value)
 
 
