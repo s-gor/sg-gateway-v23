@@ -709,6 +709,11 @@ body.page-cascade .cs-mode-choice input[type="radio"]:checked{
   background:var(--sg-green)!important;
   box-shadow:none!important
 }
+body.page-cascade .cs-mode-choice .xps2-choice-status.active{
+  color:var(--sg-muted)!important;
+  border-color:var(--sg-line)!important;
+  background:var(--sg-panel-deep)!important
+}
 body.page-cascade .cs-mode-choice input[type="radio"]:focus,
 body.page-cascade .cs-mode-choice input[type="radio"]:focus-visible{
   outline:0;
