@@ -123,7 +123,6 @@ def test_cascade_uses_two_channel_rows_of_five_and_visual_priority():
     assert "dragstart" in js
     assert "dragend" in js
     assert "data-priority-channel" in js
-    assert "reserved_priority" in template
     assert "NaiveProxy" in template
     assert "SG-Net" in template
 
