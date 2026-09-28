@@ -59,6 +59,7 @@ def test_cascade_routes_are_present():
         '@app.post("/cascade/mode")',
         '@app.post("/cascade/enable")',
         '@app.post("/cascade/disable")',
+        '@app.post("/cascade/remove")',
     ):
         assert route in source
     assert 'active_page="cascade"' in source
@@ -368,3 +369,18 @@ def test_cascade_mode_cards_are_compact_again():
     assert "margin:8px 0 10px" in css
     assert "width:12px!important" in css
     assert "height:12px!important" in css
+
+
+def test_cascade_remove_action_is_confirmed_and_preserves_client_scope():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    source = Path("app/main.py").read_text(encoding="utf-8")
+    runtime = Path("app/cascade/runtime.py").read_text(encoding="utf-8")
+
+    assert "Удалить каскад" in template
+    assert "Обычные клиенты не изменятся" in template
+    assert "data-sg-confirm-title=\"Удалить Каскад\"" in template
+    assert "url_for('cascade_remove')" in template
+    assert '@app.post("/cascade/remove")' in source
+    assert "remove as remove_cascade" in source
+    assert "def remove() -> dict:" in runtime
+    assert "path.unlink()" in runtime
