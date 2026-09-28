@@ -456,10 +456,6 @@ def disable() -> dict:
     payload = _read_state()
     if not payload:
         return overview()
-    if _channel_map(payload) and _routing_uses_cascade():
-        raise CascadeError(
-            "Каскад используется в активном Routing. Сначала замените правила cascade4/cascade6."
-        )
     previous = _clone(payload)
     payload["enabled"] = False
     payload["updated_at"] = _utc_now()
