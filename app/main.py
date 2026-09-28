@@ -62,6 +62,8 @@ from app.cascade.runtime import (
     overview as cascade_overview,
     remove as remove_cascade,
     set_mode as set_cascade_mode,
+    set_role as set_cascade_role,
+    clear_role as clear_cascade_role,
     test_all_channels as test_all_cascade_channels,
     test_connection as test_cascade_connection,
 )
@@ -928,6 +930,28 @@ def create_app() -> Flask:
             )
         except CascadeError as exc:
             flash(f"Проверка Каскада не выполнена: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/role")
+    def cascade_role():
+        try:
+            selected = str(request.form.get("role") or "")
+            set_cascade_role(selected)
+            flash(
+                "Роль Cascade сохранена: " + ("Gateway A · сервер клиентов" if selected == "client" else "Gateway B · выходной сервер") + ".",
+                "success",
+            )
+        except CascadeError as exc:
+            flash(f"Роль Cascade не сохранена: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/role/clear")
+    def cascade_role_clear():
+        try:
+            clear_cascade_role()
+            flash("Роль Cascade сброшена. Выберите роль сервера заново.", "success")
+        except CascadeError as exc:
+            flash(f"Роль Cascade не сброшена: {exc}", "error")
         return redirect(url_for("cascade"))
 
     @app.post("/cascade/mode")
