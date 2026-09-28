@@ -707,7 +707,7 @@ body.page-cascade .cs-mode-choice input[type="radio"]{
 body.page-cascade .cs-mode-choice input[type="radio"]:checked{
   border-color:var(--sg-green)!important;
   background:var(--sg-green)!important;
-  box-shadow:inset 0 0 0 4px var(--sg-panel)!important
+  box-shadow:none!important
 }
 body.page-cascade .cs-mode-choice input[type="radio"]:focus,
 body.page-cascade .cs-mode-choice input[type="radio"]:focus-visible{
@@ -716,7 +716,7 @@ body.page-cascade .cs-mode-choice input[type="radio"]:focus-visible{
 }
 body.page-cascade .cs-mode-choice input[type="radio"]:checked:focus,
 body.page-cascade .cs-mode-choice input[type="radio"]:checked:focus-visible{
-  box-shadow:inset 0 0 0 4px var(--sg-panel)!important
+  box-shadow:none!important
 }
 body.page-cascade .cs-mode-manual-bottom{
   display:flex;
