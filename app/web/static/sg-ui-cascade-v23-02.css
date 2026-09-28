@@ -925,3 +925,60 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
   body.page-cascade .xps2-parameter-row{grid-template-columns:1fr}
   body.page-cascade .xps2-parameter-title{grid-column:1/-1}
 }
+
+
+/* Explicit Gateway A / Gateway B role split. */
+body.page-cascade .cs-role-head-actions{
+  align-items:center;
+  gap:10px
+}
+body.page-cascade .cs-role-chip{
+  display:inline-flex;
+  align-items:center;
+  min-height:34px;
+  padding:0 12px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  background:var(--sg-panel-deep);
+  color:var(--sg-muted);
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap
+}
+body.page-cascade .cs-role-picker{
+  padding:18px
+}
+body.page-cascade .cs-role-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  margin-top:14px
+}
+body.page-cascade .cs-role-choice{
+  min-height:220px;
+  padding:18px;
+  display:flex;
+  flex-direction:column
+}
+body.page-cascade .cs-role-choice>strong{
+  margin-top:16px;
+  font-size:22px
+}
+body.page-cascade .cs-role-choice>p{
+  max-width:560px;
+  margin:12px 0 20px
+}
+body.page-cascade .cs-role-choice>form{
+  margin-top:auto
+}
+body.page-cascade .cs-single-setup-card{
+  width:100%
+}
+body.page-cascade[data-cascade-role="client"] .cnv1-engine-card{
+  border-top-color:color-mix(in srgb,var(--sg-blue) 48%,var(--sg-line))
+}
+body.page-cascade[data-cascade-role="exit"] .cnv1-engine-card{
+  border-top-color:color-mix(in srgb,var(--sg-green) 48%,var(--sg-line))
+}
+@media (max-width:900px){
+  body.page-cascade .cs-role-grid{grid-template-columns:1fr}
+}
