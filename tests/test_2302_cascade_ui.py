@@ -318,3 +318,16 @@ def test_all_textual_cascade_actions_share_exact_size_and_font():
     assert "font-size:13px!important" in css
     assert "font-weight:600!important" in css
     assert "border-radius:9px" in css
+
+
+def test_saved_cascade_mode_is_visually_explicit():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "cs-mode-status" in template
+    assert "Активен" in template
+    assert "Сохранённый режим:" in template
+    assert "cs-mode-saved-dot" in template
+    assert 'cs-mode-choice:has(input[name="mode"]:checked)' in css
+    assert "body.page-cascade .cs-mode-status.active" in css
+    assert "body.page-cascade .cs-mode-saved-dot" in css
