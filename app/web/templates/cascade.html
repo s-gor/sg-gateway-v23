@@ -425,6 +425,7 @@
             </div>
           </header>
 
+          {% set current_channel_ids = cascade_server.channels | map(attribute='id') | list %}
           <div class="cs-soc-flow">
             <article class="cs-soc-node cs-soc-node-a">
               <span class="cs-soc-node-index">A</span>
@@ -447,6 +448,21 @@
                 <span class="cs-soc-lane-stat">↓ —</span>
                 <span class="cs-soc-lane-stat">↑ —</span>
               </div>
+              {% endfor %}
+
+              {% for channel_id, title in planned_cascade_channels %}
+                {% if channel_id not in current_channel_ids %}
+                <div class="cs-soc-lane is-reserved">
+                  <span class="cs-soc-lane-no">{{ '%02d' | format(loop.index + cascade_server.channels|length) }}</span>
+                  <strong>{{ title }}</strong>
+                  <span class="cs-soc-lane-state">
+                    <i></i>РЕЗЕРВ
+                  </span>
+                  <span class="cs-soc-lane-stat">conn · —</span>
+                  <span class="cs-soc-lane-stat">↓ —</span>
+                  <span class="cs-soc-lane-stat">↑ —</span>
+                </div>
+                {% endif %}
               {% endfor %}
             </div>
 
@@ -487,15 +503,9 @@
             </div>
           </div>
 
-          {% set current_channel_ids = cascade_server.channels | map(attribute='id') | list %}
           <div class="cs-soc-reserve">
-            <strong>Резерв позже</strong>
+            <strong>Резерв</strong>
             <span>SG-Net</span>
-            {% for channel_id, title in planned_cascade_channels %}
-              {% if channel_id not in current_channel_ids %}
-              <span>{{ title }}</span>
-              {% endif %}
-            {% endfor %}
           </div>
           <p class="cs-soc-note">Сейчас здесь показывается реальная готовность каналов. Live-соединения и скорость добавим после подключения runtime-счётчиков.</p>
         </section>
