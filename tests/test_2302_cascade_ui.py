@@ -330,6 +330,7 @@ def test_saved_cascade_mode_uses_only_green_selector_dot():
     assert 'cs-mode-choice:has(input[name="mode"]:checked)' not in css
     assert 'border-color:var(--sg-green)!important' in css
     assert 'background:var(--sg-green)!important' in css
+    assert 'box-shadow:none!important' in css
 
 
 def test_manual_picker_does_not_resize_mode_card_when_selected():
