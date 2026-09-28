@@ -12,6 +12,7 @@ from app.clients.repository import (
     list_clients,
 )
 from app.clients.runtime import ClientWorkflowError, apply_clients_runtime
+from app.config import load_config
 
 
 SERVICE_CLIENT_NAME = "SG Cascade Service"
@@ -117,6 +118,18 @@ def service_overview() -> dict:
     }
 
 
+def _exit_identity() -> dict:
+    config = load_config()
+    address = str(getattr(config, "public_address", "") or getattr(config, "host", "") or "").strip()
+    code = str(getattr(config, "country_code", "") or "unknown").strip().lower()
+    name = str(getattr(config, "server_name", "") or "Gateway B").strip() or "Gateway B"
+    return {
+        "name": name,
+        "address": address,
+        "country_code": code,
+    }
+
+
 def ensure_service_bundle() -> dict:
     client = _service_client()
     device = get_primary_device(client.id)
@@ -161,9 +174,13 @@ def ensure_service_bundle() -> dict:
         raise CascadeBundleError(
             "Нет ни одного готового канала Каскада. Проверьте Connections и повторите создание bundle."
         )
+    identity = _exit_identity()
     return {
         "format": BUNDLE_FORMAT,
         "created_at": _utc_now(),
+        "exit_name": identity["name"],
+        "exit_address": identity["address"],
+        "exit_country_code": identity["country_code"],
         "service_client_id": client.id,
         "device_id": device.id,
         "ready_count": ready_count,
@@ -179,6 +196,9 @@ def public_bundle(bundle: dict) -> dict:
     return {
         "format": BUNDLE_FORMAT,
         "created_at": str(bundle.get("created_at") or _utc_now()),
+        "exit_name": str(bundle.get("exit_name") or "Gateway B"),
+        "exit_address": str(bundle.get("exit_address") or ""),
+        "exit_country_code": str(bundle.get("exit_country_code") or "unknown"),
         "channels": [
             {
                 "id": str(item.get("id") or ""),
@@ -220,6 +240,9 @@ def validate_bundle(document: object) -> dict:
     return {
         "format": BUNDLE_FORMAT,
         "created_at": str(document.get("created_at") or ""),
+        "exit_name": str(document.get("exit_name") or ""),
+        "exit_address": str(document.get("exit_address") or ""),
+        "exit_country_code": str(document.get("exit_country_code") or "unknown"),
         "channels": [by_id[key] for key in expected if key in by_id],
         "present": sorted(present),
         "missing": sorted(expected - present),
