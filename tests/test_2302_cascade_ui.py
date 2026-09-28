@@ -352,10 +352,12 @@ def test_selected_mode_highlights_only_radio_not_status_pill():
     assert 'color:var(--sg-muted)!important' in css
 
 
-def test_cascade_section_content_spacing_is_consistent():
+def test_cascade_mode_cards_have_their_own_header_spacing_only():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert css.count("margin-top:17px") >= 3
-    assert "body.page-cascade .cs-channel-rows" in css
     assert "body.page-cascade .cs-mode-form" in css
-    assert "body.page-cascade .cnv1-compact-protocol-grid" in css
+    assert "margin-top:0" in css
+    assert "body.page-cascade .cs-mode-grid" in css
+    assert "margin-top:17px" in css
+    channel_block = css[css.index("body.page-cascade .cs-channel-rows"):css.index("body.page-cascade .cs-channel-grid")]
+    assert "margin-top" not in channel_block
