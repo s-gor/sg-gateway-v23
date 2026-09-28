@@ -255,6 +255,11 @@ def test_manual_channel_picker_lives_inside_manual_mode_card():
     assert 'select name="manual_channel"' in template
     assert "xps2-parameter-row is-visible" not in template
     assert 'cs-mode-manual:has(input[value="manual"]:checked) .cs-manual-picker' in css
-    assert 'appearance:none' in css
+    assert 'appearance:none!important' in css
+    assert 'min-width:16px!important' in css
+    assert 'min-height:16px!important' in css
+    assert 'cs-mode-choice:has(input[name="mode"]:checked)' in css
+    assert "margin-top:3px" in css
+    assert "row-gap:6px" in css
     assert "min-height:56px" in css
     assert "min-width:36px" in css
