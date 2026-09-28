@@ -683,9 +683,48 @@ body.page-cascade .cs-mode-choice{
   align-self:stretch
 }
 body.page-cascade .cs-mode-choice:has(input[name="mode"]:checked){
-  border-color:color-mix(in srgb,var(--sg-green) 55%,var(--sg-line));
-  background:color-mix(in srgb,var(--sg-green) 5%,var(--sg-panel));
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-green) 28%,transparent)
+  border-color:color-mix(in srgb,var(--sg-green) 72%,var(--sg-line));
+  background:color-mix(in srgb,var(--sg-green) 8%,var(--sg-panel));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-green) 34%,transparent),0 0 0 1px color-mix(in srgb,var(--sg-green) 10%,transparent)
+}
+body.page-cascade .cs-mode-choice:has(input[name="mode"]:checked)>.xps2-choice-topline,
+body.page-cascade .cs-mode-choice:has(input[name="mode"]:checked)>strong{
+  color:var(--sg-green)
+}
+body.page-cascade .cs-mode-status.active{
+  color:var(--sg-green);
+  border-color:color-mix(in srgb,var(--sg-green) 58%,var(--sg-line));
+  background:color-mix(in srgb,var(--sg-green) 9%,var(--sg-panel))
+}
+body.page-cascade .cs-mode-status.active>span{
+  display:inline-flex;
+  align-items:center;
+  gap:6px
+}
+body.page-cascade .cs-mode-status.active>span::before{
+  content:"";
+  width:7px;
+  height:7px;
+  flex:0 0 7px;
+  border-radius:50%;
+  background:var(--sg-green);
+  box-shadow:0 0 8px color-mix(in srgb,var(--sg-green) 45%,transparent)
+}
+body.page-cascade .cs-mode-actions>p{
+  display:flex;
+  align-items:center;
+  gap:6px
+}
+body.page-cascade .cs-mode-actions>p strong{
+  color:var(--sg-text)
+}
+body.page-cascade .cs-mode-saved-dot{
+  width:8px;
+  height:8px;
+  flex:0 0 8px;
+  border-radius:50%;
+  background:var(--sg-green);
+  box-shadow:0 0 8px color-mix(in srgb,var(--sg-green) 38%,transparent)
 }
 body.page-cascade .cs-mode-choice p{
   margin-bottom:8px
