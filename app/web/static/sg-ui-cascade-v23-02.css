@@ -189,11 +189,11 @@ body.page-cascade .cs-import-form{
   gap:10px
 }
 /* Keep the primary import action level with the export action in the left card. */
-/* Keep both primary actions on the original left-button row. */
+/* Keep both primary actions on the same upper action row. */
 body.page-cascade .cnv1-compact-protocol-card>.cnv1-compact-protocol-actions,
 body.page-cascade .cs-import-form>.cnv1-compact-protocol-actions{
   position:absolute;
-  top:136px;
+  top:88px;
   right:14px
 }
 body.page-cascade .cs-import-form>label{display:grid;gap:5px}
