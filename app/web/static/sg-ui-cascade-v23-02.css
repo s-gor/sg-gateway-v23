@@ -34,7 +34,6 @@ body.page-cascade :is(
   .xps2-parameter-row input:not([type="checkbox"]):not([type="radio"]),
   .xps2-parameter-row select,
   .cs-import-form input[type="text"],
-  .cs-import-form input[type="file"],
   .cs-import-form textarea
 ){
   border-radius:var(--sg-ui-control-radius,9px)
@@ -45,7 +44,7 @@ body.page-cascade :is(
   .xps2-parameter-row input:not([type="checkbox"]):not([type="radio"]),
   .xps2-parameter-row select,
   .cs-import-form input[type="text"],
-  .cs-import-form input[type="file"]
+  .cs-import-form input[type="text"]
 ){
   min-height:var(--sg-ui-control-height,42px)
 }
@@ -212,6 +211,52 @@ body.page-cascade .cs-import-inline-action{
   align-self:end
 }
 
+body.page-cascade .cs-file-field{
+  display:grid;
+  gap:5px
+}
+body.page-cascade .cs-file-caption{
+  color:var(--sg-muted);
+  font-size:10px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.06em
+}
+body.page-cascade .cs-file-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:14px
+}
+body.page-cascade .cs-file-name{
+  min-width:0;
+  min-height:var(--sg-ui-control-height,42px);
+  padding:0 12px;
+  display:flex;
+  align-items:center;
+  overflow:hidden;
+  border:1px solid var(--sg-line-soft);
+  border-radius:var(--sg-ui-control-radius,9px);
+  background:var(--sg-panel-soft);
+  color:var(--sg-text);
+  font-size:11px;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-file-button{
+  position:relative;
+  min-width:190px;
+  overflow:hidden;
+  cursor:pointer
+}
+body.page-cascade .cs-file-input{
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+  pointer-events:none
+}
+
 body.page-cascade .cs-import-form{
   display:grid;
   gap:10px
@@ -219,7 +264,6 @@ body.page-cascade .cs-import-form{
 body.page-cascade .cs-import-form>label{display:grid;gap:5px}
 body.page-cascade .cs-import-form .cs-name-field{display:grid;gap:5px}
 body.page-cascade .cs-import-form input[type="text"],
-body.page-cascade .cs-import-form input[type="file"],
 body.page-cascade .cs-import-form textarea{
   width:100%
 }
@@ -331,7 +375,8 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 
 @media(max-width:900px){
   body.page-cascade .cs-export-row,
-  body.page-cascade .cs-name-action-row{
+  body.page-cascade .cs-name-action-row,
+  body.page-cascade .cs-file-row{
     grid-template-columns:1fr;
     align-items:stretch
   }
