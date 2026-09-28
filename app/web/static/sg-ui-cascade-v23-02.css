@@ -211,43 +211,18 @@ body.page-cascade .cs-import-inline-action{
   align-self:end
 }
 
-body.page-cascade .cs-file-field{
-  display:grid;
-  gap:5px
-}
-body.page-cascade .cs-file-caption{
-  color:var(--sg-muted);
-  font-size:10px;
-  font-weight:800;
-  text-transform:uppercase;
-  letter-spacing:.06em
-}
-body.page-cascade .cs-file-row{
+body.page-cascade .cs-family-action-row{
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
   align-items:center;
   gap:14px
 }
-body.page-cascade .cs-file-name{
-  min-width:0;
-  min-height:var(--sg-ui-control-height,42px);
-  padding:0 12px;
-  display:flex;
-  align-items:center;
-  overflow:hidden;
-  border:1px solid var(--sg-line-soft);
-  border-radius:var(--sg-ui-control-radius,9px);
-  background:var(--sg-panel-soft);
-  color:var(--sg-text);
-  font-size:11px;
-  text-overflow:ellipsis;
-  white-space:nowrap
-}
 body.page-cascade .cs-file-button{
   position:relative;
   min-width:190px;
   overflow:hidden;
-  cursor:pointer
+  cursor:pointer;
+  justify-content:center
 }
 body.page-cascade .cs-file-input{
   position:absolute;
@@ -281,14 +256,20 @@ body.page-cascade .cs-import-form summary{cursor:pointer}
 body.page-cascade .cs-family{
   display:flex;
   align-items:center;
-  gap:16px
+  gap:20px
 }
 body.page-cascade .cs-family label{
   display:flex;
   align-items:center;
-  gap:6px;
+  gap:8px;
   color:var(--sg-text);
-  font-size:11px
+  font-size:13px;
+  font-weight:650
+}
+body.page-cascade .cs-family input[type="checkbox"]{
+  width:18px;
+  height:18px;
+  margin:0
 }
 
 /* Mode cards also reuse xps2-choice. */
@@ -376,7 +357,7 @@ body.page-cascade .cnv1-note-panel.sg-ui-card{
 @media(max-width:900px){
   body.page-cascade .cs-export-row,
   body.page-cascade .cs-name-action-row,
-  body.page-cascade .cs-file-row{
+  body.page-cascade .cs-family-action-row{
     grid-template-columns:1fr;
     align-items:stretch
   }
