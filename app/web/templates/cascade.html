@@ -494,19 +494,9 @@
                 <div class="cs-health-list cs-exit-health-list">
                   <div><span><i class="{{ 'ok' if cascade_server.configured else '' }}"></i>Bundle</span><b>{{ 'Создан' if cascade_server.configured else 'Не создан' }}</b></div>
                   <div><span><i class="{{ 'ok' if cascade_server.configured else '' }}"></i>Служебный доступ</span><b>{{ 'Создан' if cascade_server.configured else 'Нет' }}</b></div>
-                  <div><span><i class="{{ 'ok' if cascade_server.ready_count > 0 else '' }}"></i>Входящие</span><b>{{ 'Есть готовые' if cascade_server.ready_count > 0 else 'Ожидают' }}</b></div>
-                  <div><span><i class="{{ 'ok' if exit_tls_state.ready else '' }}"></i>TLS-каналы</span><b>{{ 'Есть готовый' if exit_tls_state.ready else 'Нет готовых' }}</b></div>
-                  <div><span><i class="{{ 'ok' if cascade_local_ip else '' }}"></i>Выходной IP</span><b>{{ cascade_local_ip or '—' }}</b></div>
-                  <div><span><i class="{{ 'ok' if cascade_local_ip else '' }}"></i>Internet</span><b>{{ 'IP определён' if cascade_local_ip else 'Не проверен' }}</b></div>
+                  <div><span><i class="{{ 'ok' if exit_tls_state.ready else '' }}"></i>TLS</span><b>{{ 'Готов' if exit_tls_state.ready else 'Нет' }}</b></div>
+                  <div><span><i class="{{ 'ok' if cascade_local_ip else '' }}"></i>Выход в Internet</span><b>{{ cascade_local_ip or 'Не проверен' }}</b></div>
                 </div>
-              </div>
-
-              <div class="cs-exit-mini-route" aria-label="Gateway A через Gateway B в Internet">
-                <div><span>A</span><strong>Gateway A</strong></div>
-                <em>···→</em>
-                <div class="is-current"><span>B</span><strong>{{ server_identity.name }}</strong></div>
-                <em>──→</em>
-                <div><span>◎</span><strong>Internet</strong></div>
               </div>
             </aside>
           </div>
@@ -544,9 +534,6 @@
                 <span class="cs-soc-lane-state">
                   <i></i>{{ 'ГОТОВ' if channel.ready else 'НЕ ГОТОВ' }}
                 </span>
-                <span class="cs-soc-lane-stat" title="Live-счётчики подключим отдельным шагом">conn · —</span>
-                <span class="cs-soc-lane-stat">↓ —</span>
-                <span class="cs-soc-lane-stat">↑ —</span>
               </div>
               {% endfor %}
 
@@ -560,9 +547,6 @@
                   <span class="cs-soc-lane-state">
                     <i></i>РЕЗЕРВ
                   </span>
-                  <span class="cs-soc-lane-stat">conn · —</span>
-                  <span class="cs-soc-lane-stat">↓ —</span>
-                  <span class="cs-soc-lane-stat">↑ —</span>
                 </div>
                 {% endif %}
               {% endfor %}
@@ -586,30 +570,10 @@
             </article>
           </div>
 
-          <div class="cs-soc-facts">
-            <div>
-              <span class="cs-soc-fact-icon">✓</span>
-              <div><small>СЛУЖЕБНЫЙ ДОСТУП</small><strong>{{ 'Создан' if cascade_server.configured else 'Не создан' }}</strong></div>
-            </div>
-            <div>
-              <span class="cs-soc-fact-icon">≡</span>
-              <div><small>КАНАЛЫ</small><strong>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} готовы</strong></div>
-            </div>
-            <div>
-              <span class="cs-soc-fact-icon">↗</span>
-              <div><small>РОЛЬ</small><strong>Приём → Internet</strong></div>
-            </div>
-            <div>
-              <span class="cs-soc-fact-icon">▤</span>
-              <div><small>ВЫХОДНОЙ IP</small><strong>{{ cascade_local_ip or '—' }}</strong></div>
-            </div>
-          </div>
-
           <div class="cs-soc-reserve">
             <strong>Резерв</strong>
             <span>SG-Net</span>
           </div>
-          <p class="cs-soc-note">Сейчас здесь показывается реальная готовность каналов. Live-соединения и скорость добавим после подключения runtime-счётчиков.</p>
         </section>
       </div>
     </article>
