@@ -15,6 +15,7 @@ from app.cascade.bundle import BUNDLE_FORMAT, CHANNEL_SPECS, validate_bundle
 def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     state = tmp_path / "cascade.json"
     monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(state))
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_SERVICE_SELECTION_PATH", str(tmp_path / "cascade-service-channels.json"))
     monkeypatch.setenv("SG_GATEWAY_XRAY_CONFIG", str(tmp_path / "xray.json"))
     monkeypatch.setenv("SG_GATEWAY_ROUTING_MANAGED_PATH", str(tmp_path / "routing.json"))
     return state
@@ -61,8 +62,8 @@ def _mark_all_ready(path: Path) -> None:
     state["families"] = {"ipv4": True, "ipv6": False}
     state["last_test"] = {
         "ok": True,
-        "ready_count": 9,
-        "required_count": 9,
+        "ready_count": 4,
+        "required_count": 4,
         "checked_at": "2026-09-25T08:01:00+00:00",
     }
     path.write_text(json.dumps(state), encoding="utf-8")
@@ -72,6 +73,8 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(_bundle())
     assert checked["complete"] is True
     assert len(checked["present"]) == 9
+    assert checked["selected_channels"] == ["reality_tcp", "xhttp_reality", "awg31", "mieru"]
+    assert len(checked["channels"]) == 4
 
     partial = _bundle()
     partial["channels"] = [
@@ -120,14 +123,15 @@ def test_service_client_requests_exactly_four_cascade_channels(monkeypatch):
     ]
 
 
-def test_import_creates_nine_independent_channel_states(monkeypatch, tmp_path):
+def test_import_scopes_runtime_to_four_selected_channel_states(monkeypatch, tmp_path):
     state = _env(monkeypatch, tmp_path)
     result = runtime.import_bundle(_bundle(), name="Exit Amsterdam")
     assert state.is_file()
     assert result["configured"] is True
     assert result["ready_count"] == 0
-    assert result["required_count"] == 9
-    assert len(result["channels"]) == 9
+    assert result["required_count"] == 4
+    assert len(result["channels"]) == 4
+    assert result["selected_channels"] == ["reality_tcp", "xhttp_reality", "awg31", "mieru"]
     assert {item["status"] for item in result["channels"]} == {"unchecked"}
 
 
@@ -203,3 +207,19 @@ def test_xray_adapter_preserves_reality_and_xhttp_contracts():
     assert xhttp["streamSettings"]["network"] == "xhttp"
     assert xhttp["streamSettings"]["xhttpSettings"]["path"] == "/sg"
     assert xhttp["streamSettings"]["xhttpSettings"]["mode"] == "stream-one"
+
+
+def test_gateway_b_can_select_exactly_four_distinct_protocols(monkeypatch, tmp_path):
+    _env(monkeypatch, tmp_path)
+    selected = cascade_bundle.set_service_channels(
+        ["anytls", "tuic", "naiveproxy", "xhttp_tls"]
+    )
+    assert selected == ("anytls", "tuic", "naiveproxy", "xhttp_tls")
+    assert cascade_bundle.service_channel_ids() == selected
+    assert [item[0] for item in cascade_bundle._active_channel_specs()] == list(selected)
+    assert cascade_bundle._service_access().split(",") == [
+        "anytls", "tuic", "naiveproxy", "xray_xhttp_tls"
+    ]
+
+    with pytest.raises(cascade_bundle.CascadeBundleError, match="ровно 4 разных"):
+        cascade_bundle.set_service_channels(["anytls", "anytls", "tuic", "mieru"])
