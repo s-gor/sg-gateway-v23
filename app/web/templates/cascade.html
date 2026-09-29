@@ -437,29 +437,78 @@
             </div>
           </header>
 
-          <div class="cnv1-compact-protocol-grid cs-server-grid">
-          <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
-            <header class="cnv1-compact-protocol-head">
-              <div class="cnv1-compact-protocol-title">
-                <div class="cnv1-compact-protocol-icon">B</div>
-                <div>
-                  <div class="cnv1-card-kicker">ВЫХОДНОЙ СЕРВЕР</div>
-                  <h3>Этот сервер — выход в интернет</h3>
-                  <p>Bundle передаётся только на Gateway A. Обычные клиенты не изменяются.</p>
+          {% set exit_readiness_pct = ((cascade_server.ready_count * 100) // cascade_server.required_count) if cascade_server.required_count else 0 %}
+          {% set exit_tls_state = namespace(ready=false) %}
+          {% for channel in cascade_server.channels %}
+            {% if channel.id in ['xhttp_tls','hysteria2','anytls','tuic','naiveproxy'] and channel.ready %}
+              {% set exit_tls_state.ready = true %}
+            {% endif %}
+          {% endfor %}
+
+          <div class="cs-server-setup-dashboard">
+            <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
+              <header class="cnv1-compact-protocol-head">
+                <div class="cnv1-compact-protocol-title">
+                  <div class="cnv1-compact-protocol-icon">B</div>
+                  <div>
+                    <div class="cnv1-card-kicker">ВЫХОДНОЙ СЕРВЕР</div>
+                    <h3>Этот сервер — выход в интернет</h3>
+                    <p>Bundle передаётся только на Gateway A. Обычные клиенты не изменяются.</p>
+                  </div>
+                </div>
+              </header>
+              <div class="cs-export-row">
+                <div class="cnv1-compact-protocol-endpoint">
+                  <span>ЧТО БУДЕТ СОЗДАНО</span>
+                  <strong>Служебный доступ по {{ cascade_server.required_count }} каналам</strong>
+                  <small>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} реальных каналов сейчас готовы.</small>
+                </div>
+                <div class="cnv1-compact-protocol-actions">
+                  <a class="button cs-cascade-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать bundle</a>
                 </div>
               </div>
-            </header>
-            <div class="cs-export-row">
-              <div class="cnv1-compact-protocol-endpoint">
-                <span>ЧТО БУДЕТ СОЗДАНО</span>
-                <strong>Служебный доступ по {{ cascade_server.required_count }} каналам</strong>
-                <small>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} реальных каналов сейчас готовы.</small>
+            </article>
+
+            <aside class="cs-exit-visual" aria-label="Готовность Gateway B">
+              <div class="cs-exit-visual-head">
+                <div>
+                  <div class="cnv1-card-kicker">ГОТОВНОСТЬ GATEWAY B</div>
+                  <strong>Выходной сервер Cascade</strong>
+                </div>
+                <span class="cs-route-state {{ 'is-ok' if cascade_server.ready else ('is-warn' if cascade_server.configured else '') }}">
+                  {{ 'Готов' if cascade_server.ready else ('Настраивается' if cascade_server.configured else 'Ожидание') }}
+                </span>
               </div>
-              <div class="cnv1-compact-protocol-actions">
-                <a class="button cs-cascade-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать bundle</a>
+
+              <div class="cs-exit-overview">
+                <div class="cs-readiness-block">
+                  <span class="cs-readiness-title">КАНАЛЫ</span>
+                  <div class="cs-readiness-ring" style="--cs-ready: {{ exit_readiness_pct }}%">
+                    <div>
+                      <strong>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }}</strong>
+                      <small>готово</small>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="cs-health-list cs-exit-health-list">
+                  <div><span><i class="{{ 'ok' if cascade_server.configured else '' }}"></i>Bundle</span><b>{{ 'Создан' if cascade_server.configured else 'Не создан' }}</b></div>
+                  <div><span><i class="{{ 'ok' if cascade_server.configured else '' }}"></i>Служебный доступ</span><b>{{ 'Создан' if cascade_server.configured else 'Нет' }}</b></div>
+                  <div><span><i class="{{ 'ok' if cascade_server.ready_count > 0 else '' }}"></i>Входящие</span><b>{{ 'Есть готовые' if cascade_server.ready_count > 0 else 'Ожидают' }}</b></div>
+                  <div><span><i class="{{ 'ok' if exit_tls_state.ready else '' }}"></i>TLS-каналы</span><b>{{ 'Есть готовый' if exit_tls_state.ready else 'Нет готовых' }}</b></div>
+                  <div><span><i class="{{ 'ok' if cascade_local_ip else '' }}"></i>Выходной IP</span><b>{{ cascade_local_ip or '—' }}</b></div>
+                  <div><span><i class="{{ 'ok' if cascade_local_ip else '' }}"></i>Internet</span><b>{{ 'IP определён' if cascade_local_ip else 'Не проверен' }}</b></div>
+                </div>
               </div>
-            </div>
-          </article>
+
+              <div class="cs-exit-mini-route" aria-label="Gateway A через Gateway B в Internet">
+                <div><span>A</span><strong>Gateway A</strong></div>
+                <em>···→</em>
+                <div class="is-current"><span>B</span><strong>{{ server_identity.name }}</strong></div>
+                <em>──→</em>
+                <div><span>◎</span><strong>Internet</strong></div>
+              </div>
+            </aside>
           </div>
         </section>
 
