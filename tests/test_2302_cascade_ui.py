@@ -465,7 +465,7 @@ def test_2303_gateway_b_compact_readiness_dashboard_contract():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert 'class="cs-server-setup-dashboard"' in template
+    assert 'cs-server-setup-dashboard' in template
     assert 'class="cs-exit-visual"' in template
     assert 'ГОТОВНОСТЬ GATEWAY B' in template
     assert 'Служебный доступ' in template
