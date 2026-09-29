@@ -1743,3 +1743,66 @@ body.page-cascade .cs-exit-mini-route>em{
     transform:rotate(90deg)
   }
 }
+
+
+/* 23.03 visual cleanup: one status instrument above, one route diagram below. */
+body.page-cascade .cs-server-setup-dashboard{
+  grid-template-columns:minmax(0,.82fr) minmax(560px,1.18fr)
+}
+body.page-cascade .cs-exit-overview{
+  grid-template-columns:170px minmax(0,1fr);
+  min-height:190px;
+  padding:18px 20px
+}
+body.page-cascade .cs-exit-health-list{
+  grid-template-columns:1fr;
+  gap:12px;
+  padding-left:8px
+}
+body.page-cascade .cs-exit-health-list>div{
+  min-height:30px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--sg-line-soft)
+}
+body.page-cascade .cs-exit-health-list>div:last-child{
+  padding-bottom:0;
+  border-bottom:0
+}
+body.page-cascade .cs-exit-health-list b{
+  max-width:180px
+}
+body.page-cascade .cs-soc-flow{
+  grid-template-columns:170px minmax(620px,1fr) 160px 30px 120px;
+  gap:12px
+}
+body.page-cascade .cs-soc-node,
+body.page-cascade .cs-soc-internet{
+  min-height:158px
+}
+body.page-cascade .cs-soc-lane{
+  grid-template-columns:30px minmax(0,1fr) auto;
+  grid-template-areas:"num title state";
+  min-height:58px;
+  padding:8px 10px
+}
+body.page-cascade .cs-soc-lane-stat,
+body.page-cascade .cs-soc-facts,
+body.page-cascade .cs-exit-mini-route{
+  display:none!important
+}
+body.page-cascade .cs-soc-reserve{
+  margin-top:10px;
+  padding-top:10px
+}
+@media(max-width:1180px){
+  body.page-cascade .cs-server-setup-dashboard,
+  body.page-cascade .cs-soc-flow{
+    grid-template-columns:1fr
+  }
+}
+@media(max-width:760px){
+  body.page-cascade .cs-exit-overview,
+  body.page-cascade .cs-exit-health-list{
+    grid-template-columns:1fr
+  }
+}
