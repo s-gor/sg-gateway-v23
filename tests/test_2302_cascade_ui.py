@@ -498,14 +498,19 @@ def test_gateway_a_priority_contains_only_imported_four_channels():
     assert "SG-Net" not in template
 
 
-def test_gateway_b_illuminated_story_matches_four_channel_mockup_contract():
+def test_gateway_b_clean_rack_story_matches_real_panel_contract():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert "cs-network-backdrop" in template
-    assert "cs-world-map" in template
-    assert "cs-signal-green" in template
-    assert "cs-signal-blue" in template
+    assert "cs-network-backdrop" not in template
+    assert "cs-world-map" not in template
+    assert "cs-clean-waves" in template
+    assert "cs-clean-wave-green" in template
+    assert "cs-clean-wave-blue" in template
+    assert "cs-rack-svg" in template
+    assert "cs-rack-shell" in template
+    assert "cs-rack-bay" in template
+    assert "cs-rack-led" in template
     assert "cs-story-client" not in template
     assert "cs-story-gateway-a" in template
     assert "cs-story-gateway-b" in template
@@ -515,5 +520,6 @@ def test_gateway_b_illuminated_story_matches_four_channel_mockup_contract():
     assert "выходной сервер" in template
     assert "выход для трафика" in template
     assert "grid-template-columns:190px minmax(430px,1fr) 210px 170px" in css
-    assert "body.page-cascade .cs-network-backdrop" in css
-    assert "body.page-cascade .cs-story-globe" in css
+    assert "height:360px" in css
+    assert "body.page-cascade .cs-clean-waves" in css
+    assert "body.page-cascade .cs-rack-svg" in css
