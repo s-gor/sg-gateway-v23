@@ -35,7 +35,8 @@ def test_source_and_venv_are_normalized_for_service_user() -> None:
     assert 'chmod -R a+rX "$PREFIX/.venv"' in INSTALLER
     assert 'runuser -u "$PANEL_USER" -- test -x "$PREFIX/.venv/bin/python"' in INSTALLER
     assert 'Application imports as service user: OK' in INSTALLER
-    assert 'runuser -u "$PANEL_USER" -- test -r "$PREFIX/app/main.py"' in INSTALLER
+    assert 'importlib.util.find_spec("app.main") is not None' in INSTALLER
+    assert 'Application module: OK' in INSTALLER
 
 
 def test_restrictive_parent_and_venv_are_repaired_for_unprivileged_execution(tmp_path: Path) -> None:
