@@ -79,3 +79,8 @@ def test_restrictive_parent_and_venv_are_repaired_for_unprivileged_execution(tmp
 def test_retry_does_not_require_retired_awg_secrets() -> None:
     assert "Не удалось прочитать существующие ключи AmneziaWG" not in INSTALLER
     assert "AWG3.1 is provisioned independently at Stage 17" in INSTALLER
+
+
+def test_stage20_allows_valid_idle_mihomo_on_retry() -> None:
+    assert "Mihomo service state: inactive allowed; config valid" in INSTALLER
+    assert "service_was_active_before_update mihomo.service" in INSTALLER
