@@ -5,6 +5,7 @@ import compileall
 import shutil
 import sys
 from pathlib import Path
+import os
 
 from Cython.Build import cythonize
 from setuptools import Extension, setup
@@ -44,12 +45,13 @@ def main() -> int:
         name="sg-gateway-protected-runtime",
         packages=[],
         py_modules=[],
-        script_args=["build_ext", "--inplace"],
+        script_args=["build_ext", "--inplace", "--parallel", str(min(4, os.cpu_count() or 1))],
         ext_modules=cythonize(
             extensions,
             compiler_directives={"language_level": 3, "annotation_typing": False},
             annotate=False,
             quiet=True,
+            nthreads=min(4, os.cpu_count() or 1),
         ),
     )
 
