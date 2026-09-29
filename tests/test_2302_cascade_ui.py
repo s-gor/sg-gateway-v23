@@ -113,7 +113,7 @@ def test_cascade_uses_two_channel_rows_of_five_and_visual_priority():
     assert "body.page-cascade .cs-channel-grid" in css
     assert "grid-template-columns:repeat(5,minmax(0,1fr))" in css
     assert "cs-channel-grid-primary" in template
-    assert "cs-channel-grid-secondary" in template
+    assert "cs-channel-grid-secondary" not in template
     assert "<strong>SG-Net</strong>" in template
     assert "Порядок каналов" in template
     assert "data-cascade-priority-list" in template
@@ -131,8 +131,8 @@ def test_cascade_uses_two_channel_rows_of_five_and_visual_priority():
 def test_cascade_channel_summary_replaces_large_state_panel():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "cs-channel-summary" in template
-    assert "Готово · {{ cascade.ready_count }}/10" in template
-    assert "Готово · {{ cascade_server.ready_count }}/10" in template
+    assert "Готово · {{ cascade.ready_count }}/{{ cascade.required_count }}" in template
+    assert "Готово · {{ cascade_server.ready_count }}/{{ cascade_server.required_count }}" in template
     assert '<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>' not in template
 
 
@@ -415,3 +415,12 @@ def test_gateway_b_renders_all_nine_channel_slots_and_only_sgnet_in_reserve():
     for title in ("XHTTP TLS", "Hysteria 2", "AnyTLS", "TUIC", "NaiveProxy"):
         assert title in template
     assert "body.page-cascade .cs-soc-lane.is-reserved" in css
+
+
+def test_gateway_a_has_no_legacy_duplicate_channel_block():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    assert "extra_channels" not in template
+    assert "Канал будет подключён к Cascade позже." not in template
+    assert "05 · SG" not in template
+    assert "РЕЗЕРВ · SG" in template
+    assert "reserve_slot = namespace" in template
