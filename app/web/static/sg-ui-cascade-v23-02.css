@@ -2520,3 +2520,18 @@ body.page-cascade .cs-story-node,
 body.page-cascade .cs-story-channels{
   z-index:1
 }
+
+
+/* 23.03 restore restrained Internet globe glow. */
+body.page-cascade .cs-story-globe{
+  background:
+    radial-gradient(circle at 36% 30%,color-mix(in srgb,white 70%,transparent),transparent 24%),
+    radial-gradient(circle,color-mix(in srgb,#5db8e5 20%,transparent),transparent 67%);
+  box-shadow:
+    0 0 24px color-mix(in srgb,#55a8d8 22%,transparent),
+    0 0 48px color-mix(in srgb,#55a8d8 10%,transparent),
+    inset 0 0 20px color-mix(in srgb,#55a8d8 16%,transparent)
+}
+body.page-cascade .cs-story-globe svg{
+  filter:drop-shadow(0 0 5px color-mix(in srgb,#55a8d8 46%,transparent))
+}
