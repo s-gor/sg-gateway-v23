@@ -47,6 +47,78 @@ HTTPS_CHANNEL_SPECS = (
 )
 CHANNEL_SPECS = BASE_CHANNEL_SPECS + HTTPS_CHANNEL_SPECS
 
+SERVICE_CHANNEL_COUNT = 4
+ACCESS_TOKEN_BY_CHANNEL_ID = {
+    "reality_tcp": "xray_reality_tcp",
+    "xhttp_reality": "xray_xhttp_reality",
+    "awg31": "amneziawg31",
+    "mieru": "mihomo",
+    "xhttp_tls": "xray_xhttp_tls",
+    "hysteria2": "xray_hysteria2",
+    "anytls": "anytls",
+    "tuic": "tuic",
+    "naiveproxy": "naiveproxy",
+}
+DEFAULT_SERVICE_CHANNEL_IDS = tuple(item[0] for item in BASE_CHANNEL_SPECS)
+
+
+def _selection_path():
+    explicit = __import__("os").getenv("SG_GATEWAY_CASCADE_SERVICE_SELECTION_PATH", "").strip()
+    if explicit:
+        from pathlib import Path
+        return Path(explicit)
+    return load_config().data_dir / "cascade-service-channels.json"
+
+
+def service_channel_ids() -> tuple[str, ...]:
+    supported = {item[0] for item in CHANNEL_SPECS}
+    try:
+        payload = json.loads(_selection_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError, json.JSONDecodeError):
+        return DEFAULT_SERVICE_CHANNEL_IDS
+    rows = payload.get("channels") if isinstance(payload, dict) else None
+    cleaned = []
+    if isinstance(rows, list):
+        for item in rows:
+            token = str(item or "").strip()
+            if token in supported and token not in cleaned:
+                cleaned.append(token)
+    return tuple(cleaned) if len(cleaned) == SERVICE_CHANNEL_COUNT else DEFAULT_SERVICE_CHANNEL_IDS
+
+
+def set_service_channels(channel_ids) -> tuple[str, ...]:
+    supported = {item[0] for item in CHANNEL_SPECS}
+    cleaned = []
+    for item in channel_ids or []:
+        token = str(item or "").strip()
+        if token in supported and token not in cleaned:
+            cleaned.append(token)
+    if len(cleaned) != SERVICE_CHANNEL_COUNT:
+        raise CascadeBundleError("Выберите ровно 4 разных протокола Cascade")
+    path = _selection_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps({"channels": cleaned}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    __import__("os").replace(temporary, path)
+    return tuple(cleaned)
+
+
+def service_channel_options() -> list[dict]:
+    selected = set(service_channel_ids())
+    return [
+        {"id": channel_id, "title": title, "engine": engine, "selected": channel_id in selected}
+        for channel_id, title, _kind, engine in CHANNEL_SPECS
+    ]
+
+
+def _selected_specs() -> tuple[tuple[str, str, str, str], ...]:
+    wanted = service_channel_ids()
+    by_id = {item[0]: item for item in CHANNEL_SPECS}
+    return tuple(by_id[channel_id] for channel_id in wanted if channel_id in by_id)
+
 
 def _https_ready() -> bool:
     try:
@@ -57,12 +129,11 @@ def _https_ready() -> bool:
 
 
 def _active_channel_specs() -> tuple[tuple[str, str, str, str], ...]:
-    return CHANNEL_SPECS if _https_ready() else BASE_CHANNEL_SPECS
+    return _selected_specs()
 
 
 def _service_access() -> str:
-    tokens = BASE_SERVICE_ACCESS + (HTTPS_SERVICE_ACCESS if _https_ready() else ())
-    return ",".join(tokens)
+    return ",".join(ACCESS_TOKEN_BY_CHANNEL_ID[channel_id] for channel_id in service_channel_ids())
 
 
 class CascadeBundleError(RuntimeError):
@@ -76,14 +147,13 @@ def _utc_now() -> str:
 def _service_client():
     for client in list_clients():
         if client.name == SERVICE_CLIENT_NAME:
-            if _https_ready():
-                update_client(
-                    client.id,
-                    SERVICE_CLIENT_NAME,
-                    None,
-                    _service_access(),
-                )
-                client = get_client(client.id) or client
+            update_client(
+                client.id,
+                SERVICE_CLIENT_NAME,
+                None,
+                _service_access(),
+            )
+            client = get_client(client.id) or client
             return client
 
     client_id = create_client(SERVICE_CLIENT_NAME, _service_access())
@@ -228,6 +298,7 @@ def ensure_service_bundle() -> dict:
         "required_count": len(specs),
         "ready": ready_count > 0,
         "complete": ready_count == len(specs),
+        "selected_channels": list(service_channel_ids()),
         "channels": channels,
     }
 
@@ -240,6 +311,7 @@ def public_bundle(bundle: dict) -> dict:
         "exit_name": str(bundle.get("exit_name") or "Gateway B"),
         "exit_address": str(bundle.get("exit_address") or ""),
         "exit_country_code": str(bundle.get("exit_country_code") or "unknown"),
+        "selected_channels": [str(item) for item in bundle.get("selected_channels", []) if str(item)],
         "channels": [
             {
                 "id": str(item.get("id") or ""),
@@ -274,20 +346,31 @@ def validate_bundle(document: object) -> dict:
                 "engine": str(row.get("engine") or ""),
                 "payload": payload,
             }
-    expected = {item[0] for item in CHANNEL_SPECS}
-    present = expected & set(by_id)
+    supported_order = [item[0] for item in CHANNEL_SPECS]
+    supported = set(supported_order)
+    present = supported & set(by_id)
     if not present:
         raise CascadeBundleError("Cascade bundle не содержит ни одного поддерживаемого канала")
+    requested = document.get("selected_channels")
+    selected = []
+    if isinstance(requested, list):
+        for item in requested:
+            token = str(item or "").strip()
+            if token in supported and token in present and token not in selected:
+                selected.append(token)
+    if len(selected) != SERVICE_CHANNEL_COUNT:
+        selected = [item for item in supported_order if item in present][:SERVICE_CHANNEL_COUNT]
     return {
         "format": BUNDLE_FORMAT,
         "created_at": str(document.get("created_at") or ""),
         "exit_name": str(document.get("exit_name") or ""),
         "exit_address": str(document.get("exit_address") or ""),
         "exit_country_code": str(document.get("exit_country_code") or "unknown"),
-        "channels": [by_id[key] for key in expected if key in by_id],
+        "selected_channels": selected,
+        "channels": [by_id[key] for key in selected],
         "present": sorted(present),
-        "missing": sorted(expected - present),
-        "complete": expected <= present,
+        "missing": sorted(supported - present),
+        "complete": len(selected) == SERVICE_CHANNEL_COUNT,
     }
 
 
