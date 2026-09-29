@@ -26,6 +26,10 @@ def _bundle() -> dict:
         "xhttp_reality": "vless://11111111-2222-3333-4444-555555555555@gw.example:443?type=xhttp&security=reality&sni=www.bing.com&fp=chrome&pbk=pk&sid=abcd&path=%2Fsg&mode=stream-one&encryption=mlkem768x25519plus.native.0rtt#XHTTP",
         "awg31": "awg31://import/v1/test-payload",
         "mieru": "mierus://user:pass@gw.example?profile=default&port=443&protocol=TCP&multiplexing=MULTIPLEXING_LOW&handshake-mode=HANDSHAKE_STANDARD#Mieru",
+        "xhttp_tls": "vless://11111111-2222-3333-4444-555555555555@gw.example:443?type=xhttp&security=tls&sni=gw.example&fp=chrome&path=%2Fsg-xhttp-tls&mode=auto&encryption=mlkem768x25519plus.native.0rtt#XHTTP-TLS",
+        "hysteria2": "hysteria2://secret@gw.example:443?sni=gw.example#Hysteria2",
+        "anytls": "anytls://secret@gw.example:443?sni=gw.example&alpn=h2#AnyTLS",
+        "tuic": "tuic://11111111-2222-3333-4444-555555555555:secret@gw.example:443?sni=gw.example&congestion_control=bbr&udp_relay_mode=native#TUIC",
     }
     return {
         "format": BUNDLE_FORMAT,
@@ -56,8 +60,8 @@ def _mark_all_ready(path: Path) -> None:
     state["families"] = {"ipv4": True, "ipv6": False}
     state["last_test"] = {
         "ok": True,
-        "ready_count": 4,
-        "required_count": 4,
+        "ready_count": 8,
+        "required_count": 8,
         "checked_at": "2026-09-25T08:01:00+00:00",
     }
     path.write_text(json.dumps(state), encoding="utf-8")
@@ -66,7 +70,7 @@ def _mark_all_ready(path: Path) -> None:
 def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(_bundle())
     assert checked["complete"] is True
-    assert len(checked["present"]) == 4
+    assert len(checked["present"]) == 8
 
     partial = _bundle()
     partial["channels"] = [
@@ -75,7 +79,7 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(partial)
     assert checked["complete"] is False
     assert checked["present"] == ["awg31"]
-    assert len(checked["missing"]) == 3
+    assert len(checked["missing"]) == 7
 
     empty = _bundle()
     empty["channels"] = []
@@ -115,14 +119,14 @@ def test_service_client_requests_exactly_four_cascade_channels(monkeypatch):
     ]
 
 
-def test_import_creates_four_independent_channel_states(monkeypatch, tmp_path):
+def test_import_creates_eight_independent_channel_states(monkeypatch, tmp_path):
     state = _env(monkeypatch, tmp_path)
     result = runtime.import_bundle(_bundle(), name="Exit Amsterdam")
     assert state.is_file()
     assert result["configured"] is True
     assert result["ready_count"] == 0
-    assert result["required_count"] == 4
-    assert len(result["channels"]) == 4
+    assert result["required_count"] == 8
+    assert len(result["channels"]) == 8
     assert {item["status"] for item in result["channels"]} == {"unchecked"}
 
 
