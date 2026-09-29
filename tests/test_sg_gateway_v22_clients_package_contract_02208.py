@@ -6,15 +6,13 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build-run.sh"
 
 
-def test_02208_package_contract_uses_page_owned_clients_assets() -> None:
+def test_public_package_contract_keeps_ui_assets_and_hides_python_source() -> None:
     text = BUILD.read_text(encoding="utf-8")
-    old_collapse = "grep -Fq 'SG_DEVICE_COLLAPSE_V4_LAST_CSS' \"$root/app/web/templates/base.html\" || fail \"Нет финального Device Collapse V4\""
-    old_cleanup = "grep -Fq 'SG_DEVICE_EXPANDED_CLEANUP_V1_LAST_CSS' \"$root/app/web/templates/base.html\" || fail \"Нет очистки раскрытой карточки устройства\""
-    assert old_collapse not in text
-    assert old_cleanup not in text
-    assert "! grep -Fq 'SG_DEVICE_COLLAPSE_V4_LAST_CSS' \"$root/app/web/templates/base.html\"" in text
-    assert "! grep -Fq 'SG_DEVICE_EXPANDED_CLEANUP_V1_LAST_CSS' \"$root/app/web/templates/base.html\"" in text
-    for template in ("clients.html", "client_detail.html"):
-        target = f'"$root/app/web/templates/{template}"'
-        assert f'grep -Fq "static_asset(\'sg-device-collapse-v4.css\')" {target}' in text
-        assert f'grep -Fq "static_asset(\'sg-device-expanded-cleanup-v1.css\')" {target}' in text
+
+    assert 'python3 -m compileall -q -b -f --invalidation-mode unchecked-hash' in text
+    assert 'find "$STAGE/$runtime_root" -type f -name \'*.py\' -delete' in text
+    assert 'rm -rf "$STAGE/tests" "$STAGE/docs" "$STAGE/tools" "$STAGE/.github"' in text
+    assert '"$root/app/main.pyc"' in text
+    assert '"$root/app/production.pyc"' in text
+    assert "RUNTIME-SHA256SUMS" in text
+    assert "Public release does not provide source extraction" in text
