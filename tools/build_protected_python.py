@@ -26,7 +26,6 @@ NATIVE_PREFIXES = (
     "app/clients/",
     "app/routing/",
     "app/security/",
-    "hostd/sg_hostd/",
 )
 NATIVE_FILES = {
     "app/main.py",
