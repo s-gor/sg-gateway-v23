@@ -378,43 +378,46 @@ def test_gateway_b_uses_compact_traffic_soc_instead_of_protocol_cards():
 
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
     assert "Gateway B принимает трафик от Gateway A" in template
-    assert "cs-soc-flow" in template
-    assert "cs-soc-lanes" in template
-    assert "cs-soc-node-a" in template
-    assert "cs-soc-node-b" in template
-    assert "cs-soc-internet" in template
+    assert "cs-exit-story-flow" in template
+    assert "cs-story-channels" in template
+    assert "cs-story-gateway-a" in template
+    assert "cs-story-gateway-b" in template
     assert "cs-soc-facts" not in template
-    assert "cs-soc-reserve" in template
+    assert "cs-soc-reserve" not in template
     assert "Live-соединения и скорость добавим после подключения runtime-счётчиков." not in template
-    assert "body.page-cascade .cs-soc-flow" in css
-    assert "body.page-cascade .cs-soc-lane" in css
+    assert "body.page-cascade .cs-exit-story-flow" in css
+    assert "body.page-cascade .cs-story-channel" in css
     assert "body.page-cascade .cs-soc-facts" in css
 
 
-def test_gateway_b_soc_is_ready_for_nine_real_channels():
+def test_gateway_b_uses_exactly_four_selectable_protocol_slots():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    source = Path("app/main.py").read_text(encoding="utf-8")
+
+    assert "Выберите четыре разных канала" in template
+    assert "range(4)" in template
+    assert "cascade_protocol_options" in template
+    assert "cascade_service_channels" in template
+    assert "@app.post(\"/cascade/service-channels\")" in source
+    assert "grid-template-columns:repeat(4,minmax(0,1fr)) 220px" in css
+
+
+def test_gateway_b_story_has_client_distinct_a_and_b_and_no_reserve_wall():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert "planned_cascade_channels" in template
-    for title in ("Reality TCP", "XHTTP Reality", "AmneziaWG 3.1", "Mieru", "XHTTP TLS", "Hysteria 2", "AnyTLS", "TUIC", "NaiveProxy"):
-        assert title in template
-    assert "cascade_server.required_count" in template
-    assert "current_channel_ids" in template
-    assert "grid-template-columns:repeat(3,minmax(0,1fr))" in css
-    assert 'grid-template-areas:' in css
-
-
-def test_gateway_b_renders_all_nine_channel_slots_and_only_sgnet_in_reserve():
-    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-
-    assert "is-reserved" in template
-    assert "РЕЗЕРВ" in template
-    assert "<strong>Резерв</strong>" in template
-    assert "<span>SG-Net</span>" in template
-    for title in ("XHTTP TLS", "Hysteria 2", "AnyTLS", "TUIC", "NaiveProxy"):
-        assert title in template
-    assert "body.page-cascade .cs-soc-lane.is-reserved" in css
+    assert "cs-exit-story-flow" in template
+    assert "cs-story-client" in template
+    assert "cs-story-gateway-a" in template
+    assert "cs-story-gateway-b" in template
+    assert "cs-story-art-a" in template
+    assert "cs-story-art-b" in template
+    assert "cs-story-egress" in template
+    assert "planned_cascade_channels" not in template
+    assert "reserve_slot = namespace" not in template
+    assert "body.page-cascade .cs-story-art-a svg" in css
+    assert "body.page-cascade .cs-story-art-b svg" in css
 
 
 def test_gateway_a_has_no_legacy_duplicate_channel_block():
@@ -422,8 +425,8 @@ def test_gateway_a_has_no_legacy_duplicate_channel_block():
     assert "extra_channels" not in template
     assert "Канал будет подключён к Cascade позже." not in template
     assert "05 · SG" not in template
-    assert "РЕЗЕРВ · SG" in template
-    assert "reserve_slot = namespace" in template
+    assert "РЕЗЕРВ · SG" not in template
+    assert "reserve_slot = namespace" not in template
 
 
 def test_gateway_a_setup_has_visual_cascade_dashboard():
@@ -490,3 +493,10 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
     assert "Служебный доступ" in template
     assert ">TLS<" in template
     assert "grid-template-areas:\"num title state\"" in css
+
+
+def test_gateway_a_priority_contains_only_imported_four_channels():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    assert "for channel_id in cascade.priority" in template
+    assert "cs-priority-item-reserved" not in template
+    assert "SG-Net" not in template
