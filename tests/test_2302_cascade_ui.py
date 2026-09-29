@@ -104,17 +104,12 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "Название выходного сервера" in template
 
 
-def test_cascade_uses_two_channel_rows_of_five_and_visual_priority():
-    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+def test_cascade_uses_four_real_channels_and_visual_priority():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
 
-    assert "body.page-cascade .cs-channel-rows" in css
-    assert "body.page-cascade .cs-channel-grid" in css
-    assert "grid-template-columns:repeat(5,minmax(0,1fr))" in css
     assert "cs-channel-grid-primary" in template
     assert "cs-channel-grid-secondary" not in template
-    assert "<strong>SG-Net</strong>" in template
     assert "Порядок каналов" in template
     assert "data-cascade-priority-list" in template
     assert "data-cascade-priority-input" in template
@@ -123,8 +118,8 @@ def test_cascade_uses_two_channel_rows_of_five_and_visual_priority():
     assert "dragstart" in js
     assert "dragend" in js
     assert "data-priority-channel" in js
-    assert "NaiveProxy" in template
-    assert "SG-Net" in template
+    assert "cs-priority-item-reserved" not in template
+    assert "<strong>SG-Net</strong>" not in template
 
 
 
