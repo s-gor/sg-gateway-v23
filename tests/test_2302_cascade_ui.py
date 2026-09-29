@@ -398,17 +398,18 @@ def test_gateway_b_uses_exactly_four_selectable_protocol_slots():
     assert "grid-template-columns:repeat(4,minmax(0,1fr)) 220px" in css
 
 
-def test_gateway_b_story_has_client_distinct_a_and_b_and_no_reserve_wall():
+def test_gateway_b_story_has_distinct_a_b_internet_and_no_reserve_wall():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
     assert "cs-exit-story-flow" in template
-    assert "cs-story-client" in template
+    assert "cs-story-client" not in template
     assert "cs-story-gateway-a" in template
     assert "cs-story-gateway-b" in template
     assert "cs-story-art-a" in template
     assert "cs-story-art-b" in template
-    assert "cs-story-egress" in template
+    assert "cs-story-internet" in template
+    assert "cs-story-globe" in template
     assert "planned_cascade_channels" not in template
     assert "reserve_slot = namespace" not in template
     assert "body.page-cascade .cs-story-art-a svg" in css
