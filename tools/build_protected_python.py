@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import compileall
+import os
 import shutil
 import sys
 from pathlib import Path
-import os
 
 from Cython.Build import cythonize
 from setuptools import Extension, setup
@@ -17,77 +17,117 @@ TARGETS = (
     (ROOT / "hostd" / "sg_hostd", "sg_hostd"),
 )
 
+# Compile the most valuable/high-level logic to native extension modules.
+# Smaller support modules are shipped as sourceless bytecode so the public
+# package contains no directly reusable Python source while keeping the build
+# time reasonable.
+NATIVE_PREFIXES = (
+    "app/cascade/",
+    "app/clients/",
+    "app/routing/",
+    "app/security/",
+    "hostd/sg_hostd/",
+)
+NATIVE_FILES = {
+    "app/main.py",
+    "app/mihomo/service.py",
+    "app/xray/profiles.py",
+}
+NATIVE_MIN_SIZE = 18_000
+
+
+def rel(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix()
+
 
 def module_name(path: Path, root: Path, prefix: str) -> str:
-    rel = path.relative_to(root).with_suffix("")
-    return ".".join((prefix, *rel.parts))
+    relative = path.relative_to(root).with_suffix("")
+    return ".".join((prefix, *relative.parts))
+
+
+def native_candidate(path: Path) -> bool:
+    name = rel(path)
+    return (
+        name in NATIVE_FILES
+        or any(name.startswith(prefix) for prefix in NATIVE_PREFIXES)
+        or path.stat().st_size >= NATIVE_MIN_SIZE
+    )
+
+
+def byte_compile(path: Path) -> None:
+    if not compileall.compile_file(path, force=True, quiet=1, legacy=True):
+        raise SystemExit(f"failed to byte-compile {path}")
+    pyc = path.with_suffix(".pyc")
+    if not pyc.is_file():
+        raise SystemExit(f"missing bytecode output for {path}")
 
 
 def main() -> int:
     extensions: list[Extension] = []
-    init_files: list[Path] = []
-    source_files: list[Path] = []
+    native_sources: list[Path] = []
+    bytecode_sources: list[Path] = []
 
     for root, prefix in TARGETS:
         if not root.is_dir():
             raise SystemExit(f"missing protected source tree: {root}")
         for path in sorted(root.rglob("*.py")):
-            if path.name == "__init__.py":
-                init_files.append(path)
+            if path.name == "__init__.py" or not native_candidate(path):
+                bytecode_sources.append(path)
                 continue
             extensions.append(Extension(module_name(path, root, prefix), [str(path)]))
-            source_files.append(path)
+            native_sources.append(path)
 
-    if not extensions:
-        raise SystemExit("no Python modules selected for protection")
+    if extensions:
+        setup(
+            name="sg-gateway-protected-runtime",
+            packages=[],
+            py_modules=[],
+            script_args=[
+                "build_ext",
+                "--inplace",
+                "--parallel",
+                str(min(4, os.cpu_count() or 1)),
+            ],
+            ext_modules=cythonize(
+                extensions,
+                compiler_directives={"language_level": 3, "annotation_typing": False},
+                annotate=False,
+                quiet=True,
+                nthreads=min(4, os.cpu_count() or 1),
+            ),
+        )
 
-    setup(
-        name="sg-gateway-protected-runtime",
-        packages=[],
-        py_modules=[],
-        script_args=["build_ext", "--inplace", "--parallel", str(min(4, os.cpu_count() or 1))],
-        ext_modules=cythonize(
-            extensions,
-            compiler_directives={"language_level": 3, "annotation_typing": False},
-            annotate=False,
-            quiet=True,
-            nthreads=min(4, os.cpu_count() or 1),
-        ),
-    )
+    for path in bytecode_sources:
+        byte_compile(path)
 
-    # Package __init__ modules cannot be emitted as ordinary in-package extension
-    # modules without changing package layout. Store them as sourceless bytecode.
-    for path in init_files:
-        if not compileall.compile_file(path, force=True, quiet=1, legacy=True):
-            raise SystemExit(f"failed to byte-compile {path}")
-        pyc = path.with_suffix(".pyc")
-        if not pyc.is_file():
-            raise SystemExit(f"missing bytecode output for {path}")
-
-    for path in source_files + init_files:
+    for path in native_sources + bytecode_sources:
         path.unlink()
 
-    # Cython-generated C files are build intermediates and must never be shipped.
+    # Cython-generated C/C++ files are build intermediates and must not ship.
     for root, _ in TARGETS:
-        for path in root.rglob("*.c"):
-            path.unlink()
-        for path in root.rglob("*.cpp"):
-            path.unlink()
+        for pattern in ("*.c", "*.cpp"):
+            for path in root.rglob(pattern):
+                path.unlink()
 
     shutil.rmtree(ROOT / "build", ignore_errors=True)
 
     remaining = []
+    native = []
+    bytecode = []
     for root, _ in TARGETS:
         remaining.extend(root.rglob("*.py"))
+        native.extend(root.rglob("*.so"))
+        bytecode.extend(root.rglob("*.pyc"))
+
     if remaining:
         raise SystemExit("plain Python sources remain: " + ", ".join(map(str, remaining[:20])))
+    if not native:
+        raise SystemExit("protected runtime has no native extension modules")
+    if not bytecode:
+        raise SystemExit("protected runtime has no sourceless bytecode support modules")
 
-    compiled = []
-    for root, _ in TARGETS:
-        compiled.extend(root.rglob("*.so"))
-        compiled.extend(root.rglob("*.pyc"))
-
-    print(f"[SG-Gateway Protected] compiled runtime files: {len(compiled)}")
+    print(f"[SG-Gateway Protected] native modules: {len(native)}")
+    print(f"[SG-Gateway Protected] bytecode modules: {len(bytecode)}")
     print("[SG-Gateway Protected] plain runtime .py files: 0")
     return 0
 
