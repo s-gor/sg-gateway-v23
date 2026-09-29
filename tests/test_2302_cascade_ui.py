@@ -459,3 +459,21 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
     assert "12.4" not in template
     assert "8.1" not in template
     assert "Мбит/с" not in template
+
+
+def test_2303_gateway_b_compact_readiness_dashboard_contract():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert 'class="cs-server-setup-dashboard"' in template
+    assert 'class="cs-exit-visual"' in template
+    assert 'ГОТОВНОСТЬ GATEWAY B' in template
+    assert 'Служебный доступ' in template
+    assert 'TLS-каналы' in template
+    assert 'IP определён' in template
+    assert 'class="cs-exit-mini-route"' in template
+    assert 'Gateway A' in template
+    assert 'Internet' in template
+    assert '.cs-server-setup-dashboard' in css
+    assert '.cs-exit-overview' in css
+    assert '.cs-exit-mini-route' in css
