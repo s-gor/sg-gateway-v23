@@ -2487,3 +2487,36 @@ body.page-cascade .cs-story-globe svg{
     min-height:280px
   }
 }
+
+
+/* Keep only the subtle signal waves; no map/grid/wire decoration. */
+body.page-cascade .cs-clean-waves{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden
+}
+body.page-cascade .cs-clean-wave{
+  position:absolute;
+  left:0;
+  top:50%;
+  width:100%;
+  height:190px;
+  transform:translateY(-50%);
+  fill:none;
+  stroke-width:2.2;
+  opacity:.42
+}
+body.page-cascade .cs-clean-wave path:nth-child(2){opacity:.68}
+body.page-cascade .cs-clean-wave path:nth-child(3){opacity:.46}
+body.page-cascade .cs-clean-wave-green{
+  stroke:color-mix(in srgb,var(--sg-green) 60%,transparent)
+}
+body.page-cascade .cs-clean-wave-blue{
+  stroke:color-mix(in srgb,#4ca4d7 62%,transparent)
+}
+body.page-cascade .cs-story-node,
+body.page-cascade .cs-story-channels{
+  z-index:1
+}
