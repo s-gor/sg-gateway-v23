@@ -18,14 +18,6 @@
   'awg31':'AmneziaWG 3.1',
   'mieru':'Mieru'
 } %}
-{% set extra_channels = [
-  ('05', 'SG', 'SG-Net'),
-  ('06', 'XRAY', 'XHTTP TLS'),
-  ('07', 'XRAY', 'Hysteria 2'),
-  ('08', 'SING-BOX', 'AnyTLS'),
-  ('09', 'SING-BOX', 'TUIC'),
-  ('10', 'NAIVE', 'NaiveProxy')
-] %}
 {% set planned_cascade_channels = [
   ('reality_tcp', 'Reality TCP'),
   ('xhttp_reality', 'XHTTP Reality'),
@@ -210,7 +202,7 @@
               <span class="cs-summary-pill {{ 'is-on' if cascade.enabled else '' }}">Каскад · {{ 'ВКЛ' if cascade.enabled else 'ВЫКЛ' }}</span>
               <span class="cs-summary-pill">{{ {'auto':'Авто','manual':'Вручную','priority':'Приоритет'}.get(cascade.mode, cascade.mode) }}</span>
               <span class="cs-summary-pill">Активный · {{ active.title if active else '—' }}</span>
-              <span class="cs-summary-pill">Готово · {{ cascade.ready_count }}/10</span>
+              <span class="cs-summary-pill">Готово · {{ cascade.ready_count }}/{{ cascade.required_count }}</span>
             </div>
           </header>
 
@@ -239,17 +231,12 @@
                 </span>
               </article>
               {% endfor %}
-              <article class="xps2-choice cs-channel cs-channel-reserved"><span class="xps2-choice-topline">05 · SG</span><strong>SG-Net</strong><p>Резервный канал SG-Gateway.</p><span class="xps2-choice-status locked">Резерв</span></article>
-            </div>
-            <div class="xps2-choice-grid cs-channel-grid cs-channel-grid-secondary">
-              {% for number, engine, title in extra_channels[1:] %}
               <article class="xps2-choice cs-channel cs-channel-reserved">
-                <span class="xps2-choice-topline">{{ number }} · {{ engine }}</span>
-                <strong>{{ title }}</strong>
-                <p>Канал будет подключён к Cascade позже.</p>
-                <span class="xps2-choice-status locked">Не настроен</span>
+                <span class="xps2-choice-topline">РЕЗЕРВ · SG</span>
+                <strong>SG-Net</strong>
+                <p>Резервный канал SG-Gateway.</p>
+                <span class="xps2-choice-status locked">Резерв</span>
               </article>
-              {% endfor %}
             </div>
           </div>
         </section>
@@ -348,7 +335,7 @@
           <span class="cnv1-engine-status {{ 'success' if cascade_server.ready else ('warning' if cascade_server.configured else '') }}">
             <span></span>{{ 'Готов принимать' if cascade_server.ready else ('Служебный доступ создан' if cascade_server.configured else 'Не настроен') }}
           </span>
-          <small>Готовность {{ cascade_server.ready_count }}/10</small>
+          <small>Готовность {{ cascade_server.ready_count }}/{{ cascade_server.required_count }}</small>
         </div>
       </header>
 
@@ -421,7 +408,7 @@
             </div>
             <div class="cs-channel-summary">
               <span class="cs-summary-pill {{ 'is-on' if cascade_server.ready else '' }}">{{ 'Готов принимать' if cascade_server.ready else 'Ожидает настройки' }}</span>
-              <span class="cs-summary-pill">Готово · {{ cascade_server.ready_count }}/10</span>
+              <span class="cs-summary-pill">Готово · {{ cascade_server.ready_count }}/{{ cascade_server.required_count }}</span>
             </div>
           </header>
 
@@ -450,10 +437,12 @@
               </div>
               {% endfor %}
 
+              {% set reserve_slot = namespace(n=cascade_server.channels|length) %}
               {% for channel_id, title in planned_cascade_channels %}
                 {% if channel_id not in current_channel_ids %}
+                {% set reserve_slot.n = reserve_slot.n + 1 %}
                 <div class="cs-soc-lane is-reserved">
-                  <span class="cs-soc-lane-no">{{ '%02d' | format(loop.index + cascade_server.channels|length) }}</span>
+                  <span class="cs-soc-lane-no">{{ '%02d' | format(reserve_slot.n) }}</span>
                   <strong>{{ title }}</strong>
                   <span class="cs-soc-lane-state">
                     <i></i>РЕЗЕРВ
@@ -491,7 +480,7 @@
             </div>
             <div>
               <span class="cs-soc-fact-icon">≡</span>
-              <div><small>КАНАЛЫ</small><strong>{{ cascade_server.ready_count }}/10 готовы</strong></div>
+              <div><small>КАНАЛЫ</small><strong>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} готовы</strong></div>
             </div>
             <div>
               <span class="cs-soc-fact-icon">↗</span>
