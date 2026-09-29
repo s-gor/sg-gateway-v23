@@ -109,6 +109,22 @@ def normalize_outbound(document: object) -> dict:
 
 CHANNEL_IDS = tuple(item[0] for item in CHANNEL_SPECS)
 DEFAULT_PRIORITY = list(CHANNEL_IDS)
+
+
+def _selected_channel_ids(state: dict | None = None) -> list[str]:
+    payload = state if isinstance(state, dict) else _read_state()
+    raw = payload.get("selected_channels") if isinstance(payload, dict) else None
+    cleaned = []
+    if isinstance(raw, list):
+        for item in raw:
+            token = str(item or "").strip()
+            if token in CHANNEL_IDS and token not in cleaned:
+                cleaned.append(token)
+    if cleaned:
+        return cleaned
+    channels = _channel_map(payload)
+    configured = [item for item in CHANNEL_IDS if item in channels]
+    return configured or list(DEFAULT_PRIORITY[:4])
 XRAY_ROUTABLE_CHANNELS = {"reality_tcp", "xhttp_reality"}
 SIDECAR_SOCKS_PORT = 10490
 VALID_MODES = {"auto", "manual", "priority"}
@@ -134,7 +150,8 @@ def _choose_active_channel(state: dict) -> str:
         manual = str(state.get("manual_channel") or "")
         return manual if manual in ready else ""
     priority = state.get("priority")
-    order = priority if isinstance(priority, list) else DEFAULT_PRIORITY
+    selected = _selected_channel_ids(state)
+    order = [item for item in priority if item in selected] if isinstance(priority, list) else selected
     return next((str(item) for item in order if str(item) in ready), sorted(ready)[0])
 
 
@@ -272,8 +289,12 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
     except CascadeBundleError as exc:
         raise CascadeError(str(exc)) from exc
     rows = {str(item["id"]): dict(item) for item in parsed["channels"]}
+    selected_ids = list(parsed.get("selected_channels") or rows.keys())
+    selected_set = set(selected_ids)
     channels = {}
     for channel_id, title, kind, engine in CHANNEL_SPECS:
+        if channel_id not in selected_set:
+            continue
         row = rows.get(channel_id)
         channels[channel_id] = {
             "id": channel_id,
@@ -295,7 +316,8 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
         "peer_country_code": str(parsed.get("exit_country_code") or "unknown"),
         "peer_name": str(parsed.get("exit_name") or ""),
         "mode": "auto",
-        "priority": list(DEFAULT_PRIORITY),
+        "selected_channels": selected_ids,
+        "priority": list(selected_ids),
         "manual_channel": "",
         "active_channel": "",
         "bundle_created_at": str(parsed.get("created_at") or ""),
@@ -316,18 +338,19 @@ def set_mode(mode: str, *, manual_channel: str = "", priority: list[str] | None 
     selected = str(mode or "").strip().lower()
     if selected not in VALID_MODES:
         raise CascadeError("Неизвестный режим Каскада")
+    selected_ids = _selected_channel_ids(payload)
     if priority is not None:
         cleaned = []
         for item in priority:
             token = str(item or "").strip()
-            if token in CHANNEL_IDS and token not in cleaned:
+            if token in selected_ids and token not in cleaned:
                 cleaned.append(token)
-        cleaned.extend(item for item in CHANNEL_IDS if item not in cleaned)
+        cleaned.extend(item for item in selected_ids if item not in cleaned)
         payload["priority"] = cleaned
     if selected == "manual":
         manual = str(manual_channel or "").strip()
-        if manual not in CHANNEL_IDS:
-            raise CascadeError("Выберите канал для ручного режима")
+        if manual not in selected_ids:
+            raise CascadeError("Выберите один из четырёх каналов для ручного режима")
         channel = _channel_map(payload).get(manual)
         if not isinstance(channel, dict) or not channel.get("ready"):
             raise CascadeError("Выбранный ручной канал сейчас не готов")
@@ -360,7 +383,8 @@ def test_all_channels(*, timeout: int = 25) -> dict:
     if not channels:
         raise CascadeError("Сначала импортируйте Cascade bundle второго сервера")
     from app.cascade.channel_test import test_channel
-    for channel_id in CHANNEL_IDS:
+    selected_ids = _selected_channel_ids(payload)
+    for channel_id in selected_ids:
         item = channels.get(channel_id)
         if not isinstance(item, dict) or not str(item.get("payload") or "").strip():
             if isinstance(item, dict):
@@ -401,7 +425,7 @@ def test_all_channels(*, timeout: int = 25) -> dict:
     payload["last_test"] = {
         "ok": bool(ready_items),
         "ready_count": len(ready_items),
-        "required_count": len(CHANNEL_IDS),
+        "required_count": len(selected_ids),
         "checked_at": _utc_now(),
     }
     payload["updated_at"] = _utc_now()
@@ -764,7 +788,11 @@ def overview() -> dict:
             port = int(vnext[0].get("port") or 0)
             endpoint = f"{host}:{port}" if host and port else host
     channel_rows = []
-    for channel_id, title, kind, engine in CHANNEL_SPECS:
+    selected_ids = _selected_channel_ids(state)
+    selected_set = set(selected_ids)
+    by_id = {item[0]: item for item in CHANNEL_SPECS}
+    for channel_id in selected_ids:
+        _id, title, kind, engine = by_id[channel_id]
         item = channels_map.get(channel_id)
         row = (
             dict(item)
@@ -810,12 +838,13 @@ def overview() -> dict:
         "updated_at": str(state.get("updated_at") or ""),
         "last_test": state.get("last_test") if isinstance(state.get("last_test"), dict) else {},
         "mode": str(state.get("mode") or "auto"),
-        "priority": list(state.get("priority") or DEFAULT_PRIORITY),
+        "selected_channels": selected_ids,
+        "priority": [item for item in list(state.get("priority") or selected_ids) if item in selected_set],
         "manual_channel": str(state.get("manual_channel") or ""),
         "active_channel": str(state.get("active_channel") or ""),
         "channels": channel_rows,
         "ready_count": ready_count,
-        "required_count": len(CHANNEL_IDS),
+        "required_count": len(selected_ids),
         "bundle_complete": bool(state.get("bundle_complete")),
         "bundle_created_at": str(state.get("bundle_created_at") or ""),
     }
