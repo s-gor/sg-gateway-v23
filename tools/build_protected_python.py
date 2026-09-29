@@ -21,18 +21,26 @@ TARGETS = (
 # Smaller support modules are shipped as sourceless bytecode so the public
 # package contains no directly reusable Python source while keeping the build
 # time reasonable.
-NATIVE_PREFIXES = (
-    "app/cascade/",
-    "app/clients/",
-    "app/routing/",
-    "app/security/",
-)
 NATIVE_FILES = {
     "app/main.py",
+    "app/cascade/runtime.py",
+    "app/cascade/bundle.py",
+    "app/cascade/channel_test.py",
+    "app/clients/repository.py",
+    "app/clients/exports.py",
+    "app/clients/sg_subscription.py",
+    "app/routing/runtime.py",
+    "app/routing/templates.py",
+    "app/routing/geofiles.py",
+    "app/security/auth.py",
+    "app/security/tls.py",
     "app/mihomo/service.py",
     "app/xray/profiles.py",
+    "hostd/sg_hostd/client_runtime.py",
+    "hostd/sg_hostd/commands.py",
+    "hostd/sg_hostd/full_backup_runtime.py",
+    "hostd/sg_hostd/data_backup_runtime.py",
 }
-NATIVE_MIN_SIZE = 18_000
 
 
 def rel(path: Path) -> str:
@@ -46,11 +54,7 @@ def module_name(path: Path, root: Path, prefix: str) -> str:
 
 def native_candidate(path: Path) -> bool:
     name = rel(path)
-    return (
-        name in NATIVE_FILES
-        or any(name.startswith(prefix) for prefix in NATIVE_PREFIXES)
-        or path.stat().st_size >= NATIVE_MIN_SIZE
-    )
+    return name in NATIVE_FILES
 
 
 def byte_compile(path: Path) -> None:
