@@ -102,7 +102,7 @@
           <span class="cnv1-engine-status {{ 'success' if cascade.enabled else ('warning' if cascade.configured else '') }}">
             <span></span>{{ 'Работает сейчас' if cascade.enabled else ('Bundle импортирован' if cascade.configured else 'Ожидает bundle') }}
           </span>
-          <small>Готовность {{ cascade.ready_count }}/10</small>
+          <small>Готовность {{ cascade.ready_count }}/{{ cascade.required_count }}</small>
         </div>
       </header>
 
@@ -157,37 +157,101 @@
             </div>
           </header>
 
-          <div class="cnv1-compact-protocol-grid cs-server-grid">
-          <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
-            <header class="cnv1-compact-protocol-head">
-              <div class="cnv1-compact-protocol-title">
-                <div class="cnv1-compact-protocol-icon">A</div>
+          {% set readiness_pct = ((cascade.ready_count * 100) // cascade.required_count) if cascade.required_count else 0 %}
+          {% set tls_state = namespace(ready=false) %}
+          {% for channel in cascade.channels %}
+            {% if channel.id in ['xhttp_tls','hysteria2','anytls','tuic','naiveproxy'] and channel.ready %}
+              {% set tls_state.ready = true %}
+            {% endif %}
+          {% endfor %}
+          <div class="cs-setup-dashboard">
+            <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
+              <header class="cnv1-compact-protocol-head">
+                <div class="cnv1-compact-protocol-title">
+                  <div class="cnv1-compact-protocol-icon">A</div>
+                  <div>
+                    <div class="cnv1-card-kicker">СЕРВЕР ВАШИХ КЛИЕНТОВ</div>
+                    <h3>Импортировать Gateway B</h3>
+                    <p>Bundle содержит служебные реквизиты каналов между серверами.</p>
+                  </div>
+                </div>
+              </header>
+              <form class="cs-import-form" method="post" enctype="multipart/form-data" action="{{ url_for('cascade_import') }}">
+                <div class="cs-name-action-row">
+                  <label class="cs-name-field"><span>Название выходного сервера</span><input type="text" name="name" value="{{ cascade.name or 'Gateway B' }}" maxlength="80"></label>
+                  <label class="button cs-cascade-action cs-file-button">
+                    Выбрать файл
+                    <input class="cs-file-input" type="file" name="bundle_file" accept=".json,application/json">
+                  </label>
+                </div>
+                <div class="cs-family-action-row">
+                  <div class="cs-family">
+                    <label><input type="checkbox" name="ipv4_ready" value="1" {% if cascade.ipv4_requested or not cascade.configured %}checked{% endif %}> IPv4</label>
+                    <label><input type="checkbox" name="ipv6_ready" value="1" {% if cascade.ipv6_requested %}checked{% endif %}> IPv6</label>
+                  </div>
+                  <div class="cnv1-compact-protocol-actions cs-import-inline-action">
+                    <button class="button cs-cascade-action" type="submit">Импортировать bundle</button>
+                  </div>
+                </div>
+              </form>
+            </article>
+
+            <aside class="cs-setup-visual" aria-label="Состояние Cascade">
+              <div class="cs-setup-visual-head">
                 <div>
-                  <div class="cnv1-card-kicker">СЕРВЕР ВАШИХ КЛИЕНТОВ</div>
-                  <h3>Импортировать Gateway B</h3>
-                  <p>Bundle содержит служебные реквизиты каналов между серверами.</p>
+                  <div class="cnv1-card-kicker">СХЕМА ПОДКЛЮЧЕНИЯ</div>
+                  <strong>Каскадная маршрутизация через Gateway B</strong>
+                </div>
+                <span class="cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
+                  {{ 'Активен' if cascade.enabled else ('Bundle готов' if cascade.configured else 'Ожидание') }}
+                </span>
+              </div>
+
+              <div class="cs-setup-route">
+                <div class="cs-setup-node">
+                  <span class="cs-setup-server-icon" aria-hidden="true">▤</span>
+                  <div><strong>Gateway A</strong><small>{{ server_identity.name }}</small></div>
+                </div>
+                <div class="cs-setup-link {{ 'is-live' if cascade.enabled else '' }}">
+                  <b>Каскад</b>
+                  <span><i></i><em></em><i></i></span>
+                  <small>{{ active.title if active else 'канал не выбран' }}</small>
+                  <div class="cs-setup-family-dots">
+                    <u class="{{ 'is-on' if cascade.ipv4_requested else '' }}">IPv4</u>
+                    <u class="{{ 'is-on' if cascade.ipv6_requested else '' }}">IPv6</u>
+                  </div>
+                </div>
+                <div class="cs-setup-node">
+                  <span class="cs-setup-server-icon" aria-hidden="true">▤</span>
+                  <div><strong>{{ cascade.name if cascade.configured else 'Gateway B' }}</strong><small>Выходной сервер</small></div>
                 </div>
               </div>
-            </header>
-            <form class="cs-import-form" method="post" enctype="multipart/form-data" action="{{ url_for('cascade_import') }}">
-              <div class="cs-name-action-row">
-                <label class="cs-name-field"><span>Название выходного сервера</span><input type="text" name="name" value="{{ cascade.name or 'Gateway B' }}" maxlength="80"></label>
-                <label class="button cs-cascade-action cs-file-button">
-                  Выбрать файл
-                  <input class="cs-file-input" type="file" name="bundle_file" accept=".json,application/json">
-                </label>
-              </div>
-              <div class="cs-family-action-row">
-                <div class="cs-family">
-                  <label><input type="checkbox" name="ipv4_ready" value="1" {% if cascade.ipv4_requested or not cascade.configured %}checked{% endif %}> IPv4</label>
-                  <label><input type="checkbox" name="ipv6_ready" value="1" {% if cascade.ipv6_requested %}checked{% endif %}> IPv6</label>
+
+              <div class="cs-setup-health">
+                <div class="cs-readiness-block">
+                  <span class="cs-readiness-title">ГОТОВНОСТЬ КАНАЛОВ</span>
+                  <div class="cs-readiness-ring" style="--cs-ready: {{ readiness_pct }}%">
+                    <div><strong>{{ readiness_pct }}%</strong><small>{{ cascade.ready_count }}/{{ cascade.required_count }} готовы</small></div>
+                  </div>
                 </div>
-                <div class="cnv1-compact-protocol-actions cs-import-inline-action">
-                  <button class="button cs-cascade-action" type="submit">Импортировать bundle</button>
+
+                <div class="cs-health-list">
+                  <div><span><i class="{{ 'ok' if cascade.configured else '' }}"></i>Bundle</span><b>{{ 'Импортирован' if cascade.configured else 'Не импортирован' }}</b></div>
+                  <div><span><i class="{{ 'ok' if cascade.enabled else '' }}"></i>Маршрутизация</span><b>{{ 'Включена' if cascade.enabled else 'Выключена' }}</b></div>
+                  <div><span><i class="{{ 'ok' if tls_state.ready else '' }}"></i>TLS-каналы</span><b>{{ 'Есть готовый' if tls_state.ready else 'Нет готовых' }}</b></div>
+                  <div><span><i class="{{ 'ok' if cascade.ready_count > 0 else '' }}"></i>Доступность</span><b>{{ 'Есть канал' if cascade.ready_count > 0 else 'Нет канала' }}</b></div>
+                </div>
+
+                <div class="cs-traffic-placeholder">
+                  <span>ТРАФИК</span>
+                  <div class="cs-mini-bars" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                  </div>
+                  <p><b>↓ —</b><small>runtime-счётчик</small></p>
+                  <p><b>↑ —</b><small>runtime-счётчик</small></p>
                 </div>
               </div>
-            </form>
-          </article>
+            </aside>
           </div>
         </section>
 
