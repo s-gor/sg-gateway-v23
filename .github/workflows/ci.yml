@@ -88,3 +88,20 @@ jobs:
 
       - name: Run full 23.01 test suite
         run: python -m pytest -q tests
+
+
+      - name: Build release package
+        run: |
+          bash ./build-run.sh
+          ls -lh SG-Gateway-*-FULL.run SG-Gateway-*-FULL-SHA256.txt SG-Gateway-*-FULL-TRANSFER.zip
+
+      - name: Upload release package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sg-gateway-23.03-release
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            SG-Gateway-*-FULL.run
+            SG-Gateway-*-FULL-SHA256.txt
+            SG-Gateway-*-FULL-TRANSFER.zip
