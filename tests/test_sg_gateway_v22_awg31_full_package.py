@@ -98,4 +98,6 @@ def test_build_embeds_and_reports_exact_source_sha() -> None:
     assert "PACKAGE-SOURCE.json" in body
     assert "EXPECTED_SOURCE_SHA" in body
     assert '"$EXPECTED_SOURCE_SHA" "$EXPECTED_SOURCE_TREE"' in body
-    assert "scripts/package_contract.py" in body
+    assert "RUNTIME-SHA256SUMS" in body
+    assert "Public release does not provide source extraction" in body
+    assert "readable Python source" in body
