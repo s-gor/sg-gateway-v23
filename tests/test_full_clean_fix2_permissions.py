@@ -74,3 +74,8 @@ def test_restrictive_parent_and_venv_are_repaired_for_unprivileged_execution(tmp
             pytest.skip("container lacks CAP_SETGID for runuser validation")
         assert result.returncode == 0, result.stdout + result.stderr
         assert result.stdout.strip() == "1"
+
+
+def test_retry_does_not_require_retired_awg_secrets() -> None:
+    assert "Не удалось прочитать существующие ключи AmneziaWG" not in INSTALLER
+    assert "AWG3.1 is provisioned independently at Stage 17" in INSTALLER
