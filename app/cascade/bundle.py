@@ -29,6 +29,7 @@ HTTPS_SERVICE_ACCESS = (
     "xray_hysteria2",
     "anytls",
     "tuic",
+    "naiveproxy",
 )
 
 BASE_CHANNEL_SPECS = (
@@ -42,6 +43,7 @@ HTTPS_CHANNEL_SPECS = (
     ("hysteria2", "Hysteria 2", "hysteria2", "Xray"),
     ("anytls", "AnyTLS", "anytls", "sing-box"),
     ("tuic", "TUIC", "tuic", "sing-box"),
+    ("naiveproxy", "NaiveProxy", "naiveproxy", "NaiveProxy"),
 )
 CHANNEL_SPECS = BASE_CHANNEL_SPECS + HTTPS_CHANNEL_SPECS
 
@@ -88,7 +90,7 @@ def _service_client():
     if not client_id:
         raise CascadeBundleError(
             "Не удалось создать служебный доступ Каскада "
-            "(Reality TCP, XHTTP Reality, AmneziaWG 3.1, Mieru)"
+            "(Reality TCP, XHTTP Reality, AmneziaWG 3.1, Mieru и HTTPS-каналы)"
         )
     client = get_client(client_id)
     if client is None:
