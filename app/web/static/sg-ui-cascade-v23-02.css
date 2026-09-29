@@ -2535,3 +2535,233 @@ body.page-cascade .cs-story-globe{
 body.page-cascade .cs-story-globe svg{
   filter:drop-shadow(0 0 5px color-mix(in srgb,#55a8d8 46%,transparent))
 }
+
+
+/* 23.03 Gateway A client-server story mirrors the clean rack visual. */
+body.page-cascade .cs-client-story-flow{
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  grid-template-columns:160px 190px minmax(430px,1fr) 210px;
+  gap:20px;
+  align-items:stretch;
+  min-height:0;
+  margin-top:16px;
+  padding:20px;
+  overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--sg-line) 78%,transparent);
+  border-radius:14px;
+  background:linear-gradient(180deg,var(--sg-panel-soft),var(--sg-panel))
+}
+body.page-cascade .cs-client-waves{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden
+}
+body.page-cascade .cs-client-wave{
+  position:absolute;
+  left:0;
+  top:50%;
+  width:100%;
+  height:190px;
+  transform:translateY(-50%);
+  fill:none;
+  stroke-width:2.1;
+  opacity:.38
+}
+body.page-cascade .cs-client-wave path:nth-child(2){opacity:.62}
+body.page-cascade .cs-client-wave-green{
+  stroke:color-mix(in srgb,var(--sg-green) 58%,transparent)
+}
+body.page-cascade .cs-client-wave-blue{
+  stroke:color-mix(in srgb,#4ca4d7 60%,transparent)
+}
+body.page-cascade .cs-client-story-node,
+body.page-cascade .cs-client-story-channels{
+  position:relative;
+  z-index:1;
+  min-height:340px;
+  height:340px;
+  box-sizing:border-box;
+  align-self:stretch;
+  border:1px solid color-mix(in srgb,var(--sg-line) 78%,transparent);
+  border-radius:13px;
+  background:var(--sg-panel);
+  box-shadow:0 10px 22px color-mix(in srgb,var(--sg-text) 6%,transparent)
+}
+body.page-cascade .cs-client-story-node{
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:8px;
+  padding:18px 14px;
+  text-align:center
+}
+body.page-cascade .cs-client-story-node>strong{
+  max-width:100%;
+  overflow:hidden;
+  color:var(--sg-text);
+  font-size:15px;
+  line-height:1.2;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-client-story-node>small{
+  max-width:170px;
+  color:var(--sg-muted);
+  font-size:10.5px;
+  line-height:1.45
+}
+body.page-cascade .cs-client-device{
+  color:color-mix(in srgb,var(--sg-green) 72%,var(--sg-text))
+}
+body.page-cascade .cs-client-device-art{
+  width:108px;
+  height:108px;
+  display:grid;
+  place-items:center;
+  margin-bottom:4px
+}
+body.page-cascade .cs-client-device-art svg{
+  width:100%;
+  height:100%;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.8;
+  stroke-linecap:round;
+  stroke-linejoin:round
+}
+body.page-cascade .cs-client-gateway{
+  padding-top:34px
+}
+body.page-cascade .cs-client-gateway-a{
+  color:var(--sg-green);
+  border-color:color-mix(in srgb,var(--sg-green) 36%,var(--sg-line))
+}
+body.page-cascade .cs-client-gateway-b{
+  color:#3c86b2;
+  border-color:color-mix(in srgb,#3c86b2 38%,var(--sg-line))
+}
+body.page-cascade .cs-client-node-index{
+  position:absolute;
+  top:12px;
+  left:12px;
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border:1px solid currentColor;
+  border-radius:50%;
+  background:var(--sg-panel);
+  font-size:13px;
+  font-weight:850
+}
+body.page-cascade .cs-client-story-channels{
+  display:grid;
+  grid-template-rows:auto repeat(4,1fr);
+  gap:10px;
+  padding:16px
+}
+body.page-cascade .cs-client-story-channel{
+  min-width:0;
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr) auto;
+  gap:10px;
+  align-items:center;
+  padding:0 11px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:9px;
+  background:color-mix(in srgb,var(--sg-panel) 96%,transparent)
+}
+body.page-cascade .cs-client-story-channel>span{
+  color:var(--sg-green);
+  font-size:11px;
+  font-weight:850
+}
+body.page-cascade .cs-client-story-channel>strong{
+  min-width:0;
+  overflow:hidden;
+  color:var(--sg-text);
+  font-size:11.5px;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-client-story-channel>b{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:var(--sg-muted);
+  font-size:9px;
+  font-weight:750;
+  white-space:nowrap
+}
+body.page-cascade .cs-client-story-channel>b i{
+  width:7px;
+  height:7px;
+  flex:0 0 7px;
+  border-radius:50%;
+  background:color-mix(in srgb,var(--sg-muted) 38%,var(--sg-panel))
+}
+body.page-cascade .cs-client-story-channel.is-ready{
+  border-color:color-mix(in srgb,var(--sg-green) 34%,var(--sg-line-soft));
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sg-green) 70%,transparent)
+}
+body.page-cascade .cs-client-story-channel.is-ready>b{
+  color:var(--sg-green)
+}
+body.page-cascade .cs-client-story-channel.is-ready>b i{
+  background:var(--sg-green);
+  box-shadow:0 0 8px color-mix(in srgb,var(--sg-green) 40%,transparent)
+}
+body.page-cascade .cs-client-story-channel.is-active{
+  border-color:color-mix(in srgb,#4ca4d7 48%,var(--sg-line-soft));
+  box-shadow:
+    inset 3px 0 0 #4ca4d7,
+    0 0 14px color-mix(in srgb,#4ca4d7 12%,transparent)
+}
+body.page-cascade .cs-client-story-channel.is-active>b{
+  color:#3c86b2
+}
+body.page-cascade .cs-client-story-channel.is-active>b i{
+  background:#4ca4d7;
+  box-shadow:0 0 9px color-mix(in srgb,#4ca4d7 52%,transparent)
+}
+@media(max-width:1280px){
+  body.page-cascade .cs-client-story-flow{
+    grid-template-columns:145px 170px minmax(390px,1fr) 190px;
+    gap:14px;
+    padding-inline:14px
+  }
+  body.page-cascade .cs-client-story-node,
+  body.page-cascade .cs-client-story-channels{
+    min-height:320px;
+    height:320px
+  }
+}
+@media(max-width:1050px){
+  body.page-cascade .cs-client-story-flow{
+    grid-template-columns:1fr 1fr
+  }
+  body.page-cascade .cs-client-story-node,
+  body.page-cascade .cs-client-story-channels{
+    height:auto;
+    min-height:280px
+  }
+  body.page-cascade .cs-client-story-channels{
+    grid-column:1/-1;
+    order:3
+  }
+  body.page-cascade .cs-client-device{order:1}
+  body.page-cascade .cs-client-gateway-a{order:2}
+  body.page-cascade .cs-client-gateway-b{order:4}
+}
+@media(max-width:640px){
+  body.page-cascade .cs-client-story-flow{
+    grid-template-columns:1fr
+  }
+  body.page-cascade .cs-client-story-channels{
+    grid-column:auto
+  }
+}
