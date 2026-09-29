@@ -424,3 +424,38 @@ def test_gateway_a_has_no_legacy_duplicate_channel_block():
     assert "05 · SG" not in template
     assert "РЕЗЕРВ · SG" in template
     assert "reserve_slot = namespace" in template
+
+
+def test_gateway_a_setup_has_visual_cascade_dashboard():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    for token in (
+        "cs-setup-dashboard",
+        "cs-setup-visual",
+        "СХЕМА ПОДКЛЮЧЕНИЯ",
+        "Каскадная маршрутизация через Gateway B",
+        "cs-setup-route",
+        "cs-readiness-ring",
+        "ГОТОВНОСТЬ КАНАЛОВ",
+        "cs-health-list",
+        "TLS-каналы",
+        "cs-traffic-placeholder",
+        "runtime-счётчик",
+    ):
+        assert token in template
+
+    for token in (
+        "body.page-cascade .cs-setup-dashboard",
+        "body.page-cascade .cs-setup-visual",
+        "body.page-cascade .cs-setup-route",
+        "body.page-cascade .cs-readiness-ring",
+        "conic-gradient",
+        "body.page-cascade .cs-health-list",
+        "body.page-cascade .cs-traffic-placeholder",
+    ):
+        assert token in css
+
+    assert "12.4" not in template
+    assert "8.1" not in template
+    assert "Мбит/с" not in template
