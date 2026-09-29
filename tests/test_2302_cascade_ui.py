@@ -523,3 +523,10 @@ def test_gateway_b_clean_rack_story_matches_real_panel_contract():
     assert "height:360px" in css
     assert "body.page-cascade .cs-clean-waves" in css
     assert "body.page-cascade .cs-rack-svg" in css
+
+
+def test_gateway_b_internet_globe_keeps_soft_glow():
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    assert "restore restrained Internet globe glow" in css
+    assert "0 0 24px color-mix(in srgb,#55a8d8 22%,transparent)" in css
+    assert "drop-shadow(0 0 5px color-mix(in srgb,#55a8d8 46%,transparent))" in css
