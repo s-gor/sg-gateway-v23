@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from app.cascade import bundle
 
 
-def test_https_expands_gateway_b_service_from_four_to_eight_channels(monkeypatch):
+def test_https_expands_gateway_b_service_from_four_to_nine_channels(monkeypatch):
     monkeypatch.setattr(bundle, "_https_ready", lambda: False)
     assert [item[0] for item in bundle._active_channel_specs()] == [
         "reality_tcp", "xhttp_reality", "awg31", "mieru"
@@ -22,6 +22,7 @@ def test_https_expands_gateway_b_service_from_four_to_eight_channels(monkeypatch
         "hysteria2",
         "anytls",
         "tuic",
+        "naiveproxy",
     ]
     assert bundle._service_access().split(",") == [
         "amneziawg31",
@@ -32,6 +33,7 @@ def test_https_expands_gateway_b_service_from_four_to_eight_channels(monkeypatch
         "xray_hysteria2",
         "anytls",
         "tuic",
+        "naiveproxy",
     ]
 
 
