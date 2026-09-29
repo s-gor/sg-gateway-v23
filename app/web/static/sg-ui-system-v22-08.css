@@ -1,10 +1,17 @@
 /* SG-Gateway 22.08 System page ownership. Shared layout owns horizontal rails. */
 [data-sg-ui-page="system"] {
+  box-sizing: border-box;
+  display: grid;
+  gap: 14px;
   width: 100%;
   max-width: none;
   min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 18px 18px;
+  border: 1px solid var(--sgpf-line-strong);
+  border-radius: 16px;
+  background: var(--sgpf-page-bg);
+  box-shadow: var(--sgpf-shadow);
 }
 
 [data-sg-ui-page="system"] > .sg-ui-page-head,
@@ -17,9 +24,17 @@
 }
 
 .sg-ui-system-head {
-  min-height: 68px;
-  padding-block: 4px 10px;
-  border-bottom: 1px solid var(--sg-ui-border);
+  grid-column: 1 / -1;
+  width: auto !important;
+  min-height: 78px;
+  margin: 0 -18px !important;
+  padding: 12px 18px !important;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--sgpf-line-strong);
+  border-radius: 16px 16px 0 0;
+  background: var(--sgpf-header);
+  box-shadow: var(--sgpf-shadow);
 }
 
 .sg-ui-system-head > div:first-child {
@@ -36,8 +51,16 @@
 }
 
 @media (max-width: 760px) {
+  [data-sg-ui-page="system"] {
+    gap: 10px;
+    padding: 0 10px 10px;
+  }
+
   .sg-ui-system-head {
     min-height: 0;
+    margin-right: -10px !important;
+    margin-left: -10px !important;
+    padding: 12px 10px !important;
   }
 
   .sg-ui-system-head .sg-ui-actions {

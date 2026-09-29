@@ -825,6 +825,17 @@ def _render_server_yaml(
         listeners.append("\n".join(lines))
 
     listener_block = ["listeners:", *listeners] if listeners else ["listeners: []"]
+
+    routing_proxy = [
+        "proxies:",
+        '  - name: "SG-Routing"',
+        "    type: socks5",
+        "    server: 127.0.0.1",
+        "    port: 10492",
+        "    udp: true",
+    ]
+    routing_rule = "  - MATCH,SG-Routing"
+
     return "\n".join(
         [
             "# Managed by SG-Gateway. Do not edit by hand.",
@@ -833,8 +844,9 @@ def _render_server_yaml(
             "ipv6: true",
             "allow-lan: false",
             *listener_block,
+            *routing_proxy,
             "rules:",
-            "  - MATCH,DIRECT",
+            routing_rule,
             "",
         ]
     )

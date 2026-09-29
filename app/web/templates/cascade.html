@@ -1,0 +1,511 @@
+{% extends "base.html" %}
+{% block title %}SG-Gateway · Cascade{% endblock %}
+
+{% block page_styles %}
+  <link rel="stylesheet" href="{{ static_asset('sg-ui-connections-components-v22-08.css') }}">
+  <link rel="stylesheet" href="{{ static_asset('sg-xray-profiles-v2.css') }}">
+  <link rel="stylesheet" href="{{ static_asset('sg-ui-connections-v22-08.css') }}">
+  <link rel="stylesheet" href="{{ static_asset('sg-ui-cascade-v23-02.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set active = cascade.channels | selectattr('active') | list | first if cascade.channels else none %}
+{% set ctest = cascade.last_test or {} %}
+{% set cascade_role = cascade.role %}
+{% set priority_names = {
+  'reality_tcp':'Reality TCP',
+  'xhttp_reality':'XHTTP Reality',
+  'awg31':'AmneziaWG 3.1',
+  'mieru':'Mieru'
+} %}
+{% set planned_cascade_channels = [
+  ('reality_tcp', 'Reality TCP'),
+  ('xhttp_reality', 'XHTTP Reality'),
+  ('awg31', 'AmneziaWG 3.1'),
+  ('mieru', 'Mieru'),
+  ('xhttp_tls', 'XHTTP TLS'),
+  ('hysteria2', 'Hysteria 2'),
+  ('anytls', 'AnyTLS'),
+  ('tuic', 'TUIC'),
+  ('naiveproxy', 'NaiveProxy')
+] %}
+
+<section class="cnv1-page sg-ui-page cs-page" data-sg-ui-page="cascade" data-cascade-role="{{ cascade_role }}">
+  <header class="cnv1-heading sg-ui-page-head">
+    <div>
+      <div class="cnv1-kicker"><span></span> SG-GATEWAY / CASCADE</div>
+      <h1>Cascade</h1>
+      <p>Клиент → Gateway A → Gateway B → Интернет.</p>
+    </div>
+    {% if cascade_role %}
+    <div class="cnv1-heading-actions sg-ui-actions cs-role-head-actions">
+      <span class="cs-role-chip">
+        {{ 'Gateway A · сервер клиентов' if cascade_role == 'client' else 'Gateway B · выходной сервер' }}
+      </span>
+      {% if not cascade.configured %}
+      <form method="post" action="{{ url_for('cascade_role_clear') }}">
+        <button class="button cs-cascade-action" type="submit">Изменить роль</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </header>
+
+  {% if not cascade_role %}
+  <section class="xps2-panel sg-ui-section cs-role-picker">
+    <header class="xps2-section-head">
+      <div>
+        <div class="cnv1-card-kicker">ПЕРВЫЙ ШАГ</div>
+        <h2>Выберите роль этого SG-Gateway в каскаде</h2>
+        <p>После выбора страница покажет только настройки и каналы, относящиеся к этой стороне Cascade.</p>
+      </div>
+    </header>
+
+    <div class="xps2-choice-grid cs-role-grid">
+      <article class="xps2-choice cs-role-choice">
+        <span class="xps2-choice-topline">GATEWAY A · INBOUND</span>
+        <strong>Сервер ваших клиентов</strong>
+        <p>К этому SG-Gateway подключаются ваши устройства. Он выбирает канал и отправляет трафик через Gateway B.</p>
+        <form method="post" action="{{ url_for('cascade_role') }}">
+          <input type="hidden" name="role" value="client">
+          <button class="button cs-cascade-action" type="submit">Выбрать Gateway A</button>
+        </form>
+      </article>
+
+      <article class="xps2-choice cs-role-choice">
+        <span class="xps2-choice-topline">GATEWAY B · OUTBOUND</span>
+        <strong>Выходной сервер</strong>
+        <p>Этот SG-Gateway принимает Cascade-соединение от Gateway A и выпускает трафик в интернет.</p>
+        <form method="post" action="{{ url_for('cascade_role') }}">
+          <input type="hidden" name="role" value="exit">
+          <button class="button cs-cascade-action" type="submit">Выбрать Gateway B</button>
+        </form>
+      </article>
+    </div>
+  </section>
+
+  {% elif cascade_role == 'client' %}
+  <section class="cnv1-engines cnv1-xray-row">
+    <article class="cnv1-engine-card cnv1-engine-xray cnv1-engine-wide sg-ljd-card sg-ui-card sg-ui-section">
+      <header class="cnv1-engine-head">
+        <div class="cnv1-engine-title">
+          <div class="cnv1-engine-logo xray" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></svg>
+          </div>
+          <div>
+            <div class="cnv1-card-kicker">GATEWAY A · СЕРВЕР КЛИЕНТОВ</div>
+            <h2>Маршрут через Gateway B</h2>
+            <p>Здесь выбирается канал между двумя SG-Gateway. Routing видит один выход Cascade.</p>
+          </div>
+        </div>
+        <div class="xps2-version-stack">
+          <span class="cnv1-engine-status {{ 'success' if cascade.enabled else ('warning' if cascade.configured else '') }}">
+            <span></span>{{ 'Работает сейчас' if cascade.enabled else ('Bundle импортирован' if cascade.configured else 'Ожидает bundle') }}
+          </span>
+          <small>Готовность {{ cascade.ready_count }}/10</small>
+        </div>
+      </header>
+
+      <section class="cnv1-endpoint-card sg-ljd-nested sg-ui-nested">
+        <div class="cnv1-endpoint-main">
+          <div class="cnv1-engine-logo xray cs-endpoint-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></svg>
+          </div>
+          <div>
+            <span>АКТИВНЫЙ МАРШРУТ</span>
+            <strong>{{ server_identity.name }} → {{ cascade.name if cascade.configured else 'Gateway B' }}</strong>
+            <small>{{ active.title if active else ('Выберите и проверьте канал' if cascade.configured else 'Импортируйте bundle с Gateway B') }}</small>
+          </div>
+        </div>
+        <span class="cnv1-port-chip">{{ active.title if active else 'Каскад выключен' }}</span>
+      </section>
+
+      <div class="xps2-panel sg-ui-section">
+        <div class="xps2-top-actions">
+          <a class="button cs-cascade-action" href="{{ url_for('routing') }}">Открыть Routing</a>
+          {% if cascade.configured %}
+          <form method="post" action="{{ url_for('cascade_test_all') }}">
+            <button class="button cs-cascade-action" type="submit">Проверить все каналы</button>
+          </form>
+          {% if cascade.enabled %}
+          <form method="post" action="{{ url_for('cascade_disable') }}"
+                data-sg-confirm="Выключить Каскад? Bundle и результаты проверок останутся сохранены."
+                data-sg-confirm-title="Выключить Каскад"
+                data-sg-confirm-button="Выключить">
+            <button class="button cs-cascade-action" type="submit">Отключить каскад</button>
+          </form>
+          {% else %}
+          <form method="post" action="{{ url_for('cascade_enable') }}">
+            <button class="button cs-cascade-action" type="submit" {% if cascade.ready_count < 1 %}disabled{% endif %}>Включить каскад</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('cascade_remove') }}"
+                data-sg-confirm="Удалить Каскад? Gateway B, bundle, выбранный режим и результаты проверок будут удалены. Обычные клиенты не изменятся."
+                data-sg-confirm-title="Удалить Каскад"
+                data-sg-confirm-button="Удалить">
+            <button class="button danger cs-cascade-action" type="submit">Удалить каскад</button>
+          </form>
+          {% endif %}
+        </div>
+
+        <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail">
+          <header class="xps2-section-head">
+            <div>
+              <div class="cnv1-card-kicker">НАСТРОЙКА GATEWAY A</div>
+              <h3>Подключить выходной Gateway B</h3>
+              <p>На Gateway B создайте bundle, затем загрузите этот файл сюда.</p>
+            </div>
+          </header>
+
+          <div class="cnv1-compact-protocol-grid cs-server-grid">
+          <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
+            <header class="cnv1-compact-protocol-head">
+              <div class="cnv1-compact-protocol-title">
+                <div class="cnv1-compact-protocol-icon">A</div>
+                <div>
+                  <div class="cnv1-card-kicker">СЕРВЕР ВАШИХ КЛИЕНТОВ</div>
+                  <h3>Импортировать Gateway B</h3>
+                  <p>Bundle содержит служебные реквизиты каналов между серверами.</p>
+                </div>
+              </div>
+            </header>
+            <form class="cs-import-form" method="post" enctype="multipart/form-data" action="{{ url_for('cascade_import') }}">
+              <div class="cs-name-action-row">
+                <label class="cs-name-field"><span>Название выходного сервера</span><input type="text" name="name" value="{{ cascade.name or 'Gateway B' }}" maxlength="80"></label>
+                <label class="button cs-cascade-action cs-file-button">
+                  Выбрать файл
+                  <input class="cs-file-input" type="file" name="bundle_file" accept=".json,application/json">
+                </label>
+              </div>
+              <div class="cs-family-action-row">
+                <div class="cs-family">
+                  <label><input type="checkbox" name="ipv4_ready" value="1" {% if cascade.ipv4_requested or not cascade.configured %}checked{% endif %}> IPv4</label>
+                  <label><input type="checkbox" name="ipv6_ready" value="1" {% if cascade.ipv6_requested %}checked{% endif %}> IPv6</label>
+                </div>
+                <div class="cnv1-compact-protocol-actions cs-import-inline-action">
+                  <button class="button cs-cascade-action" type="submit">Импортировать bundle</button>
+                </div>
+              </div>
+            </form>
+          </article>
+          </div>
+        </section>
+
+        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail">
+          <header class="xps2-section-head cs-channels-head">
+            <div>
+              <div class="cnv1-card-kicker">КАНАЛЫ ДО GATEWAY B</div>
+              <h3>Исходящие каналы Cascade</h3>
+              <p>Gateway A проверяет эти каналы и выбирает один из них для маршрута.</p>
+            </div>
+            <div class="cs-channel-summary">
+              <span class="cs-summary-pill {{ 'is-on' if cascade.enabled else '' }}">Каскад · {{ 'ВКЛ' if cascade.enabled else 'ВЫКЛ' }}</span>
+              <span class="cs-summary-pill">{{ {'auto':'Авто','manual':'Вручную','priority':'Приоритет'}.get(cascade.mode, cascade.mode) }}</span>
+              <span class="cs-summary-pill">Активный · {{ active.title if active else '—' }}</span>
+              <span class="cs-summary-pill">Готово · {{ cascade.ready_count }}/{{ cascade.required_count }}</span>
+            </div>
+          </header>
+
+          <div class="cs-channel-rows">
+            <div class="xps2-choice-grid cs-channel-grid cs-channel-grid-primary">
+              {% for channel in cascade.channels %}
+              {% set state = 'active' if channel.active else channel.status %}
+              <article class="xps2-choice cs-channel state-{{ state }}" data-channel="{{ channel.id }}">
+                <span class="xps2-choice-topline">{{ '%02d' | format(loop.index) }} · {{ channel.engine }}</span>
+                <strong>{{ channel.title }}</strong>
+                <p>
+                  {% if channel.active %}Через этот канал сейчас идёт Cascade.
+                  {% elif channel.status == 'ready' %}Проверен и готов к выбору.
+                  {% elif channel.status == 'checking' %}Идёт проверка канала.
+                  {% elif channel.status == 'error' %}Последняя проверка завершилась ошибкой.
+                  {% elif channel.status == 'unchecked' %}Доступ получен. Требуется проверка.
+                  {% else %}Нет рабочего доступа.{% endif %}
+                </p>
+                <span class="xps2-choice-status {{ 'active' if state in ['active','ready'] else ('pending' if state == 'checking' else ('locked' if state == 'error' else '')) }}">
+                  {% if channel.active %}Активный
+                  {% elif channel.status == 'ready' %}Готов
+                  {% elif channel.status == 'checking' %}Проверка
+                  {% elif channel.status == 'error' %}Ошибка
+                  {% elif channel.status == 'unchecked' %}Не проверен
+                  {% else %}Не настроен{% endif %}
+                </span>
+              </article>
+              {% endfor %}
+              <article class="xps2-choice cs-channel cs-channel-reserved">
+                <span class="xps2-choice-topline">РЕЗЕРВ · SG</span>
+                <strong>SG-Net</strong>
+                <p>Резервный канал SG-Gateway.</p>
+                <span class="xps2-choice-status locked">Резерв</span>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail" id="cascade-mode">
+          <header class="xps2-section-head">
+            <div>
+              <div class="cnv1-card-kicker">ПЕРЕКЛЮЧЕНИЕ</div>
+              <h3>Режим выбора канала</h3>
+              <p>Этот блок относится только к Gateway A.</p>
+            </div>
+          </header>
+
+          <form class="cs-mode-form" method="post" action="{{ url_for('cascade_mode') }}" data-cascade-mode-form>
+            <div class="xps2-choice-grid cs-mode-grid">
+              <label class="xps2-choice cs-mode-choice">
+                <span class="xps2-choice-topline">РЕЖИМ</span>
+                <strong>Авто</strong>
+                <p>Первый готовый канал по заданному приоритету.</p>
+                <span class="xps2-choice-status {{ 'active' if cascade.mode == 'auto' else '' }}"><input type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'auto' else 'Выбрать' }}</span>
+              </label>
+              <label class="xps2-choice cs-mode-choice">
+                <span class="xps2-choice-topline">РЕЖИМ</span>
+                <strong>Приоритет</strong>
+                <p>Автоматический переход к следующему готовому каналу.</p>
+                <span class="xps2-choice-status {{ 'active' if cascade.mode == 'priority' else '' }}"><input type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'priority' else 'Выбрать' }}</span>
+              </label>
+              <label class="xps2-choice cs-mode-choice cs-mode-manual">
+                <span class="xps2-choice-topline">РЕЖИМ</span>
+                <strong>Вручную</strong>
+                <p>Зафиксировать один канал без автоматического переключения.</p>
+                <div class="cs-mode-manual-bottom">
+                  <span class="xps2-choice-status {{ 'active' if cascade.mode == 'manual' else '' }}"><input type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}> {{ 'Выбран' if cascade.mode == 'manual' else 'Выбрать' }}</span>
+                  <span class="cs-manual-picker">
+                    <span>Канал</span>
+                    <select name="manual_channel">
+                      <option value="">—</option>
+                      {% for channel in cascade.channels %}
+                      <option value="{{ channel.id }}" {% if cascade.manual_channel == channel.id %}selected{% endif %} {% if not channel.ready %}disabled{% endif %}>{{ channel.title }}</option>
+                      {% endfor %}
+                    </select>
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            <div class="cs-priority-field">
+              <div class="xps2-section-head cs-priority-head"><div><div class="cnv1-card-kicker">ПРИОРИТЕТ</div><h3>Порядок каналов</h3><p>Перетащите карточки или используйте стрелки.</p></div></div>
+              <input type="hidden" name="priority" value="{{ cascade.priority | join(', ') }}" data-cascade-priority-input>
+              <div class="cs-priority-list" data-cascade-priority-list>
+                {% for channel_id in cascade.priority %}
+                <div class="cs-priority-item" draggable="true" data-priority-channel="{{ channel_id }}">
+                  <span class="cs-priority-rank">{{ loop.index }}</span>
+                  <strong>{{ priority_names.get(channel_id, channel_id) }}</strong>
+                  <div class="cs-priority-actions">
+                    <button type="button" class="button cs-priority-move" data-priority-move="up" title="Выше">↑</button>
+                    <button type="button" class="button cs-priority-move" data-priority-move="down" title="Ниже">↓</button>
+                  </div>
+                </div>
+                {% endfor %}
+                {% for rank, title in [('5','SG-Net'),('6','XHTTP TLS'),('7','Hysteria 2'),('8','AnyTLS'),('9','TUIC'),('10','NaiveProxy')] %}
+                <div class="cs-priority-item cs-priority-item-reserved">
+                  <span class="cs-priority-rank">{{ rank }}</span>
+                  <strong>{{ title }}</strong>
+                  <span class="cs-priority-reserved">Резерв</span>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <footer class="xps2-actions">
+              <p>Изменения применяются только после сохранения режима.</p>
+              <div><button class="button cs-cascade-action" type="submit">Сохранить режим</button></div>
+            </footer>
+          </form>
+        </section>
+      </div>
+    </article>
+  </section>
+
+  {% elif cascade_role == 'exit' %}
+  <section class="cnv1-engines cnv1-xray-row">
+    <article class="cnv1-engine-card cnv1-engine-xray cnv1-engine-wide sg-ljd-card sg-ui-card sg-ui-section">
+      <header class="cnv1-engine-head">
+        <div class="cnv1-engine-title">
+          <div class="cnv1-engine-logo xray" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></svg>
+          </div>
+          <div>
+            <div class="cnv1-card-kicker">GATEWAY B · ВЫХОДНОЙ СЕРВЕР</div>
+            <h2>Приём Cascade от Gateway A</h2>
+            <p>Этот сервер не выбирает маршрут. Он предоставляет входящие каналы и выпускает трафик в интернет.</p>
+          </div>
+        </div>
+        <div class="xps2-version-stack">
+          <span class="cnv1-engine-status {{ 'success' if cascade_server.ready else ('warning' if cascade_server.configured else '') }}">
+            <span></span>{{ 'Готов принимать' if cascade_server.ready else ('Служебный доступ создан' if cascade_server.configured else 'Не настроен') }}
+          </span>
+          <small>Готовность {{ cascade_server.ready_count }}/{{ cascade_server.required_count }}</small>
+        </div>
+      </header>
+
+      <section class="cnv1-endpoint-card sg-ljd-nested sg-ui-nested">
+        <div class="cnv1-endpoint-main">
+          <div class="cnv1-engine-logo xray cs-endpoint-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></svg>
+          </div>
+          <div>
+            <span>РОЛЬ СЕРВЕРА</span>
+            <strong>Gateway A → {{ server_identity.name }} → Internet</strong>
+            <small>Входящие каналы Cascade. Авто / Приоритет / Вручную на Gateway B не используются.</small>
+          </div>
+        </div>
+        <span class="cnv1-port-chip">OUTBOUND</span>
+      </section>
+
+      <div class="xps2-panel sg-ui-section">
+        <div class="xps2-top-actions">
+          <a class="button cs-cascade-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать bundle</a>
+          <form method="post" action="{{ url_for('cascade_role_clear') }}"
+                data-sg-confirm="Изменить роль этого сервера? Служебный клиент Gateway B останется, но интерфейс Cascade вернётся к выбору роли."
+                data-sg-confirm-title="Изменить роль Cascade"
+                data-sg-confirm-button="Изменить">
+            <button class="button cs-cascade-action" type="submit">Изменить роль</button>
+          </form>
+        </div>
+
+        <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail">
+          <header class="xps2-section-head">
+            <div>
+              <div class="cnv1-card-kicker">НАСТРОЙКА GATEWAY B</div>
+              <h3>Подготовить выходной сервер</h3>
+              <p>Создайте служебный доступ и передайте скачанный bundle на Gateway A.</p>
+            </div>
+          </header>
+
+          <div class="cnv1-compact-protocol-grid cs-server-grid">
+          <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
+            <header class="cnv1-compact-protocol-head">
+              <div class="cnv1-compact-protocol-title">
+                <div class="cnv1-compact-protocol-icon">B</div>
+                <div>
+                  <div class="cnv1-card-kicker">ВЫХОДНОЙ СЕРВЕР</div>
+                  <h3>Этот сервер — выход в интернет</h3>
+                  <p>Bundle передаётся только на Gateway A. Обычные клиенты не изменяются.</p>
+                </div>
+              </div>
+            </header>
+            <div class="cs-export-row">
+              <div class="cnv1-compact-protocol-endpoint">
+                <span>ЧТО БУДЕТ СОЗДАНО</span>
+                <strong>Служебный доступ по {{ cascade_server.required_count }} каналам</strong>
+                <small>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} реальных каналов сейчас готовы.</small>
+              </div>
+              <div class="cnv1-compact-protocol-actions">
+                <a class="button cs-cascade-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать bundle</a>
+              </div>
+            </div>
+          </article>
+          </div>
+        </section>
+
+        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail cs-soc-section">
+          <header class="xps2-section-head cs-channels-head">
+            <div>
+              <div class="cnv1-card-kicker">ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE</div>
+              <h3>Gateway B принимает трафик от Gateway A</h3>
+              <p>Здесь не выбирается активный маршрут. Gateway B принимает соединения по готовым каналам и выпускает трафик в Интернет.</p>
+            </div>
+            <div class="cs-channel-summary">
+              <span class="cs-summary-pill {{ 'is-on' if cascade_server.ready else '' }}">{{ 'Готов принимать' if cascade_server.ready else 'Ожидает настройки' }}</span>
+              <span class="cs-summary-pill">Готово · {{ cascade_server.ready_count }}/{{ cascade_server.required_count }}</span>
+            </div>
+          </header>
+
+          {% set current_channel_ids = cascade_server.channels | map(attribute='id') | list %}
+          <div class="cs-soc-flow">
+            <article class="cs-soc-node cs-soc-node-a">
+              <span class="cs-soc-node-index">A</span>
+              <div>
+                <small>ИСТОЧНИК</small>
+                <strong>Gateway A</strong>
+                <p>Сервер клиентов подключается по одному из готовых реальных каналов.</p>
+              </div>
+            </article>
+
+            <div class="cs-soc-lanes">
+              {% for channel in cascade_server.channels %}
+              <div class="cs-soc-lane {{ 'is-ready' if channel.ready else 'is-off' }}">
+                <span class="cs-soc-lane-no">{{ '%02d' | format(loop.index) }}</span>
+                <strong>{{ channel.title }}</strong>
+                <span class="cs-soc-lane-state">
+                  <i></i>{{ 'ГОТОВ' if channel.ready else 'НЕ ГОТОВ' }}
+                </span>
+                <span class="cs-soc-lane-stat" title="Live-счётчики подключим отдельным шагом">conn · —</span>
+                <span class="cs-soc-lane-stat">↓ —</span>
+                <span class="cs-soc-lane-stat">↑ —</span>
+              </div>
+              {% endfor %}
+
+              {% set reserve_slot = namespace(n=cascade_server.channels|length) %}
+              {% for channel_id, title in planned_cascade_channels %}
+                {% if channel_id not in current_channel_ids %}
+                {% set reserve_slot.n = reserve_slot.n + 1 %}
+                <div class="cs-soc-lane is-reserved">
+                  <span class="cs-soc-lane-no">{{ '%02d' | format(reserve_slot.n) }}</span>
+                  <strong>{{ title }}</strong>
+                  <span class="cs-soc-lane-state">
+                    <i></i>РЕЗЕРВ
+                  </span>
+                  <span class="cs-soc-lane-stat">conn · —</span>
+                  <span class="cs-soc-lane-stat">↓ —</span>
+                  <span class="cs-soc-lane-stat">↑ —</span>
+                </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            <article class="cs-soc-node cs-soc-node-b {{ 'is-ready' if cascade_server.ready else '' }}">
+              <span class="cs-soc-node-index">B</span>
+              <div>
+                <small>ВЫХОДНОЙ СЕРВЕР</small>
+                <strong>{{ server_identity.name }}</strong>
+                <p class="cs-soc-ip">{{ cascade_local_ip or 'IP не определён' }}</p>
+              </div>
+            </article>
+
+            <div class="cs-soc-arrow" aria-hidden="true">→</div>
+
+            <article class="cs-soc-internet">
+              <span class="cs-soc-globe">◎</span>
+              <strong>Internet</strong>
+              <small>выход для трафика</small>
+            </article>
+          </div>
+
+          <div class="cs-soc-facts">
+            <div>
+              <span class="cs-soc-fact-icon">✓</span>
+              <div><small>СЛУЖЕБНЫЙ ДОСТУП</small><strong>{{ 'Создан' if cascade_server.configured else 'Не создан' }}</strong></div>
+            </div>
+            <div>
+              <span class="cs-soc-fact-icon">≡</span>
+              <div><small>КАНАЛЫ</small><strong>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} готовы</strong></div>
+            </div>
+            <div>
+              <span class="cs-soc-fact-icon">↗</span>
+              <div><small>РОЛЬ</small><strong>Приём → Internet</strong></div>
+            </div>
+            <div>
+              <span class="cs-soc-fact-icon">▤</span>
+              <div><small>ВЫХОДНОЙ IP</small><strong>{{ cascade_local_ip or '—' }}</strong></div>
+            </div>
+          </div>
+
+          <div class="cs-soc-reserve">
+            <strong>Резерв</strong>
+            <span>SG-Net</span>
+          </div>
+          <p class="cs-soc-note">Сейчас здесь показывается реальная готовность каналов. Live-соединения и скорость добавим после подключения runtime-счётчиков.</p>
+        </section>
+      </div>
+    </article>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ static_asset('sg-cascade-v23-02.js') }}" defer></script>
+{% endblock %}

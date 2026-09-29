@@ -292,11 +292,43 @@ def _geofiles_rollback() -> HostCommandResult:
 
 
 def _routing_apply() -> HostCommandResult:
-    return _sg_gateway_privileged_result("routing.apply")
+    result = _sg_gateway_privileged_result("routing.apply")
+    if result.status != "ok":
+        return result
+    ingress = _cascade_ingress_refresh()
+    if ingress.status != "ok":
+        return HostCommandResult(
+            command="routing.apply",
+            status="error",
+            message=ingress.message,
+            payload={"routing": result.payload, "ingress": ingress.payload},
+        )
+    return HostCommandResult(
+        command="routing.apply",
+        status="ok",
+        message=result.message,
+        payload={"routing": result.payload, "ingress": ingress.payload},
+    )
 
 
 def _routing_rollback() -> HostCommandResult:
-    return _sg_gateway_privileged_result("routing.rollback")
+    result = _sg_gateway_privileged_result("routing.rollback")
+    if result.status != "ok":
+        return result
+    ingress = _cascade_ingress_refresh()
+    if ingress.status != "ok":
+        return HostCommandResult(
+            command="routing.rollback",
+            status="error",
+            message=ingress.message,
+            payload={"routing": result.payload, "ingress": ingress.payload},
+        )
+    return HostCommandResult(
+        command="routing.rollback",
+        status="ok",
+        message=result.message,
+        payload={"routing": result.payload, "ingress": ingress.payload},
+    )
 
 
 def _warp_install() -> HostCommandResult:
@@ -325,6 +357,169 @@ def _warp_test() -> HostCommandResult:
 
 def _warp_export_json() -> HostCommandResult:
     return _sg_gateway_privileged_result("warp.export_json")
+
+
+def _cascade_awg_test() -> HostCommandResult:
+    return _sg_gateway_privileged_result("cascade.awg.test")
+
+
+def _cascade_xray_refresh() -> HostCommandResult:
+    return _sg_gateway_privileged_result("cascade.xray.refresh")
+
+
+def _cascade_ingress_refresh() -> HostCommandResult:
+    command = "cascade.ingress.refresh"
+    try:
+        from app.mihomo.service import build_candidate
+        build_candidate()
+        split = apply_split_mihomo_singbox_runtime()
+
+        naive_state = Path("/var/lib/sg-gateway/naiveproxy/state.json")
+        naive_refreshed = False
+        if naive_state.is_file():
+            from app.naiveproxy.runtime import (
+                NaiveProxySettings,
+                NaiveProxyUser,
+                validate_runtime,
+                write_runtime,
+            )
+
+            raw = json.loads(naive_state.read_text(encoding="utf-8"))
+            settings_raw = raw.get("settings") if isinstance(raw, dict) else None
+            users_raw = raw.get("users") if isinstance(raw, dict) else None
+            if isinstance(settings_raw, dict) and isinstance(users_raw, list):
+                settings = NaiveProxySettings(**settings_raw)
+                users = [
+                    NaiveProxyUser(**item)
+                    for item in users_raw
+                    if isinstance(item, dict)
+                ]
+                write_runtime(settings, users)
+                validate_runtime()
+                restart = subprocess.run(
+                    ["systemctl", "restart", "sg-gateway-naiveproxy.service"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=90,
+                )
+                if restart.returncode != 0:
+                    return HostCommandResult(
+                        command=command,
+                        status="error",
+                        message=(restart.stderr or restart.stdout or "NaiveProxy restart failed").strip(),
+                        payload={"split": split},
+                    )
+                naive_refreshed = True
+
+        unit = "sg-gateway-cascade-awg-ingress.service"
+        service = subprocess.run(
+            ["systemctl", "enable", "--now", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=90,
+        )
+        if service.returncode != 0:
+            return HostCommandResult(
+                command=command,
+                status="error",
+                message=(service.stderr or service.stdout or "AWG shared Routing ingress start failed").strip(),
+                payload={"split": split},
+            )
+
+        return HostCommandResult(
+            command=command,
+            status="ok",
+            message="Cascade ingress runtimes refreshed",
+            payload={
+                "split": split,
+                "awg_bridge": True,
+                "naiveproxy": naive_refreshed,
+            },
+        )
+    except Exception as exc:
+        return HostCommandResult(
+            command=command,
+            status="error",
+            message=str(exc),
+            payload={},
+        )
+
+
+def _cascade_service(action: str) -> HostCommandResult:
+    command = f"cascade.service.{action}"
+    if action not in {"start", "stop", "restart", "status"}:
+        return HostCommandResult(command=command, status="error", message="Unsupported Cascade service action", payload={})
+    if action == "status":
+        result = subprocess.run(
+            ["systemctl", "is-active", "sg-gateway-cascade.service"],
+            capture_output=True, text=True, check=False,
+        )
+        active = result.returncode == 0
+        return HostCommandResult(
+            command=command,
+            status="ok",
+            message="Cascade transport active" if active else "Cascade transport inactive",
+            payload={"active": active, "state": (result.stdout or "").strip()},
+        )
+    systemctl_args = (
+        ["systemctl", "disable", "--now", "sg-gateway-cascade.service"]
+        if action == "stop"
+        else (
+            ["systemctl", "enable", "--now", "sg-gateway-cascade.service"]
+            if action == "start"
+            else ["systemctl", "restart", "sg-gateway-cascade.service"]
+        )
+    )
+    if action == "restart":
+        subprocess.run(
+            ["systemctl", "enable", "sg-gateway-cascade.service"],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+    result = subprocess.run(
+        systemctl_args,
+        capture_output=True, text=True, timeout=30, check=False,
+    )
+    if result.returncode != 0:
+        return HostCommandResult(
+            command=command, status="error",
+            message=(result.stderr or result.stdout or "Cascade service action failed").strip(),
+            payload={},
+        )
+    if action != "stop":
+        verify = subprocess.run(
+            ["systemctl", "is-active", "--quiet", "sg-gateway-cascade.service"],
+            check=False,
+        )
+        if verify.returncode != 0:
+            return HostCommandResult(
+                command=command, status="error",
+                message="sg-gateway-cascade.service не активен после запуска",
+                payload={},
+            )
+    return HostCommandResult(
+        command=command, status="ok",
+        message=f"Cascade transport {action} complete",
+        payload={"service": "sg-gateway-cascade.service"},
+    )
+
+
+def _cascade_service_start() -> HostCommandResult:
+    return _cascade_service("start")
+
+
+def _cascade_service_stop() -> HostCommandResult:
+    return _cascade_service("stop")
+
+
+def _cascade_service_restart() -> HostCommandResult:
+    return _cascade_service("restart")
+
+
+def _cascade_service_status() -> HostCommandResult:
+    return _cascade_service("status")
+
 
 
 def _tls_renew() -> HostCommandResult:
@@ -842,6 +1037,13 @@ _COMMANDS: dict[str, Callable[[], HostCommandResult]] = {
     "warp.remove": _warp_remove,
     "warp.test": _warp_test,
     "warp.export_json": _warp_export_json,
+    "cascade.awg.test": _cascade_awg_test,
+    "cascade.xray.refresh": _cascade_xray_refresh,
+    "cascade.ingress.refresh": _cascade_ingress_refresh,
+    "cascade.service.start": _cascade_service_start,
+    "cascade.service.stop": _cascade_service_stop,
+    "cascade.service.restart": _cascade_service_restart,
+    "cascade.service.status": _cascade_service_status,
     "tls.renew": _tls_renew,
     "tls.rollback": _tls_rollback,
     "mihomo.apply": _mihomo_apply,
