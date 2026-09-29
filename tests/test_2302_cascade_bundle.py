@@ -30,6 +30,7 @@ def _bundle() -> dict:
         "hysteria2": "hysteria2://secret@gw.example:443?sni=gw.example#Hysteria2",
         "anytls": "anytls://secret@gw.example:443?sni=gw.example&alpn=h2#AnyTLS",
         "tuic": "tuic://11111111-2222-3333-4444-555555555555:secret@gw.example:443?sni=gw.example&congestion_control=bbr&udp_relay_mode=native#TUIC",
+        "naiveproxy": "naive+https://user:secret@gw.example:443#NaiveProxy",
     }
     return {
         "format": BUNDLE_FORMAT,
@@ -60,8 +61,8 @@ def _mark_all_ready(path: Path) -> None:
     state["families"] = {"ipv4": True, "ipv6": False}
     state["last_test"] = {
         "ok": True,
-        "ready_count": 8,
-        "required_count": 8,
+        "ready_count": 9,
+        "required_count": 9,
         "checked_at": "2026-09-25T08:01:00+00:00",
     }
     path.write_text(json.dumps(state), encoding="utf-8")
@@ -70,7 +71,7 @@ def _mark_all_ready(path: Path) -> None:
 def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(_bundle())
     assert checked["complete"] is True
-    assert len(checked["present"]) == 8
+    assert len(checked["present"]) == 9
 
     partial = _bundle()
     partial["channels"] = [
@@ -79,7 +80,7 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(partial)
     assert checked["complete"] is False
     assert checked["present"] == ["awg31"]
-    assert len(checked["missing"]) == 7
+    assert len(checked["missing"]) == 8
 
     empty = _bundle()
     empty["channels"] = []
@@ -119,14 +120,14 @@ def test_service_client_requests_exactly_four_cascade_channels(monkeypatch):
     ]
 
 
-def test_import_creates_eight_independent_channel_states(monkeypatch, tmp_path):
+def test_import_creates_nine_independent_channel_states(monkeypatch, tmp_path):
     state = _env(monkeypatch, tmp_path)
     result = runtime.import_bundle(_bundle(), name="Exit Amsterdam")
     assert state.is_file()
     assert result["configured"] is True
     assert result["ready_count"] == 0
-    assert result["required_count"] == 8
-    assert len(result["channels"]) == 8
+    assert result["required_count"] == 9
+    assert len(result["channels"]) == 9
     assert {item["status"] for item in result["channels"]} == {"unchecked"}
 
 
