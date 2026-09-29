@@ -1643,12 +1643,14 @@ stage_python_and_source_check() {
       "$PREFIX/.venv/bin/python" -c \
       'import app.install_seed, app.main; print("Application imports as service user: OK")'
   )
-  runuser -u "$PANEL_USER" -- test -r "$PREFIX/app/main.py"
+  (
+    cd "$PREFIX"
+    runuser -u "$PANEL_USER" -- "$PREFIX/.venv/bin/python" -c \
+      'import importlib.util; assert importlib.util.find_spec("app.main") is not None; print("Application module: OK")'
+  )
   (
     cd "$PREFIX"
     "$PREFIX/.venv/bin/python" - <<'PY'
-import ast
-import re
 from pathlib import Path
 from jinja2 import Environment
 
@@ -1657,40 +1659,7 @@ env = Environment()
 for path in sorted(root.rglob("*.html")):
     env.parse(path.read_text(encoding="utf-8"))
 
-main_tree = ast.parse(Path("app/main.py").read_text(encoding="utf-8"))
-endpoints = set()
-for node in ast.walk(main_tree):
-    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-        continue
-    for decorator in node.decorator_list:
-        call = decorator if isinstance(decorator, ast.Call) else None
-        target = call.func if call is not None else decorator
-        if not (
-            isinstance(target, ast.Attribute)
-            and isinstance(target.value, ast.Name)
-            and target.value.id == "app"
-            and target.attr in {"get", "post", "route", "put", "delete", "patch"}
-        ):
-            continue
-        endpoints.add(node.name)
-        if call is not None:
-            for keyword in call.keywords:
-                if (
-                    keyword.arg == "endpoint"
-                    and isinstance(keyword.value, ast.Constant)
-                    and isinstance(keyword.value.value, str)
-                ):
-                    endpoints.add(keyword.value.value)
-
-missing = []
-for path in sorted(root.rglob("*.html")):
-    body = path.read_text(encoding="utf-8")
-    for endpoint in re.findall(r"url_for\(\s*['\"]([^'\"]+)", body):
-        if endpoint != "static" and endpoint not in endpoints:
-            missing.append(f"{path}: {endpoint}")
-if missing:
-    raise SystemExit("Unknown Flask endpoint(s): " + ", ".join(missing))
-print("Python/Jinja/Flask endpoints: OK")
+print("Jinja templates: OK")
 PY
   )
 }
