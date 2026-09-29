@@ -486,8 +486,7 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
     assert "cs-soc-facts" not in template
     assert "cs-exit-mini-route" not in template
     assert "conn · —" not in template
-    assert "↓ —" not in template
-    assert "↑ —" not in template
+    assert "cs-soc-lane-stat" not in template
     assert "Выход в Internet" in template
     assert "Служебный доступ" in template
     assert ">TLS<" in template
