@@ -22,7 +22,7 @@ mkdir -p "$STAGE"
 if command -v git >/dev/null 2>&1 && git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   SOURCE_SHA="$(git -C "$ROOT" rev-parse HEAD)"
   SOURCE_TREE="$(git -C "$ROOT" rev-parse HEAD^{tree})"
-  git -C "$ROOT" archive --format=tar HEAD | tar -C "$STAGE" -xf -
+  git -C "$ROOT" archive --format=tar HEAD -- . ':(exclude).github' | tar -C "$STAGE" -xf -
   SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$ROOT" show -s --format=%ct HEAD)}"
 else
   SOURCE_SHA="${SG_GATEWAY_SOURCE_SHA:-}"
