@@ -1929,14 +1929,10 @@ EOF
     vless_encryption="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_ENCRYPTION || true)"
     vless_decryption="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_DECRYPTION || true)"
     vless_auth="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_AUTH || true)"
-    awg_private="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_PRIVATE_KEY)"
-    awg_public="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_PUBLIC_KEY)"
-    h1="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_H1)"
-    h2="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_H2)"
-    h3="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_H3)"
-    h4="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_H4)"
     [[ -n "$xray_private" && -n "$xray_public" && -n "$short_id" ]] || { echo "Не удалось прочитать существующие ключи Xray" >&2; return 1; }
-    [[ -n "$awg_private" && -n "$awg_public" && -n "$h1" && -n "$h2" && -n "$h3" && -n "$h4" ]] || { echo "Не удалось прочитать существующие ключи AmneziaWG" >&2; return 1; }
+    # AWG2/AWG3.0 legacy secrets are no longer part of the active runtime.
+    # AWG3.1 is provisioned independently at Stage 17, so a retry/update must
+    # not fail merely because old SG_GATEWAY_AWG_* values are absent.
   else
     if ! xray_keys="$(xray x25519 2>&1)"; then
       echo "xray x25519 завершился с ошибкой:" >&2
