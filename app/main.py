@@ -52,6 +52,8 @@ from app.cascade.bundle import (
     dumps_bundle as dumps_cascade_bundle,
     ensure_service_bundle as ensure_cascade_service_bundle,
     service_overview as cascade_service_overview,
+    service_channel_options as cascade_service_channel_options,
+    set_service_channels as set_cascade_service_channels,
 )
 from app.cascade.runtime import (
     CascadeError,
@@ -849,6 +851,7 @@ def create_app() -> Flask:
             active_page="cascade",
             cascade=cascade_state,
             cascade_server=cascade_service_overview(),
+            cascade_protocol_options=cascade_service_channel_options(),
             cascade_identity=identity,
             cascade_local_ip=str(getattr(config, "public_address", "") or getattr(config, "host", "") or "").strip(),
             cascade_remote_ip=remote_ip,
@@ -876,6 +879,21 @@ def create_app() -> Flask:
             )
         except (ValueError, json.JSONDecodeError, CascadeError) as exc:
             flash(f"Каскад не сохранён: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/service-channels")
+    def cascade_service_channels():
+        try:
+            selected = [
+                request.form.get("channel_1", ""),
+                request.form.get("channel_2", ""),
+                request.form.get("channel_3", ""),
+                request.form.get("channel_4", ""),
+            ]
+            set_cascade_service_channels(selected)
+            flash("Gateway B: сохранены 4 протокола Cascade.", "success")
+        except CascadeBundleError as exc:
+            flash(f"Протоколы Cascade не сохранены: {exc}", "error")
         return redirect(url_for("cascade"))
 
     @app.get("/cascade/bundle")
