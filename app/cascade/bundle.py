@@ -10,6 +10,7 @@ from app.clients.repository import (
     get_client,
     get_primary_device,
     list_clients,
+    update_client,
 )
 from app.clients.runtime import ClientWorkflowError, apply_clients_runtime
 from app.config import load_config
@@ -17,21 +18,49 @@ from app.config import load_config
 
 SERVICE_CLIENT_NAME = "SG Cascade Service"
 BUNDLE_FORMAT = "sg-cascade-bundle-v1"
-SERVICE_ACCESS = ",".join(
-    (
-        "amneziawg31",
-        "xray_reality_tcp",
-        "xray_xhttp_reality",
-        "mihomo",
-    )
+BASE_SERVICE_ACCESS = (
+    "amneziawg31",
+    "xray_reality_tcp",
+    "xray_xhttp_reality",
+    "mihomo",
+)
+HTTPS_SERVICE_ACCESS = (
+    "xray_xhttp_tls",
+    "xray_hysteria2",
+    "anytls",
+    "tuic",
 )
 
-CHANNEL_SPECS = (
+BASE_CHANNEL_SPECS = (
     ("reality_tcp", "Reality TCP", "xray-reality-tcp", "Xray"),
     ("xhttp_reality", "XHTTP Reality", "xray-xhttp-reality", "Xray"),
     ("awg31", "AmneziaWG 3.1", "amneziawg31-uri", "AWG"),
     ("mieru", "Mieru", "mieru", "Mihomo"),
 )
+HTTPS_CHANNEL_SPECS = (
+    ("xhttp_tls", "XHTTP TLS", "xray-xhttp-tls", "Xray"),
+    ("hysteria2", "Hysteria 2", "hysteria2", "Xray"),
+    ("anytls", "AnyTLS", "anytls", "sing-box"),
+    ("tuic", "TUIC", "tuic", "sing-box"),
+)
+CHANNEL_SPECS = BASE_CHANNEL_SPECS + HTTPS_CHANNEL_SPECS
+
+
+def _https_ready() -> bool:
+    try:
+        from app.security.tls import overview as tls_overview
+        return bool(tls_overview().get("https_ready"))
+    except Exception:
+        return False
+
+
+def _active_channel_specs() -> tuple[tuple[str, str, str, str], ...]:
+    return CHANNEL_SPECS if _https_ready() else BASE_CHANNEL_SPECS
+
+
+def _service_access() -> str:
+    tokens = BASE_SERVICE_ACCESS + (HTTPS_SERVICE_ACCESS if _https_ready() else ())
+    return ",".join(tokens)
 
 
 class CascadeBundleError(RuntimeError):
@@ -45,9 +74,17 @@ def _utc_now() -> str:
 def _service_client():
     for client in list_clients():
         if client.name == SERVICE_CLIENT_NAME:
+            if _https_ready():
+                update_client(
+                    client.id,
+                    SERVICE_CLIENT_NAME,
+                    None,
+                    _service_access(),
+                )
+                client = get_client(client.id) or client
             return client
 
-    client_id = create_client(SERVICE_CLIENT_NAME, SERVICE_ACCESS)
+    client_id = create_client(SERVICE_CLIENT_NAME, _service_access())
     if not client_id:
         raise CascadeBundleError(
             "Не удалось создать служебный доступ Каскада "
@@ -62,13 +99,14 @@ def _service_client():
 def service_overview() -> dict:
     """Read-only status of the Gateway-B Cascade service access."""
     client = next((item for item in list_clients() if item.name == SERVICE_CLIENT_NAME), None)
+    specs = _active_channel_specs()
     if client is None:
         return {
             "configured": False,
             "ready": False,
             "complete": False,
             "ready_count": 0,
-            "required_count": len(CHANNEL_SPECS),
+            "required_count": len(specs),
             "channels": [
                 {
                     "id": channel_id,
@@ -78,13 +116,13 @@ def service_overview() -> dict:
                     "ready": False,
                     "error": "",
                 }
-                for channel_id, title, kind, engine in CHANNEL_SPECS
+                for channel_id, title, kind, engine in specs
             ],
         }
 
     device = get_primary_device(client.id)
     channels: list[dict] = []
-    for channel_id, title, kind, engine in CHANNEL_SPECS:
+    for channel_id, title, kind, engine in specs:
         ready = False
         error = ""
         if device is None:
@@ -109,9 +147,9 @@ def service_overview() -> dict:
     return {
         "configured": True,
         "ready": ready_count > 0,
-        "complete": ready_count == len(CHANNEL_SPECS),
+        "complete": ready_count == len(specs),
         "ready_count": ready_count,
-        "required_count": len(CHANNEL_SPECS),
+        "required_count": len(specs),
         "channels": channels,
         "client_id": client.id,
         "device_id": device.id if device is not None else None,
@@ -144,8 +182,9 @@ def ensure_service_bundle() -> dict:
     # Re-read after runtime apply so deployment statuses are current.
     client = get_client(client.id) or client
     device = get_primary_device(client.id) or device
+    specs = _active_channel_specs()
     channels: list[dict] = []
-    for channel_id, title, kind, engine in CHANNEL_SPECS:
+    for channel_id, title, kind, engine in specs:
         ready = False
         payload = ""
         error = ""
@@ -184,9 +223,9 @@ def ensure_service_bundle() -> dict:
         "service_client_id": client.id,
         "device_id": device.id,
         "ready_count": ready_count,
-        "required_count": len(CHANNEL_SPECS),
+        "required_count": len(specs),
         "ready": ready_count > 0,
-        "complete": ready_count == len(CHANNEL_SPECS),
+        "complete": ready_count == len(specs),
         "channels": channels,
     }
 
