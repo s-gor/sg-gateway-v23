@@ -45,7 +45,7 @@ def main() -> int:
         script_args=["build_ext", "--inplace"],
         ext_modules=cythonize(
             extensions,
-            compiler_directives={"language_level": 3},
+            compiler_directives={"language_level": 3, "annotation_typing": False},
             annotate=False,
             quiet=True,
         ),
