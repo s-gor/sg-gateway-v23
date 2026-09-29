@@ -201,24 +201,94 @@
                 </span>
               </div>
 
-              <div class="cs-setup-route">
-                <div class="cs-setup-node">
-                  <span class="cs-setup-server-icon" aria-hidden="true">▤</span>
-                  <div><strong>Gateway A</strong><small>{{ server_identity.name }}</small></div>
+              <div class="cs-client-story-flow">
+                <div class="cs-client-waves" aria-hidden="true">
+                  <svg class="cs-client-wave cs-client-wave-green" viewBox="0 0 1200 210" preserveAspectRatio="none">
+                    <path d="M0 118 C90 70 155 166 245 108 S390 64 480 118 S620 162 710 108"></path>
+                    <path d="M0 139 C88 96 160 184 250 131 S395 88 490 140 S625 180 715 128"></path>
+                  </svg>
+                  <svg class="cs-client-wave cs-client-wave-blue" viewBox="0 0 1200 210" preserveAspectRatio="none">
+                    <path d="M600 112 C690 60 760 164 850 108 S990 56 1070 116 S1150 154 1200 110"></path>
+                    <path d="M600 135 C690 90 765 184 855 130 S995 84 1080 141 S1150 176 1200 128"></path>
+                  </svg>
                 </div>
-                <div class="cs-setup-link {{ 'is-live' if cascade.enabled else '' }}">
-                  <b>Каскад</b>
-                  <span><i></i><em></em><i></i></span>
-                  <small>{{ active.title if active else 'канал не выбран' }}</small>
-                  <div class="cs-setup-family-dots">
-                    <u class="{{ 'is-on' if cascade.ipv4_requested else '' }}">IPv4</u>
-                    <u class="{{ 'is-on' if cascade.ipv6_requested else '' }}">IPv6</u>
+
+                <article class="cs-client-story-node cs-client-device">
+                  <div class="cs-client-device-art" aria-hidden="true">
+                    <svg viewBox="0 0 120 120">
+                      <rect x="18" y="24" width="62" height="44" rx="5"></rect>
+                      <rect x="29" y="33" width="40" height="25" rx="2"></rect>
+                      <path d="M11 75h76M30 75l-6 13h50l-6-13"></path>
+                      <rect x="88" y="22" width="20" height="50" rx="5"></rect>
+                      <circle cx="98" cy="64" r="2"></circle>
+                    </svg>
                   </div>
+                  <strong>Клиент</strong>
+                  <small>устройство пользователя</small>
+                </article>
+
+                <article class="cs-client-story-node cs-client-gateway cs-client-gateway-a">
+                  <span class="cs-client-node-index">A</span>
+                  <div class="cs-story-art cs-story-art-a" aria-hidden="true">
+                    <svg class="cs-rack-svg" viewBox="0 0 120 150">
+                      <rect class="cs-rack-shell" x="27" y="10" width="66" height="130" rx="5"></rect>
+                      <rect class="cs-rack-bay" x="35" y="22" width="50" height="18" rx="2"></rect>
+                      <rect class="cs-rack-bay" x="35" y="46" width="50" height="18" rx="2"></rect>
+                      <rect class="cs-rack-bay" x="35" y="70" width="50" height="18" rx="2"></rect>
+                      <rect class="cs-rack-bay" x="35" y="94" width="50" height="18" rx="2"></rect>
+                      <rect class="cs-rack-vent" x="39" y="26" width="25" height="10" rx="1"></rect>
+                      <rect class="cs-rack-vent" x="39" y="50" width="25" height="10" rx="1"></rect>
+                      <rect class="cs-rack-vent" x="39" y="74" width="25" height="10" rx="1"></rect>
+                      <rect class="cs-rack-vent" x="39" y="98" width="25" height="10" rx="1"></rect>
+                      <circle class="cs-rack-led" cx="77" cy="31" r="3"></circle>
+                      <circle class="cs-rack-led" cx="77" cy="55" r="3"></circle>
+                      <circle class="cs-rack-led" cx="77" cy="79" r="3"></circle>
+                      <circle class="cs-rack-led" cx="77" cy="103" r="3"></circle>
+                    </svg>
+                  </div>
+                  <strong>{{ server_identity.name }}</strong>
+                  <small>Gateway A · сервер клиентов</small>
+                </article>
+
+                <div class="cs-client-story-channels">
+                  <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · {{ cascade.ready_count }}/{{ cascade.required_count }}</div>
+                  {% for channel in cascade.channels %}
+                  <div class="cs-client-story-channel {{ 'is-active' if channel.active else ('is-ready' if channel.ready else '') }}">
+                    <span>{{ '%02d' | format(loop.index) }}</span>
+                    <strong>{{ channel.title }}</strong>
+                    <b>
+                      <i></i>
+                      {% if channel.active %}АКТИВНЫЙ
+                      {% elif channel.ready %}ГОТОВ
+                      {% else %}НЕ ГОТОВ{% endif %}
+                    </b>
+                  </div>
+                  {% endfor %}
                 </div>
-                <div class="cs-setup-node">
-                  <span class="cs-setup-server-icon" aria-hidden="true">▤</span>
-                  <div><strong>{{ cascade.name if cascade.configured else 'Gateway B' }}</strong><small>Выходной сервер</small></div>
-                </div>
+
+                <article class="cs-client-story-node cs-client-gateway cs-client-gateway-b">
+                  <span class="cs-client-node-index">B</span>
+                  <div class="cs-story-art cs-story-art-b" aria-hidden="true">
+                    <svg class="cs-rack-svg" viewBox="0 0 120 150">
+                      <path class="cs-rack-shell" d="M25 16h58l13 8v108l-13 8H25z"></path>
+                      <path class="cs-rack-side" d="M83 16l13 8v108l-13 8z"></path>
+                      <rect class="cs-rack-bay" x="33" y="28" width="43" height="18" rx="2"></rect>
+                      <rect class="cs-rack-bay" x="33" y="52" width="43" height="18" rx="2"></rect>
+                      <rect class="cs-rack-bay" x="33" y="76" width="43" height="18" rx="2"></rect>
+                      <rect class="cs-rack-bay" x="33" y="100" width="43" height="18" rx="2"></rect>
+                      <rect class="cs-rack-vent" x="37" y="32" width="22" height="10" rx="1"></rect>
+                      <rect class="cs-rack-vent" x="37" y="56" width="22" height="10" rx="1"></rect>
+                      <rect class="cs-rack-vent" x="37" y="80" width="22" height="10" rx="1"></rect>
+                      <rect class="cs-rack-vent" x="37" y="104" width="22" height="10" rx="1"></rect>
+                      <circle class="cs-rack-led" cx="68" cy="37" r="3"></circle>
+                      <circle class="cs-rack-led" cx="68" cy="61" r="3"></circle>
+                      <circle class="cs-rack-led" cx="68" cy="85" r="3"></circle>
+                      <circle class="cs-rack-led" cx="68" cy="109" r="3"></circle>
+                    </svg>
+                  </div>
+                  <strong>{{ cascade.name if cascade.configured else 'Gateway B' }}</strong>
+                  <small>выходной сервер</small>
+                </article>
               </div>
 
               <div class="cs-setup-health">
