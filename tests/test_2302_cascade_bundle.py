@@ -116,9 +116,9 @@ def test_service_client_requests_exactly_four_cascade_channels(monkeypatch):
     assert client.id == 41
     assert captured["name"] == cascade_bundle.SERVICE_CLIENT_NAME
     assert captured["access"].split(",") == [
-        "amneziawg31",
         "xray_reality_tcp",
         "xray_xhttp_reality",
+        "amneziawg31",
         "mihomo",
     ]
 
