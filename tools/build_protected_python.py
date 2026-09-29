@@ -42,6 +42,8 @@ def main() -> int:
 
     setup(
         name="sg-gateway-protected-runtime",
+        packages=[],
+        py_modules=[],
         script_args=["build_ext", "--inplace"],
         ext_modules=cythonize(
             extensions,
