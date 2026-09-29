@@ -2985,7 +2985,15 @@ PYXRAYLISTENER
   fi
   if [[ -f /etc/mihomo/config.yaml ]]; then
     /usr/local/bin/mihomo -t -f /etc/mihomo/config.yaml >/dev/null
-    systemctl is-active --quiet mihomo.service
+    # A valid idle Mihomo config is expected on a fresh/partially retried
+    # installation. The service itself is required to be active only when it
+    # was active before an in-place update.
+    if (( UPDATE_MODE == 1 )) && service_was_active_before_update mihomo.service; then
+      systemctl is-active --quiet mihomo.service
+      echo "Mihomo service state: restored active"
+    else
+      echo "Mihomo service state: inactive allowed; config valid"
+    fi
   fi
   if [[ -f /etc/amnezia/amneziawg/awg0.conf ]]; then
     grep -Eq '^ListenPort[[:space:]]*=[[:space:]]*585[[:space:]]*$' /etc/amnezia/amneziawg/awg0.conf || {
