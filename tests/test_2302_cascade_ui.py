@@ -383,9 +383,9 @@ def test_gateway_b_uses_compact_traffic_soc_instead_of_protocol_cards():
     assert "cs-soc-node-a" in template
     assert "cs-soc-node-b" in template
     assert "cs-soc-internet" in template
-    assert "cs-soc-facts" in template
+    assert "cs-soc-facts" not in template
     assert "cs-soc-reserve" in template
-    assert "Live-соединения и скорость добавим после подключения runtime-счётчиков." in template
+    assert "Live-соединения и скорость добавим после подключения runtime-счётчиков." not in template
     assert "body.page-cascade .cs-soc-flow" in css
     assert "body.page-cascade .cs-soc-lane" in css
     assert "body.page-cascade .cs-soc-facts" in css
@@ -470,10 +470,25 @@ def test_2303_gateway_b_compact_readiness_dashboard_contract():
     assert 'ГОТОВНОСТЬ GATEWAY B' in template
     assert 'Служебный доступ' in template
     assert 'TLS-каналы' in template
-    assert 'IP определён' in template
-    assert 'class="cs-exit-mini-route"' in template
+    assert 'Выход в Internet' in template
+    assert 'class="cs-exit-mini-route"' not in template
     assert 'Gateway A' in template
     assert 'Internet' in template
     assert '.cs-server-setup-dashboard' in css
     assert '.cs-exit-overview' in css
     assert '.cs-exit-mini-route' in css
+
+
+def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "cs-soc-facts" not in template
+    assert "cs-exit-mini-route" not in template
+    assert "conn · —" not in template
+    assert "↓ —" not in template
+    assert "↑ —" not in template
+    assert "Выход в Internet" in template
+    assert "Служебный доступ" in template
+    assert ">TLS<" in template
+    assert "grid-template-areas:\"num title state\"" in css
