@@ -434,7 +434,11 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
         "cs-setup-visual",
         "СХЕМА ПОДКЛЮЧЕНИЯ",
         "Каскадная маршрутизация через Gateway B",
-        "cs-setup-route",
+        "cs-client-story-flow",
+        "cs-client-device",
+        "cs-client-gateway-a",
+        "cs-client-story-channels",
+        "cs-client-gateway-b",
         "cs-readiness-ring",
         "ГОТОВНОСТЬ КАНАЛОВ",
         "cs-health-list",
@@ -447,7 +451,8 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
     for token in (
         "body.page-cascade .cs-setup-dashboard",
         "body.page-cascade .cs-setup-visual",
-        "body.page-cascade .cs-setup-route",
+        "body.page-cascade .cs-client-story-flow",
+        "body.page-cascade .cs-client-story-channel",
         "body.page-cascade .cs-readiness-ring",
         "conic-gradient",
         "body.page-cascade .cs-health-list",
@@ -530,3 +535,26 @@ def test_gateway_b_internet_globe_keeps_soft_glow():
     assert "restore restrained Internet globe glow" in css
     assert "0 0 24px color-mix(in srgb,#55a8d8 22%,transparent)" in css
     assert "drop-shadow(0 0 5px color-mix(in srgb,#55a8d8 46%,transparent))" in css
+
+
+def test_gateway_a_client_server_story_matches_gateway_b_visual_language():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "cs-setup-route" not in template
+    assert "cs-client-waves" in template
+    assert "cs-client-wave-green" in template
+    assert "cs-client-wave-blue" in template
+    assert "cs-client-device" in template
+    assert "cs-client-gateway-a" in template
+    assert "cs-client-gateway-b" in template
+    assert "cs-rack-svg" in template
+    assert "cs-client-story-channels" in template
+    assert "is-active" in template
+    assert "АКТИВНЫЙ" in template
+    assert "Gateway A · сервер клиентов" in template
+    assert "выходной сервер" in template
+    assert "grid-template-columns:160px 190px minmax(430px,1fr) 210px" in css
+    assert "height:340px" in css
+    assert "body.page-cascade .cs-client-wave-green" in css
+    assert "body.page-cascade .cs-client-story-channel.is-active" in css
