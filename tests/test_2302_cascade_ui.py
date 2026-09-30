@@ -656,3 +656,12 @@ def test_gateway_a_b_a17_exact_mirrored_setup_geometry():
     assert '23.03 A17 - exact mirrored setup geometry' in css
     assert 'grid-template-columns:1fr 1fr' in css
     assert 'height:258px' in css
+
+
+def test_gateway_a_b_a18_setup_cards_do_not_clip_actions():
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "23.03 A18 - let mirrored setup cards stretch instead of clipping actions" in css
+    assert "height:auto!important" in css
+    assert "min-height:0!important" in css
+    assert "align-self:stretch" in css
