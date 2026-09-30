@@ -516,10 +516,8 @@
         </div>
 
         <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail">
-          <header class="xps2-section-head">
+          <header class="xps2-section-head cs-a11-setup-note">
             <div>
-              <div class="cnv1-card-kicker">НАСТРОЙКА GATEWAY B</div>
-              <h3>Подготовить выходной сервер</h3>
               <p>Создайте служебный доступ и передайте скачанный config на Gateway A.</p>
             </div>
           </header>
@@ -534,33 +532,37 @@
 
           <div class="cnv1-compact-protocol-grid cs-server-setup-dashboard cs-premium-setup-dashboard">
             <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
-              <header class="cnv1-compact-protocol-head">
+              <header class="cnv1-compact-protocol-head cs-a9-plain-head">
                 <div class="cnv1-compact-protocol-title">
-                  <div class="cnv1-compact-protocol-icon">B</div>
                   <div>
-                    <div class="cnv1-card-kicker">ВЫХОДНОЙ СЕРВЕР</div>
-                    <h3>Этот сервер — выход в интернет</h3>
-                    <p>Config передаётся только на Gateway A. Обычные клиенты не изменяются.</p>
+                    <h3>Подготовить Gateway B</h3>
                   </div>
                 </div>
               </header>
-              <div class="cs-export-row">
-                <div class="cnv1-compact-protocol-endpoint">
-                  <span>ЧТО БУДЕТ СОЗДАНО</span>
-                  <strong>Служебный доступ по {{ cascade_server.required_count }} каналам</strong>
-                  <small>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} реальных каналов сейчас готовы.</small>
+              <div class="cs-config-action-grid cs-b-export-grid">
+                <div class="cs-config-preview cs-b-export-preview {{ 'is-selected' if cascade_server.configured else '' }}">
+                  <div class="cs-config-preview-status">
+                    <i></i>
+                    <div>
+                      <strong>{{ 'Config готов' if cascade_server.configured else 'Config не создан' }}</strong>
+                      <small>{{ 'Служебный доступ создан. Передайте config на Gateway A.' if cascade_server.configured else 'Создайте служебный доступ для Gateway A.' }}</small>
+                    </div>
+                  </div>
+                  <div class="cs-config-preview-meta cs-b-export-meta">
+                    <div><span>Каналы</span><b>{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} готовы</b></div>
+                    <div><span>Выход</span><b>{{ cascade_local_ip or 'Не проверен' }}</b></div>
+                  </div>
                 </div>
-                <div class="cnv1-compact-protocol-actions">
+                <div class="cs-config-action-column cs-b-export-action">
                   <a class="button cs-cascade-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать config</a>
                 </div>
               </div>
             </article>
 
             <aside class="cs-exit-visual cs-readiness-shell cs-readiness-shell-b" aria-label="Готовность Gateway B">
-              <div class="cs-exit-visual-head">
+              <div class="cs-exit-visual-head cs-a9-readiness-head">
                 <div>
-                  <div class="cnv1-card-kicker">ГОТОВНОСТЬ GATEWAY B</div>
-                  <strong>Выходной сервер Cascade</strong>
+                  <h3>Готовность Gateway B</h3>
                 </div>
                 <span class="cs-route-state {{ 'is-ok' if cascade_server.ready else ('is-warn' if cascade_server.configured else '') }}">
                   {{ 'Готов' if cascade_server.ready else ('Настраивается' if cascade_server.configured else 'Ожидание') }}
@@ -581,7 +583,7 @@
                 <div class="cs-health-list cs-exit-health-list">
                   <div><span><i class="{{ 'ok' if cascade_server.configured else '' }}"></i>Config</span><b>{{ 'Создан' if cascade_server.configured else 'Не создан' }}</b></div>
                   <div><span><i class="{{ 'ok' if cascade_server.configured else '' }}"></i>Служебный доступ</span><b>{{ 'Создан' if cascade_server.configured else 'Нет' }}</b></div>
-                  <div><span><i class="{{ 'ok' if exit_tls_state.ready else '' }}"></i>TLS</span><b>{{ 'Готов' if exit_tls_state.ready else 'Нет' }}</b></div>
+                  <div><span><i class="{{ 'ok' if exit_tls_state.ready else '' }}"></i>TLS-каналы</span><b>{{ 'Готов' if exit_tls_state.ready else 'Нет' }}</b></div>
                   <div><span><i class="{{ 'ok' if cascade_local_ip else '' }}"></i>Выход в Internet</span><b>{{ cascade_local_ip or 'Не проверен' }}</b></div>
                 </div>
               </div>
