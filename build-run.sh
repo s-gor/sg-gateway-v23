@@ -70,14 +70,58 @@ Path(sys.argv[1]).write_text(
 )
 PYSOURCE
 
-# Public release payload: keep runtime resources, but do not ship readable
-# Python application source or development/test trees.
-for runtime_root in app engines hostd/sg_hostd scripts; do
-  if [[ -d "$STAGE/$runtime_root" ]]; then
-    python3 -m compileall -q -b -f --invalidation-mode unchecked-hash "$STAGE/$runtime_root"
-    find "$STAGE/$runtime_root" -type f -name '*.py' -delete
+# Public release payload: ship sourceless bytecode for every supported
+# system-Python line. Ubuntu 24 uses Python 3.12; Ubuntu 26 uses Python 3.14.
+# The installer activates only the matching bytecode tree before creating its
+# native virtualenv, so system Python upgrades do not produce "bad magic number".
+PYTHON_312="${SG_GATEWAY_PYTHON_312:-$(command -v python3.12 || true)}"
+PYTHON_314="${SG_GATEWAY_PYTHON_314:-$(command -v python3.14 || true)}"
+BYTECODE_ROOT="$STAGE/.sg-pyc"
+
+verify_build_python() {
+  local executable="$1" expected="$2" actual=""
+  [[ -x "$executable" ]] || { echo "[SG-Gateway Build] Python $expected compiler not found: $executable" >&2; exit 1; }
+  actual="$("$executable" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+  [[ "$actual" == "$expected" ]] || {
+    echo "[SG-Gateway Build] expected Python $expected compiler, got $actual ($executable)" >&2
+    exit 1
+  }
+}
+
+compile_runtime_bytecode() {
+  local version="$1" executable="$2" runtime_root="" pyc="" rel=""
+  local target="$BYTECODE_ROOT/$version"
+  verify_build_python "$executable" "$version"
+  rm -rf "$target"
+  mkdir -p "$target"
+
+  for runtime_root in app engines hostd/sg_hostd scripts; do
+    [[ -d "$STAGE/$runtime_root" ]] || continue
+    "$executable" -m compileall -q -b -f --invalidation-mode unchecked-hash "$STAGE/$runtime_root"
+    while IFS= read -r -d '' pyc; do
+      rel="${pyc#"$STAGE/"}"
+      mkdir -p "$target/$(dirname "$rel")"
+      cp -a "$pyc" "$target/$rel"
+    done < <(find "$STAGE/$runtime_root" -type f -name '*.pyc' -print0)
+    find "$STAGE/$runtime_root" -type f -name '*.pyc' -delete
     find "$STAGE/$runtime_root" -type d -name '__pycache__' -prune -exec rm -rf {} +
-  fi
+  done
+
+  [[ -f "$target/app/main.pyc" ]] || { echo "[SG-Gateway Build] Python $version app/main.pyc missing" >&2; exit 1; }
+  [[ -f "$target/app/production.pyc" ]] || { echo "[SG-Gateway Build] Python $version app/production.pyc missing" >&2; exit 1; }
+}
+
+compile_runtime_bytecode "3.12" "$PYTHON_312"
+compile_runtime_bytecode "3.14" "$PYTHON_314"
+
+# Keep 3.12 as the payload's compatibility/default tree. The installer always
+# replaces these files with the tree matching its system Python before import.
+cp -a "$BYTECODE_ROOT/3.12/." "$STAGE/"
+
+for runtime_root in app engines hostd/sg_hostd scripts; do
+  [[ -d "$STAGE/$runtime_root" ]] || continue
+  find "$STAGE/$runtime_root" -type f -name '*.py' -delete
+  find "$STAGE/$runtime_root" -type d -name '__pycache__' -prune -exec rm -rf {} +
 done
 rm -rf "$STAGE/tests" "$STAGE/docs" "$STAGE/tools" "$STAGE/.github"
 rm -f "$STAGE/SOURCE-SHA256SUMS"
@@ -156,6 +200,8 @@ verify_runtime() {
   fi
   [[ -f "$root/app/main.pyc" ]] || fail "Нет compiled app/main.pyc"
   [[ -f "$root/app/production.pyc" ]] || fail "Нет compiled app/production.pyc"
+  [[ -f "$root/.sg-pyc/3.12/app/main.pyc" ]] || fail "Нет Python 3.12 bytecode bundle"
+  [[ -f "$root/.sg-pyc/3.14/app/main.pyc" ]] || fail "Нет Python 3.14 bytecode bundle"
   [[ -f "$root/install.sh" ]] || fail "Нет installer"
 }
 
