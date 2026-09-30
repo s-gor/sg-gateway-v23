@@ -19,10 +19,13 @@ class RoutingRuntimeError(RuntimeError):
 # direct/warp tags remain accepted only so an existing server upgrades to the
 # privacy-conservative IPv4 behaviour instead of breaking or silently changing
 # address family.
-PUBLIC_ROUTING_TAGS = {"direct4", "direct6", "warp4", "warp6", "block"}
+PUBLIC_ROUTING_TAGS = {"direct4", "direct6", "warp4", "warp6", "cascade4", "cascade6", "block"}
 LEGACY_ROUTING_TAGS = {"direct", "warp"}
 ALLOWED_ROUTING_TAGS = PUBLIC_ROUTING_TAGS | LEGACY_ROUTING_TAGS
-MANAGED_OUTBOUND_TAGS = ALLOWED_ROUTING_TAGS | {"warp-core"}
+MANAGED_OUTBOUND_TAGS = ALLOWED_ROUTING_TAGS | {"warp-core", "cascade-core"}
+
+SHARED_ROUTING_INBOUND_TAG = "sg-shared-routing-in"
+SHARED_ROUTING_SOCKS_PORT = 10492
 
 
 def xray_config_path() -> Path:
@@ -148,6 +151,19 @@ def routing_capabilities() -> dict[str, bool]:
     except Exception:
         pass
 
+    cascade_enabled = False
+    cascade_ipv4 = False
+    cascade_ipv6 = False
+    try:
+        from app.cascade.runtime import enabled as cascade_is_enabled, family_capabilities as cascade_family_capabilities
+
+        cascade_enabled = bool(cascade_is_enabled())
+        cascade_families = cascade_family_capabilities() if cascade_enabled else {"ipv4": False, "ipv6": False}
+        cascade_ipv4 = cascade_enabled and bool(cascade_families.get("ipv4"))
+        cascade_ipv6 = cascade_enabled and bool(cascade_families.get("ipv6"))
+    except Exception:
+        pass
+
     return {
         # IPv4 is SG-Gateway's compatibility baseline.  A server that cannot
         # use it will fail at the actual outbound rather than exposing another
@@ -156,8 +172,11 @@ def routing_capabilities() -> dict[str, bool]:
         "direct6": native_ipv6,
         "warp4": warp_ipv4,
         "warp6": warp_ipv6,
+        "cascade4": cascade_ipv4,
+        "cascade6": cascade_ipv6,
         "block": True,
         "warp_enabled": warp_enabled,
+        "cascade_enabled": cascade_enabled,
     }
 
 
@@ -179,6 +198,14 @@ def validate_outbound_tag(tag: str) -> None:
     if tag == "warp6" and not caps["warp6"]:
         raise RoutingRuntimeError(
             "Выбран WARP · IPv6, но WARP IPv6 не готов или WARP выключен"
+        )
+    if tag == "cascade4" and not caps["cascade4"]:
+        raise RoutingRuntimeError(
+            "Выбран Cascade · IPv4, но второй SG-Gateway не настроен, выключен или IPv4 не готов"
+        )
+    if tag == "cascade6" and not caps["cascade6"]:
+        raise RoutingRuntimeError(
+            "Выбран Cascade · IPv6, но второй SG-Gateway не настроен, выключен или IPv6 не готов"
         )
 
 
@@ -206,7 +233,7 @@ def sanitize_managed_fragment(fragment: dict | None) -> dict:
         tag = str(raw.get("outboundTag") or "").strip().lower()
         if tag not in ALLOWED_ROUTING_TAGS:
             raise RoutingRuntimeError(
-                f"Routing rule {index}: разрешены только direct4, direct6, warp4, warp6 и block"
+                f"Routing rule {index}: разрешены только direct4, direct6, warp4, warp6, cascade4, cascade6 и block"
             )
         try:
             validate_outbound_tag(tag)
@@ -252,6 +279,34 @@ def load_managed_fragment() -> dict:
             # that known legacy defect to the strict IPv4 default. WARP
             # failures remain fail-closed and are never silently bypassed.
             return default_routing()
+
+        # Cascade rules stay persisted exactly as the user configured them.
+        # When Cascade is switched off, only the runtime view is paused:
+        # matching traffic is sent to the blackhole outbound instead of being
+        # silently leaked through a direct path. Re-enabling Cascade restores
+        # the original cascade4/cascade6 rules automatically.
+        try:
+            from app.cascade.runtime import enabled as cascade_is_enabled
+
+            cascade_active = bool(cascade_is_enabled())
+        except Exception:
+            cascade_active = False
+        if not cascade_active:
+            paused = json.loads(json.dumps(value))
+            paused_routing = paused.get("routing") if isinstance(paused, dict) else None
+            paused_rules = (
+                paused_routing.get("rules")
+                if isinstance(paused_routing, dict)
+                else None
+            )
+            if isinstance(paused_rules, list):
+                for item in paused_rules:
+                    if not isinstance(item, dict):
+                        continue
+                    tag = str(item.get("outboundTag") or "").strip().lower()
+                    if tag in {"cascade4", "cascade6"}:
+                        item["outboundTag"] = "block"
+                value = paused
     return sanitize_managed_fragment(value)
 
 
@@ -352,8 +407,52 @@ def build_managed_outbounds(existing_outbounds: list | None = None) -> list[dict
     managed.append(block)
     managed.extend((direct4, direct6))
     managed.extend(warp_bundle)
+
+    try:
+        from app.cascade.runtime import outbound as cascade_outbound, family_capabilities as cascade_family_capabilities
+
+        cascade = cascade_outbound(require_enabled=True)
+        if cascade is not None:
+            families = cascade_family_capabilities()
+            if families.get("ipv4"):
+                managed.append(family_gate_outbound("cascade4", 4, proxy_tag="cascade-core"))
+            if families.get("ipv6"):
+                managed.append(family_gate_outbound("cascade6", 6, proxy_tag="cascade-core"))
+            managed.append(json.loads(json.dumps(cascade)))
+    except ImportError:
+        pass
+    except Exception as exc:
+        raise RoutingRuntimeError(str(exc)) from exc
+
     managed.extend(rest)
     return managed
+
+
+def shared_routing_inbound() -> dict:
+    """Internal SOCKS ingress used by non-Xray protocols to share Routing."""
+    return {
+        "tag": SHARED_ROUTING_INBOUND_TAG,
+        "listen": "127.0.0.1",
+        "port": SHARED_ROUTING_SOCKS_PORT,
+        "protocol": "socks",
+        "settings": {"auth": "noauth", "udp": True},
+        "sniffing": {
+            "enabled": True,
+            "destOverride": ["http", "tls", "quic"],
+            "routeOnly": True,
+        },
+    }
+
+
+def ensure_shared_routing_inbound(source: list[dict] | None) -> list[dict]:
+    inbounds = [
+        dict(item)
+        for item in (source or [])
+        if isinstance(item, dict)
+        and str(item.get("tag") or "") != SHARED_ROUTING_INBOUND_TAG
+    ]
+    inbounds.append(shared_routing_inbound())
+    return inbounds
 
 
 def build_full_config(
@@ -368,6 +467,11 @@ def build_full_config(
             "inbounds": [],
             "outbounds": [],
         }
+
+    inbounds = config.get("inbounds")
+    config["inbounds"] = ensure_shared_routing_inbound(
+        inbounds if isinstance(inbounds, list) else []
+    )
 
     outbounds = config.get("outbounds")
     config["outbounds"] = build_managed_outbounds(

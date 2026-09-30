@@ -23,6 +23,7 @@ PUBLIC_ENDPOINTS = {
         "router_keenetic_subscription_v1",
     "sg_subscription_v1",
     "sg_device_subscription_v1",
+    "cascade_peer_state",
 }
 
 

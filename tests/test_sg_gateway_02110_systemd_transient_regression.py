@@ -94,13 +94,13 @@ def test_final_stage_mutations_use_retry_wrapper() -> None:
         assert text in INSTALL, text
 
 
-def test_build_acceptance_guards_restored() -> None:
+def test_build_protected_runtime_guards_present() -> None:
     for text in (
-        "SG_DEVICE_EXPANDED_CLEANUP_V1_LAST_CSS",
-        "recovery_restore_backup_route(name: str)",
-        "data-recovery-restore",
-        "SOURCE-SHA256SUMS missing files",
-        "sg-device-expanded-cleanup-v1.css",
-        "sg-recovery-restore-v1.css",
+        "RUNTIME-SHA256SUMS",
+        "protected runtime payload",
+        "readable Python source",
+        "app/main.pyc",
+        "app/production.pyc",
+        "Public release does not provide source extraction",
     ):
         assert text in BUILD, text

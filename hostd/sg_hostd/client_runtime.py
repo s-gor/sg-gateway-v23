@@ -1164,12 +1164,13 @@ def _render_xray_config(rows) -> str:
                 "sniffing": sniffing,
             })
 
-    if not inbounds:
-        raise ClientRuntimeError("У активных клиентов не выбран ни один Xray-профиль")
-
     try:
-        from app.routing.runtime import build_managed_outbounds
+        from app.routing.runtime import (
+            build_managed_outbounds,
+            ensure_shared_routing_inbound,
+        )
 
+        inbounds = ensure_shared_routing_inbound(inbounds)
         outbounds = build_managed_outbounds([])
     except Exception as exc:
         raise ClientRuntimeError(str(exc)) from exc
@@ -1553,11 +1554,20 @@ def _render_singbox_config(anytls_rows, tuic_rows, settings: dict[str, Any]) -> 
 
     if not inbounds:
         raise ClientRuntimeError("Нет активных клиентов AnyTLS или TUIC v5")
+    outbounds = [{
+        "type": "socks",
+        "tag": "sg-routing",
+        "server": "127.0.0.1",
+        "server_port": 10492,
+        "version": "5",
+    }]
+    final_outbound = "sg-routing"
+
     payload = {
         "log": {"level": "warn", "timestamp": True},
         "inbounds": inbounds,
-        "outbounds": [{"type": "direct", "tag": "direct"}],
-        "route": {"final": "direct"},
+        "outbounds": outbounds,
+        "route": {"final": final_outbound},
     }
     return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 

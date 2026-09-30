@@ -72,6 +72,7 @@ def test_selected_server_profiles_render_without_clients(monkeypatch):
     assert [item["tag"] for item in config["inbounds"]] == [
         "sg-vless-reality-tcp",
         "sg-vless-xhttp-reality",
+        "sg-shared-routing-in",
     ]
     assert config["inbounds"][0]["settings"]["clients"] == []
     assert config["inbounds"][1]["settings"]["clients"] == []

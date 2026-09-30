@@ -45,12 +45,18 @@ def _close(a: float, b: float, tolerance: float = 1.0) -> None:
     assert math.isclose(a, b, abs_tol=tolerance), (a, b)
 
 
-def _same_rail(page, selectors):
+def _framed_rail(page, selectors, viewport):
     geometry = {selector: rect(page, selector) for selector in selectors}
     root = geometry[selectors[0]]
-    for selector in selectors[1:]:
-        _close(root["x"], geometry[selector]["x"])
-        _close(root["width"], geometry[selector]["width"])
+    head = geometry[selectors[1]]
+
+    _close(root["x"] + 1.0, head["x"])
+    _close(root["width"] - 2.0, head["width"])
+
+    inset = 11.0 if viewport["width"] <= 760 else 19.0
+    for selector in selectors[2:]:
+        _close(root["x"] + inset, geometry[selector]["x"])
+        _close(root["width"] - 2 * inset, geometry[selector]["width"])
     return geometry
 
 
@@ -79,7 +85,7 @@ def test_02208_security_uses_canonical_rail_in_both_themes(tmp_path, monkeypatch
                     assert page.evaluate(
                         "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
                     )
-                    geometry = _same_rail(page, selectors)
+                    geometry = _framed_rail(page, selectors, viewport)
                     assert page.locator('#secv2-domain-input').is_visible()
                     assert page.locator('input[name="current_password"]').is_visible()
                     assert page.locator('input[name="new_password"]').is_visible()

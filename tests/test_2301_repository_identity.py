@@ -4,8 +4,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_2301_version_identity():
-    assert (ROOT / "VERSION").read_text().strip() == "0.1.0-023.01"
+def test_2303_working_version_keeps_2301_stable_base():
+    assert (ROOT / "VERSION").read_text().strip() == "0.1.0-023.03"
     assert (ROOT / "DEVELOPMENT-VERSION").read_text().strip() == "0.1.0-023.01"
     assert (ROOT / "BUILD-ID").read_text().strip() == "STABLE-02301"
 

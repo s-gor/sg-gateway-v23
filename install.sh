@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-VERSION="0.1.0-023.01"
-INSTALLER_BUILD="02301-full-clean-dual-stack"
+VERSION="0.1.0-023.03"
+INSTALLER_BUILD="02303-full-clean-dual-stack"
 SOURCE_DIR="${SG_GATEWAY_SOURCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
 INSTALL_TMP_ROOT="${SG_GATEWAY_INSTALL_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"
 PREFIX="/opt/sg-gateway"
 CONFIG_DIR="/etc/sg-gateway"
 DATA_DIR="/var/lib/sg-gateway"
 LOG_DIR="/var/log/sg-gateway"
-INSTALL_LOG="/var/log/sg-gateway-installer-02301.log"
+INSTALL_LOG="/var/log/sg-gateway-installer-02303.log"
 BACKUP_ROOT="/root/sg-gateway-backups"
-RESUME_FILE="/root/sg-gateway-02301-installer-resume.env"
+RESUME_FILE="/root/sg-gateway-02303-installer-resume.env"
 MIHOMO_VERSION="v1.19.29"
 SING_BOX_VERSION="1.13.14"
 WGCF_CLI_VERSION="v0.3.6"
@@ -39,6 +39,7 @@ AWG3_TOOLS_VENDOR_FILE="amneziawg-tools-3.0.20260805.tar.gz"
 AWG3_GO_VENDOR_FILE="amneziawg-go-linux-amd64-v3.0.0"
 
 DEFAULT_PANEL_PORT="63443"
+PUBLIC_EDGE_PORT="443"
 DEFAULT_XRAY_PORT="443"
 DEFAULT_AWG_PORT="585"
 DEFAULT_AWG3_PORT="586"
@@ -110,6 +111,8 @@ MANAGED_PATHS=(
   etc/systemd/system/sg-gateway-awg.service
   etc/systemd/system/sg-gateway-awg3.service
   etc/systemd/system/sg-gateway-singbox.service
+  etc/systemd/system/sg-gateway-cascade.service
+  etc/systemd/system/sg-gateway-cascade-awg-ingress.service
   etc/systemd/system/sg-gateway-udp-edge.service
   etc/systemd/system/mihomo.service
   etc/nginx/nginx.conf
@@ -208,13 +211,19 @@ require_supported_ubuntu() {
     echo "Не удалось определить операционную систему. Требуется Ubuntu." >&2
     exit 1
   fi
-  # shellcheck disable=SC1091
-  . /etc/os-release
-  if [[ "${ID:-}" != "ubuntu" ]]; then
-    printf 'Требуется Ubuntu. Обнаружено: %s\n' "${PRETTY_NAME:-неизвестная система}" >&2
+
+  # Read OS metadata in command-substitution subshells.  /etc/os-release also
+  # defines VERSION, so sourcing it in the installer shell would overwrite the
+  # SG-Gateway release VERSION used by the final summary.
+  local os_id="" os_pretty=""
+  os_id="$(. /etc/os-release; printf '%s' "${ID:-}")"
+  os_pretty="$(. /etc/os-release; printf '%s' "${PRETTY_NAME:-Ubuntu}")"
+
+  if [[ "$os_id" != "ubuntu" ]]; then
+    printf 'Требуется Ubuntu. Обнаружено: %s\n' "${os_pretty:-неизвестная система}" >&2
     exit 1
   fi
-  printf '[SG-Gateway] Поддерживаемая система: %s\n' "${PRETTY_NAME:-Ubuntu}"
+  printf '[SG-Gateway] Поддерживаемая система: %s\n' "${os_pretty:-Ubuntu}"
 }
 
 prepare_log() {
@@ -349,7 +358,7 @@ show_service_diagnostics() {
     local service
     echo "===== SERVICE DIAGNOSTICS ====="
     for service in sg-gateway.service sg-hostd.service xray.service mihomo.service \
-      sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-singbox.service nginx.service; do
+      sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-singbox.service sg-gateway-cascade.service nginx.service; do
       if systemctl cat "$service" >/dev/null 2>&1; then
         echo "===== ${service} ====="
         systemctl is-active "$service" 2>/dev/null || true
@@ -381,7 +390,7 @@ restore_backup() {
   printf "\n%s[SG-Gateway] [ОТКАТ]%s Восстанавливаю предыдущую установку SG-Gateway.\n" "$YELLOW" "$RESET"
 
   systemctl stop sg-gateway.service sg-hostd.service xray.service mihomo.service \
-    sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-singbox.service nginx.service >/dev/null 2>&1 || true
+    sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-singbox.service sg-gateway-cascade.service nginx.service >/dev/null 2>&1 || true
   rollback_remove_managed_paths /
 
   if [[ -f "$BACKUP_DIR/managed-paths.tar" ]]; then
@@ -655,9 +664,36 @@ read_tty() {
   printf -v "$target" '%s' "$value"
 }
 
+hash_admin_password() {
+  local password="$1"
+  ADMIN_PASSWORD="$password"
+  ADMIN_PASSWORD_HASH="$(python3 - "$password" <<'PYADMINHASH'
+import base64, hashlib, os, sys
+password=sys.argv[1]
+salt=os.urandom(16)
+rounds=310000
+digest=hashlib.pbkdf2_hmac('sha256',password.encode('utf-8'),salt,rounds)
+print(f"pbkdf2_sha256${rounds}${base64.urlsafe_b64encode(salt).decode()}${base64.urlsafe_b64encode(digest).decode()}")
+PYADMINHASH
+)"
+}
+
 read_password() {
   local first="" second=""
   local timeout_seconds=300
+  local password_file="${SG_GATEWAY_ADMIN_PASSWORD_FILE:-}"
+
+  if [[ -n "$password_file" ]]; then
+    [[ -f "$password_file" ]] || fail "файл пароля администратора не найден: $password_file"
+    [[ -r "$password_file" ]] || fail "файл пароля администратора недоступен для чтения: $password_file"
+    first="$(cat -- "$password_file")"
+    first="${first%$'\r'}"
+    (( ${#first} >= 8 )) || fail "пароль администратора в файле должен содержать не менее 8 символов"
+    hash_admin_password "$first"
+    printf '[SG-Gateway] Пароль администратора получен из защищённого файла.\n'
+    return 0
+  fi
+
   require_interactive_tty
   printf '\n[SG-Gateway] Требуется задать пароль администратора панели.\n'
   printf '[SG-Gateway] Ввод выполняется в текущем терминале; символы пароля не отображаются.\n' > /dev/tty
@@ -682,16 +718,7 @@ read_password() {
       printf "%sПароли не совпадают.%s\n" "$YELLOW" "$RESET" > /dev/tty
       continue
     fi
-    ADMIN_PASSWORD="$first"
-    ADMIN_PASSWORD_HASH="$(python3 - "$first" <<'PYADMINHASH'
-import base64, hashlib, os, sys
-password=sys.argv[1]
-salt=os.urandom(16)
-rounds=310000
-digest=hashlib.pbkdf2_hmac('sha256',password.encode('utf-8'),salt,rounds)
-print(f"pbkdf2_sha256${rounds}${base64.urlsafe_b64encode(salt).decode()}${base64.urlsafe_b64encode(digest).decode()}")
-PYADMINHASH
-)"
+    hash_admin_password "$first"
     return 0
   done
 }
@@ -1150,17 +1177,34 @@ collect_automatic_parameters() {
   REALITY_SNI="$DEFAULT_REALITY_SNI"
   CREATE_SG_ADMIN="1"
 
-  printf "[SG-Gateway] Публичный IP: %s\n" "$PUBLIC_ADDRESS"
-  printf "[SG-Gateway] Страна сервера: %s\n" "${COUNTRY_CODE^^}"
-  printf "[SG-Gateway] Имя сервера: %s\n" "$SERVER_NAME"
-  printf "[SG-Gateway] Панель: TCP %s\n" "$PANEL_PORT"
-  printf "[SG-Gateway] VLESS Reality TCP: публичный %s -> 127.0.0.1:%s\n" \
-    "$XRAY_PORT" "$REALITY_INTERNAL_PORT"
-  printf "[SG-Gateway] AmneziaWG: UDP %s\n" "$AWG_PORT"
-  printf "[SG-Gateway] Первый VPN-клиент sg-admin будет создан автоматически.\n"
-
   read_password
   SECRET_KEY="$(openssl rand -hex 32)"
+}
+
+activate_packaged_python_bytecode() {
+  local root="$1" version="" bundle=""
+  version="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+  bundle="$root/.sg-pyc/$version"
+
+  if [[ ! -d "$bundle" ]]; then
+    echo "SG-Gateway runtime does not include bytecode for system Python $version." >&2
+    echo "Supported packaged runtimes: $(find "$root/.sg-pyc" -mindepth 1 -maxdepth 1 -type d -printf '%f ' 2>/dev/null | xargs)" >&2
+    return 1
+  fi
+
+  for runtime_root in app engines hostd/sg_hostd scripts; do
+    [[ -d "$root/$runtime_root" ]] || continue
+    find "$root/$runtime_root" -type f -name '*.pyc' -delete
+    find "$root/$runtime_root" -type d -name '__pycache__' -prune -exec rm -rf {} +
+  done
+  cp -a "$bundle/." "$root/"
+  rm -rf "$root/.sg-pyc"
+
+  [[ -f "$root/app/main.pyc" && -f "$root/app/production.pyc" ]] || {
+    echo "Selected Python $version runtime is incomplete." >&2
+    return 1
+  }
+  printf '[SG-Gateway] Python runtime: %s bytecode selected.\n' "$version"
 }
 
 stage_backup_and_prepare() {
@@ -1171,6 +1215,7 @@ stage_backup_and_prepare() {
   rm -rf "$PREFIX"
   install -d -m 0755 "$PREFIX.new"
   cp -a "$SOURCE_DIR/." "$PREFIX.new/"
+  activate_packaged_python_bytecode "$PREFIX.new"
   # Vendor archives are installation media, not runtime data. Keep them only
   # in the source/repository and out of /opt to avoid wasting server disk.
   rm -rf "$PREFIX.new/vendor/cores"
@@ -1625,12 +1670,14 @@ stage_python_and_source_check() {
       "$PREFIX/.venv/bin/python" -c \
       'import app.install_seed, app.main; print("Application imports as service user: OK")'
   )
-  runuser -u "$PANEL_USER" -- test -r "$PREFIX/app/main.py"
+  (
+    cd "$PREFIX"
+    runuser -u "$PANEL_USER" -- "$PREFIX/.venv/bin/python" -c \
+      'import importlib.util; assert importlib.util.find_spec("app.main") is not None; print("Application module: OK")'
+  )
   (
     cd "$PREFIX"
     "$PREFIX/.venv/bin/python" - <<'PY'
-import ast
-import re
 from pathlib import Path
 from jinja2 import Environment
 
@@ -1639,40 +1686,7 @@ env = Environment()
 for path in sorted(root.rglob("*.html")):
     env.parse(path.read_text(encoding="utf-8"))
 
-main_tree = ast.parse(Path("app/main.py").read_text(encoding="utf-8"))
-endpoints = set()
-for node in ast.walk(main_tree):
-    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-        continue
-    for decorator in node.decorator_list:
-        call = decorator if isinstance(decorator, ast.Call) else None
-        target = call.func if call is not None else decorator
-        if not (
-            isinstance(target, ast.Attribute)
-            and isinstance(target.value, ast.Name)
-            and target.value.id == "app"
-            and target.attr in {"get", "post", "route", "put", "delete", "patch"}
-        ):
-            continue
-        endpoints.add(node.name)
-        if call is not None:
-            for keyword in call.keywords:
-                if (
-                    keyword.arg == "endpoint"
-                    and isinstance(keyword.value, ast.Constant)
-                    and isinstance(keyword.value.value, str)
-                ):
-                    endpoints.add(keyword.value.value)
-
-missing = []
-for path in sorted(root.rglob("*.html")):
-    body = path.read_text(encoding="utf-8")
-    for endpoint in re.findall(r"url_for\(\s*['\"]([^'\"]+)", body):
-        if endpoint != "static" and endpoint not in endpoints:
-            missing.append(f"{path}: {endpoint}")
-if missing:
-    raise SystemExit("Unknown Flask endpoint(s): " + ", ".join(missing))
-print("Python/Jinja/Flask endpoints: OK")
+print("Jinja templates: OK")
 PY
   )
 }
@@ -1942,14 +1956,10 @@ EOF
     vless_encryption="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_ENCRYPTION || true)"
     vless_decryption="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_DECRYPTION || true)"
     vless_auth="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_AUTH || true)"
-    awg_private="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_PRIVATE_KEY)"
-    awg_public="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_PUBLIC_KEY)"
-    h1="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_H1)"
-    h2="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_H2)"
-    h3="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_H3)"
-    h4="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_AWG_H4)"
     [[ -n "$xray_private" && -n "$xray_public" && -n "$short_id" ]] || { echo "Не удалось прочитать существующие ключи Xray" >&2; return 1; }
-    [[ -n "$awg_private" && -n "$awg_public" && -n "$h1" && -n "$h2" && -n "$h3" && -n "$h4" ]] || { echo "Не удалось прочитать существующие ключи AmneziaWG" >&2; return 1; }
+    # AWG2/AWG3.0 legacy secrets are no longer part of the active runtime.
+    # AWG3.1 is provisioned independently at Stage 17, so a retry/update must
+    # not fail merely because old SG_GATEWAY_AWG_* values are absent.
   else
     if ! xray_keys="$(xray x25519 2>&1)"; then
       echo "xray x25519 завершился с ошибкой:" >&2
@@ -2279,6 +2289,10 @@ PYFULLUPLOAD
 stage_systemd_units() {
   # Old layered installers left overrides here. They must not survive a full install.
   rm -rf /etc/systemd/system/sg-hostd.service.d
+  # AWG Cascade uses ip netns. ProtectSystem=strict makes unlisted paths read-only,
+  # so create and explicitly allow the standard iproute2 namespace directory.
+  install -d -m 0755 /run/netns
+  install -d -m 0755 /run/amneziawg
   cat > /etc/systemd/system/sg-hostd.service <<EOF
 [Unit]
 Description=SG-Gateway privileged host helper
@@ -2305,7 +2319,7 @@ ProtectHome=true
 ProtectSystem=strict
 RuntimeDirectory=sg-gateway
 RuntimeDirectoryMode=0755
-ReadWritePaths=-/run/sg-gateway -${DATA_DIR} -${LOG_DIR} -${CONFIG_DIR} -/etc/mihomo -/var/lib/mihomo -/etc/sing-box -/var/lib/sing-box -/var/log/sing-box -/usr/local/etc/xray -/usr/local/share/xray -/etc/amnezia -/etc/sysctl.d -/etc/nginx -/etc/letsencrypt -/var/www/sg-gateway-acme -/var/www/sg-gateway-placeholder -/etc/systemd/system/sg-gateway.service.d
+ReadWritePaths=-/run/sg-gateway -/run/netns -/run/amneziawg -${DATA_DIR} -${LOG_DIR} -${CONFIG_DIR} -/etc/mihomo -/var/lib/mihomo -/etc/sing-box -/var/lib/sing-box -/var/log/sing-box -/usr/local/etc/xray -/usr/local/share/xray -/etc/amnezia -/etc/sysctl.d -/etc/nginx -/etc/letsencrypt -/var/www/sg-gateway-acme -/var/www/sg-gateway-placeholder -/etc/systemd/system/sg-gateway.service.d
 
 [Install]
 WantedBy=multi-user.target
@@ -2339,6 +2353,8 @@ WantedBy=multi-user.target
 EOF
 
   install -m 0644 "$PREFIX/deploy/sg-gateway-singbox.service" /etc/systemd/system/sg-gateway-singbox.service
+  install -m 0644 "$PREFIX/deploy/sg-gateway-cascade.service" /etc/systemd/system/sg-gateway-cascade.service
+  install -m 0644 "$PREFIX/deploy/sg-gateway-cascade-awg-ingress.service" /etc/systemd/system/sg-gateway-cascade-awg-ingress.service
   install -m 0644 "$PREFIX/deploy/mihomo.service" /etc/systemd/system/mihomo.service
 
   install -d -m 0755 /etc/nginx/stream-conf.d /etc/nginx/sites-available /etc/nginx/sites-enabled
@@ -2503,6 +2519,8 @@ EOF
   nginx -t
   systemctl reload nginx.service
   systemctl daemon-reload
+  systemctl disable --now sg-gateway-cascade.service >/dev/null 2>&1 || true
+  systemctl enable --now sg-gateway-cascade-awg-ingress.service >/dev/null 2>&1 || true
   [[ "$(systemctl show -p User --value sg-hostd.service)" == "root" ]]
   [[ -z "$(systemctl show -p DropInPaths --value sg-hostd.service)" ]]
   if (( UPDATE_MODE == 0 )); then
@@ -2994,7 +3012,15 @@ PYXRAYLISTENER
   fi
   if [[ -f /etc/mihomo/config.yaml ]]; then
     /usr/local/bin/mihomo -t -f /etc/mihomo/config.yaml >/dev/null
-    systemctl is-active --quiet mihomo.service
+    # A valid idle Mihomo config is expected on a fresh/partially retried
+    # installation. The service itself is required to be active only when it
+    # was active before an in-place update.
+    if (( UPDATE_MODE == 1 )) && service_was_active_before_update mihomo.service; then
+      systemctl is-active --quiet mihomo.service
+      echo "Mihomo service state: restored active"
+    else
+      echo "Mihomo service state: inactive allowed; config valid"
+    fi
   fi
   if [[ -f /etc/amnezia/amneziawg/awg0.conf ]]; then
     grep -Eq '^ListenPort[[:space:]]*=[[:space:]]*585[[:space:]]*$' /etc/amnezia/amneziawg/awg0.conf || {
@@ -3075,7 +3101,7 @@ MANAGED_PATHS+=(
 
 create_backup() {
   install -d -m 0700 "$BACKUP_ROOT"
-  [[ -n "$BACKUP_DIR" ]] || BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02301"
+  [[ -n "$BACKUP_DIR" ]] || BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02303"
   install -d -m 0700 "$BACKUP_DIR"
 
   local existing=()
@@ -3093,7 +3119,7 @@ create_backup() {
   for service in \
     sg-hostd.service xray.service mihomo.service \
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service \
-    sg-gateway-singbox.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
+    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
     sg-gateway.service nginx.service; do
     active=0
     enabled=0
@@ -3116,7 +3142,7 @@ restore_backup() {
   systemctl stop \
     sg-gateway.service sg-hostd.service xray.service mihomo.service \
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service \
-    sg-gateway-singbox.service sg-gateway-naiveproxy.service nginx.service \
+    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service nginx.service \
     >/dev/null 2>&1 || true
 
   rollback_remove_managed_paths /
@@ -3145,7 +3171,7 @@ restore_backup() {
   local services=(
     sg-hostd.service xray.service mihomo.service
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service
-    sg-gateway-singbox.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service
+    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service
     sg-gateway.service nginx.service
   )
 
@@ -3223,7 +3249,7 @@ stage_prepare_install_context() {
 
   AWG_PORT="$DEFAULT_AWG_PORT"
   AWG3_PORT="$DEFAULT_AWG3_PORT"
-  BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02301"
+  BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02303"
 }
 
 stage_vendor_media_contract() {
@@ -3236,12 +3262,13 @@ stage_backup_and_prepare() {
   systemctl stop \
     sg-gateway.service sg-hostd.service xray.service mihomo.service \
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service \
-    sg-gateway-singbox.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
+    sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
     >/dev/null 2>&1 || true
 
   rm -rf "$PREFIX.new" "$PREFIX"
   install -d -m 0755 "$PREFIX.new"
   cp -a "$SOURCE_DIR/." "$PREFIX.new/"
+  activate_packaged_python_bytecode "$PREFIX.new"
   rm -rf "$PREFIX.new/vendor/cores"
   rm -f "$PREFIX.new/install.sh"
   mv "$PREFIX.new" "$PREFIX"
@@ -3429,7 +3456,7 @@ restore_update_runtime_services() {
   local service
   for service in \
     mihomo.service sg-gateway-awg.service sg-gateway-awg3.service \
-    sg-gateway-awg31.service sg-gateway-singbox.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service; do
+    sg-gateway-awg31.service sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service; do
     if service_was_enabled_before_update "$service"; then
       systemctl_with_retry enable "$service"
     fi
@@ -3556,7 +3583,6 @@ run_interactive_stage() {
 
   CURRENT_STAGE="$number"
   CURRENT_LABEL="Этап ${number}/${TOTAL_STAGES} · ${label}"
-  printf '%s[SG-Gateway] [..]%s %s\n' "$GREEN" "$RESET" "$CURRENT_LABEL"
 
   # This stage must stay in the foreground: it reads the administrator
   # password from /dev/tty. run_stage/run_quiet execute their functions in a
@@ -3577,9 +3603,9 @@ main() {
   prepare_log
   export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8
 
-  printf '\n%s[SG-Gateway]%s Запускаю полный мастер SG-Gateway 0.1.0-023.01 · 22 этапа\n' "$CYAN" "$RESET"
+  printf '\n%s[SG-Gateway]%s Запускаю полный мастер SG-Gateway 0.1.0-023.03 · 22 этапа\n' "$CYAN" "$RESET"
   printf '[SG-Gateway] Технический журнал: %s\n' "$INSTALL_LOG"
-  printf '[SG-Gateway] Повторный запуск выполняется на этом же EC2. Домен не обязателен.\n\n'
+  printf '[SG-Gateway] Повторный запуск выполняется на этом же Server. Домен не обязателен.\n\n'
 
   run_stage 1 "Подготовка Ubuntu" bootstrap_packages
   run_interactive_stage 2 "Определение режима и параметров" stage_prepare_install_context
@@ -3630,7 +3656,7 @@ main() {
   printf '[SG-Gateway] Публичный IP: %s\n' "$PUBLIC_ADDRESS"
   printf '[SG-Gateway] Версия:       %s\n' "$VERSION"
   printf '[SG-Gateway] Xray:         %s\n' "$(xray_installed_version)"
-  printf '[SG-Gateway] NaiveProxy:   %s · TCP %s\n' "$NAIVEPROXY_VERSION" "$NAIVEPROXY_PORT"
+  printf '[SG-Gateway] NaiveProxy:   %s · TCP %s\n' "$NAIVEPROXY_VERSION" "$PUBLIC_EDGE_PORT"
   local final_https_domain=""
   final_https_domain="$(saved_https_access)"
   if [[ -n "$final_https_domain" ]]; then
