@@ -3314,3 +3314,66 @@ body.page-cascade .cs-family-under-preview{
   display:none!important
 }
 
+/* 23.03 A16 - Gateway A/B setup modules are visual twins */
+body.page-cascade .cs-premium-setup-dashboard>.cs-single-setup-card{
+  min-height:258px
+}
+body.page-cascade .cs-a-work-module,
+body.page-cascade .cs-b-work-module{
+  width:100%;
+  display:grid;
+  gap:12px
+}
+body.page-cascade .cs-a-work-module .cs-config-preview,
+body.page-cascade .cs-b-work-module .cs-config-preview{
+  min-height:118px;
+  padding:16px 18px
+}
+body.page-cascade .cs-a-import-meta,
+body.page-cascade .cs-b-export-meta{
+  grid-template-columns:1fr 1fr;
+  gap:8px 22px
+}
+body.page-cascade .cs-a-action-stack{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px
+}
+body.page-cascade .cs-a-full-action,
+body.page-cascade .cs-b-export-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:50px!important;
+  height:50px!important;
+  margin:0;
+  box-sizing:border-box
+}
+body.page-cascade .cs-a-action-stack .cs-file-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important
+}
+body.page-cascade .cs-config-preview-hidden-value{
+  display:none!important
+}
+body.page-cascade .cs-readiness-shell.cs-readiness-shell-a,
+body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{
+  padding-top:18px
+}
+body.page-cascade .cs-client-readiness-overview,
+body.page-cascade .cs-readiness-shell-b .cs-exit-overview{
+  min-height:200px;
+  grid-template-columns:190px minmax(300px,1fr);
+  gap:22px;
+  padding:16px 20px
+}
+@media(max-width:1180px){
+  body.page-cascade .cs-readiness-shell.cs-readiness-shell-a,
+  body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{padding-top:16px}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-a-import-meta,
+  body.page-cascade .cs-b-export-meta{grid-template-columns:1fr}
+}
+
