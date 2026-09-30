@@ -596,3 +596,21 @@ def test_gateway_b_a14_work_module_is_compact_and_full_width():
     assert "width:100%!important" in css
     assert "min-height:258px" in css
     assert "gap:22px" in css
+
+
+def test_gateway_a_a15_removes_ip_family_controls_and_uses_full_width_actions():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    source = Path("app/main.py").read_text(encoding="utf-8")
+
+    client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
+    assert "cs-a-work-module" in client_part
+    assert "cs-a-action-stack" in client_part
+    assert "cs-a-full-action" in client_part
+    assert 'name="ipv4_ready"' not in client_part
+    assert 'name="ipv6_ready"' not in client_part
+    import_route = source[source.index("def cascade_import():"):source.index("return redirect(url_for(\"cascade\"))", source.index("def cascade_import():"))]
+    assert "ipv4_ready=" not in import_route
+    assert "ipv6_ready=" not in import_route
+    assert "body.page-cascade .cs-a-work-module" in css
+    assert "width:100%!important" in css
