@@ -1181,6 +1181,32 @@ collect_automatic_parameters() {
   SECRET_KEY="$(openssl rand -hex 32)"
 }
 
+activate_packaged_python_bytecode() {
+  local root="$1" version="" bundle=""
+  version="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+  bundle="$root/.sg-pyc/$version"
+
+  if [[ ! -d "$bundle" ]]; then
+    echo "SG-Gateway runtime does not include bytecode for system Python $version." >&2
+    echo "Supported packaged runtimes: $(find "$root/.sg-pyc" -mindepth 1 -maxdepth 1 -type d -printf '%f ' 2>/dev/null | xargs)" >&2
+    return 1
+  fi
+
+  for runtime_root in app engines hostd/sg_hostd scripts; do
+    [[ -d "$root/$runtime_root" ]] || continue
+    find "$root/$runtime_root" -type f -name '*.pyc' -delete
+    find "$root/$runtime_root" -type d -name '__pycache__' -prune -exec rm -rf {} +
+  done
+  cp -a "$bundle/." "$root/"
+  rm -rf "$root/.sg-pyc"
+
+  [[ -f "$root/app/main.pyc" && -f "$root/app/production.pyc" ]] || {
+    echo "Selected Python $version runtime is incomplete." >&2
+    return 1
+  }
+  printf '[SG-Gateway] Python runtime: %s bytecode selected.\n' "$version"
+}
+
 stage_backup_and_prepare() {
   create_backup
   systemctl stop sg-gateway.service sg-hostd.service xray.service mihomo.service \
@@ -1189,6 +1215,7 @@ stage_backup_and_prepare() {
   rm -rf "$PREFIX"
   install -d -m 0755 "$PREFIX.new"
   cp -a "$SOURCE_DIR/." "$PREFIX.new/"
+  activate_packaged_python_bytecode "$PREFIX.new"
   # Vendor archives are installation media, not runtime data. Keep them only
   # in the source/repository and out of /opt to avoid wasting server disk.
   rm -rf "$PREFIX.new/vendor/cores"
