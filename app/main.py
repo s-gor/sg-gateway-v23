@@ -951,8 +951,6 @@ def create_app() -> Flask:
             result = import_cascade_bundle(
                 document,
                 name=str(request.form.get("name") or "Gateway B").strip() or "Gateway B",
-                ipv4_ready=bool(request.form.get("ipv4_ready")),
-                ipv6_ready=bool(request.form.get("ipv6_ready")),
             )
             push_cascade_peer_state(result)
             flash(
