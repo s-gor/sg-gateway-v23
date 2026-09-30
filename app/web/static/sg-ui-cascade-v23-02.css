@@ -3284,3 +3284,33 @@ body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{
   body.page-cascade .cs-b-export-meta{grid-template-columns:1fr}
 }
 
+/* 23.03 A15 - Gateway A matches Gateway B working-module layout; IP family is automatic */
+body.page-cascade .cs-a-work-module{
+  display:grid;
+  grid-template-rows:auto auto;
+  gap:12px
+}
+body.page-cascade .cs-a-work-module .cs-config-preview{
+  min-height:118px;
+  padding:16px 18px
+}
+body.page-cascade .cs-a-action-stack{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px
+}
+body.page-cascade .cs-a-full-action,
+body.page-cascade .cs-a-action-stack .cs-file-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:50px!important;
+  height:50px!important;
+  margin:0;
+  box-sizing:border-box
+}
+body.page-cascade .cs-a-work-module + .cs-family,
+body.page-cascade .cs-family-under-preview{
+  display:none!important
+}
+
