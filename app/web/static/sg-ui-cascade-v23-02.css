@@ -3377,3 +3377,53 @@ body.page-cascade .cs-readiness-shell-b .cs-exit-overview{
   body.page-cascade .cs-b-export-meta{grid-template-columns:1fr}
 }
 
+/* 23.03 A17 - exact mirrored setup geometry */
+body.page-cascade .cs-a-work-module.cs-b-work-module{
+  grid-template-rows:auto 50px
+}
+body.page-cascade .cs-a-work-module.cs-b-work-module .cs-b-export-preview{
+  min-height:118px;
+  padding:16px 18px
+}
+body.page-cascade .cs-a-twin-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  height:50px
+}
+body.page-cascade .cs-a-twin-button,
+body.page-cascade .cs-a-twin-actions .cs-file-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:50px!important;
+  height:50px!important;
+  margin:0!important;
+  box-sizing:border-box
+}
+body.page-cascade .cs-client-setup-dashboard>.cs-single-setup-card,
+body.page-cascade .cs-server-setup-dashboard>.cs-single-setup-card{
+  min-height:258px;
+  height:258px
+}
+body.page-cascade .cs-client-setup-dashboard .cs-a9-plain-head,
+body.page-cascade .cs-server-setup-dashboard .cs-a9-plain-head{
+  min-height:50px;
+  height:50px;
+  margin-bottom:12px
+}
+body.page-cascade .cs-client-readiness-visual,
+body.page-cascade .cs-readiness-shell-b{
+  min-height:258px
+}
+@media(max-width:760px){
+  body.page-cascade .cs-a-twin-actions{
+    grid-template-columns:1fr;
+    height:auto
+  }
+  body.page-cascade .cs-client-setup-dashboard>.cs-single-setup-card,
+  body.page-cascade .cs-server-setup-dashboard>.cs-single-setup-card{
+    height:auto
+  }
+}
+
