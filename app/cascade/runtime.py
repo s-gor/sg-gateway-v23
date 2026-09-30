@@ -289,13 +289,13 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
     except CascadeBundleError as exc:
         raise CascadeError(str(exc)) from exc
     rows = {str(item["id"]): dict(item) for item in parsed["channels"]}
-    selected_ids = list(parsed.get("selected_channels") or rows.keys())
+    selected_ids = list(parsed.get("selected_channels") or rows.keys())[:4]
     selected_set = set(selected_ids)
     channels = {}
     for channel_id, title, kind, engine in CHANNEL_SPECS:
-        if channel_id not in selected_set:
-            continue
         row = rows.get(channel_id)
+        if row is None:
+            continue
         channels[channel_id] = {
             "id": channel_id,
             "title": title,
@@ -322,6 +322,7 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
         "active_channel": "",
         "bundle_created_at": str(parsed.get("created_at") or ""),
         "bundle_complete": bool(parsed.get("complete")),
+        "peer_control": dict(parsed.get("peer_control") or {}),
         "channels": channels,
         "requested_families": {"ipv4": bool(ipv4_ready), "ipv6": bool(ipv6_ready)},
         "families": {"ipv4": False, "ipv6": False},
@@ -329,6 +330,33 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
         "updated_at": _utc_now(),
     }
     _atomic_write_json(state_path(), payload, 0o600)
+    return overview()
+
+
+def set_selected_channels(channel_ids: list[str]) -> dict:
+    payload = _read_state()
+    channels = _channel_map(payload)
+    cleaned: list[str] = []
+    for item in channel_ids or []:
+        token = str(item or "").strip()
+        if token in channels and token not in cleaned:
+            cleaned.append(token)
+    if len(cleaned) != 4:
+        raise CascadeError("Выберите ровно 4 разных доступных канала Cascade")
+    payload["selected_channels"] = cleaned
+    payload["priority"] = list(cleaned)
+    manual = str(payload.get("manual_channel") or "")
+    if manual not in cleaned:
+        payload["manual_channel"] = ""
+        if str(payload.get("mode") or "auto") == "manual":
+            payload["mode"] = "priority"
+    payload["active_channel"] = _choose_active_channel(payload)
+    payload["updated_at"] = _utc_now()
+    _atomic_write_json(state_path(), payload, 0o600)
+    if bool(payload.get("enabled")):
+        _service_action("restart", required=True)
+        _refresh_xray_runtime()
+        _refresh_ingress_runtime()
     return overview()
 
 
@@ -839,6 +867,18 @@ def overview() -> dict:
         "last_test": state.get("last_test") if isinstance(state.get("last_test"), dict) else {},
         "mode": str(state.get("mode") or "auto"),
         "selected_channels": selected_ids,
+        "available_channels": [
+            {
+                "id": channel_id,
+                "title": str(item.get("title") or channel_id),
+                "engine": str(item.get("engine") or ""),
+                "ready": bool(item.get("ready")),
+                "status": str(item.get("status") or "unchecked"),
+            }
+            for channel_id, item in channels_map.items()
+            if isinstance(item, dict)
+        ],
+        "peer_control": dict(state.get("peer_control") or {}) if isinstance(state.get("peer_control"), dict) else {},
         "priority": [item for item in list(state.get("priority") or selected_ids) if item in selected_set],
         "manual_channel": str(state.get("manual_channel") or ""),
         "active_channel": str(state.get("active_channel") or ""),
