@@ -385,17 +385,20 @@ def test_gateway_b_uses_compact_traffic_soc_instead_of_protocol_cards():
     assert "body.page-cascade .cs-soc-facts" in css
 
 
-def test_gateway_b_uses_exactly_four_selectable_protocol_slots():
+def test_gateway_a_owns_four_selectable_protocol_slots_and_gateway_b_mirrors_them():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
     source = Path("app/main.py").read_text(encoding="utf-8")
+    client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
-    assert "Выберите четыре разных канала" in template
-    assert "range(4)" in template
-    assert "cascade_protocol_options" in template
-    assert "cascade_service_channels" in template
+    assert "4 КАНАЛА CASCADE · GATEWAY A" in client_part
+    assert "range(4)" in client_part
+    assert "cascade.available_channels" in client_part
+    assert "Сохранить 4 канала" in client_part
+    assert "Gateway B ничего не выбирает" in exit_part
+    assert "Сохранить 4 канала" not in exit_part
+    assert "ВЫБОР GATEWAY A" in exit_part
     assert "@app.post(\"/cascade/service-channels\")" in source
-    assert "grid-template-columns:repeat(4,minmax(0,1fr)) 220px" in css
+    assert "set_cascade_selected_channels" in source
 
 
 def test_gateway_b_story_has_distinct_a_b_internet_and_no_reserve_wall():
