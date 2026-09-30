@@ -96,12 +96,14 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "for channel in cascade_server.channels" in template
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
-    assert "Создать / скачать bundle" in template
+    assert "Создать / скачать config" in template
     assert "Служебный доступ по {{ cascade_server.required_count }} каналам" in template
     assert "cascade.ready_count < 1" in template
     assert "КАНАЛЫ ДО GATEWAY B" in template
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
-    assert "Название выходного сервера" in template
+    assert "Название выходного сервера" not in template
+    assert "data-config-preview" in template
+    assert "Config не выбран" in template
 
 
 def test_cascade_uses_four_real_channels_and_visual_priority():
@@ -217,7 +219,7 @@ def test_gateway_a_channels_are_before_mode_controls():
 
 def test_gateway_a_setup_channels_mode_order():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    setup = template.index("НАСТРОЙКА GATEWAY A")
+    setup = template.index("Импортировать Gateway B")
     channels = template.index("КАНАЛЫ ДО GATEWAY B")
     mode = template.index('id="cascade-mode"')
     assert setup < channels < mode
@@ -251,9 +253,9 @@ def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2303():
         "Проверить все каналы",
         "Отключить каскад",
         "Включить каскад",
-        "Создать / скачать bundle",
-        "Импортировать bundle",
-        "Выбрать файл",
+        "Создать / скачать config",
+        "Применить config",
+        "Выбрать config",
         "Сохранить режим",
     ):
         assert label in template
@@ -273,8 +275,8 @@ def test_cascade_file_and_import_buttons_have_identical_typography_and_order():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    file_pos = template.index("Выбрать файл")
-    import_pos = template.index("Импортировать bundle")
+    file_pos = template.index("Выбрать config")
+    import_pos = template.index("Применить config")
     assert file_pos < import_pos
     assert "font-family:inherit!important" in css
     assert "font-size:13px!important" in css
@@ -433,17 +435,17 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
     for token in (
-        "cs-setup-dashboard",
+        "cs-client-setup-dashboard",
         "cs-setup-visual",
-        "СХЕМА ПОДКЛЮЧЕНИЯ",
-        "Каскадная маршрутизация через Gateway B",
+        "Импортировать Gateway B",
+        "Готовность Gateway A",
         "cs-client-story-flow",
         "cs-client-device",
         "cs-client-gateway-a",
         "cs-client-story-channels",
         "cs-client-gateway-b",
         "cs-readiness-ring",
-        "ГОТОВНОСТЬ КАНАЛОВ",
+        "cs-readiness-shell-a",
         "cs-health-list",
         "TLS-каналы",
         "cs-traffic-placeholder",
@@ -473,7 +475,7 @@ def test_2303_gateway_b_compact_readiness_dashboard_contract():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
     assert 'cs-server-setup-dashboard' in template
-    assert 'class="cs-exit-visual"' in template
+    assert 'cs-readiness-shell-b' in template
     assert 'ГОТОВНОСТЬ GATEWAY B' in template
     assert 'Служебный доступ' in template
     assert 'TLS-каналы' in template
@@ -557,7 +559,7 @@ def test_gateway_a_client_server_story_matches_gateway_b_visual_language():
     assert "АКТИВНЫЙ" in template
     assert "Gateway A · сервер клиентов" in template
     assert "выходной сервер" in template
-    assert "grid-template-columns:160px 190px minmax(430px,1fr) 210px" in css
+    assert "grid-template-columns:minmax(170px,.78fr) minmax(215px,1fr) minmax(470px,2.15fr) minmax(220px,1fr)" in css
     assert "height:340px" in css
     assert "body.page-cascade .cs-client-wave-green" in css
     assert "body.page-cascade .cs-client-story-channel.is-active" in css
