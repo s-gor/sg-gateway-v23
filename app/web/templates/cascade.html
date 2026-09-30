@@ -165,10 +165,10 @@
                   </div>
                 </div>
               </header>
-              <form class="cs-import-form cs-a-work-module" data-config-import-form method="post" enctype="multipart/form-data" action="{{ url_for('cascade_import') }}">
+              <form class="cs-import-form cs-a-work-module cs-b-work-module" data-config-import-form method="post" enctype="multipart/form-data" action="{{ url_for('cascade_import') }}">
                 <input type="hidden" name="name" value="{{ cascade.name or 'Gateway B' }}" data-config-name-input>
                 <input type="hidden" name="ipv4_ready" value="1">
-                <div class="cs-config-preview" data-config-preview>
+                <div class="cs-config-preview cs-b-export-preview" data-config-preview>
                   <div class="cs-config-preview-status">
                     <i></i>
                     <div>
@@ -176,19 +176,19 @@
                       <small data-config-preview-subtitle>Выберите config, созданный на Gateway B</small>
                     </div>
                   </div>
-                  <div class="cs-config-preview-meta cs-a-import-meta" data-config-preview-meta>
+                  <div class="cs-config-preview-meta cs-a-import-meta cs-b-export-meta" data-config-preview-meta>
                     <div><span>Каналы</span><b data-config-preview-channels>0/4 готовы</b></div>
                     <div><span>Выход</span><b data-config-preview-host>—</b></div>
                     <b class="cs-config-preview-hidden-value" data-config-preview-name>Gateway B</b>
                     <b class="cs-config-preview-hidden-value" data-config-preview-family>IPv4</b>
                   </div>
                 </div>
-                <div class="cs-a-action-stack">
-                  <label class="button cs-cascade-action cs-file-button cs-a-full-action">
+                <div class="cs-a-twin-actions">
+                  <label class="button cs-cascade-action cs-file-button cs-a-twin-button">
                     Выбрать config
                     <input class="cs-file-input" type="file" name="bundle_file" accept=".json,application/json">
                   </label>
-                  <button class="button cs-cascade-action cs-a-full-action" type="submit">Применить config</button>
+                  <button class="button cs-cascade-action cs-a-twin-button" type="submit">Применить config</button>
                 </div>
               </form>
             </article>
