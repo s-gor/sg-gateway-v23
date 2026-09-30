@@ -539,7 +539,7 @@
                   </div>
                 </div>
               </header>
-              <div class="cs-config-action-grid cs-b-export-grid">
+              <div class="cs-b-work-module">
                 <div class="cs-config-preview cs-b-export-preview {{ 'is-selected' if cascade_server.configured else '' }}">
                   <div class="cs-config-preview-status">
                     <i></i>
@@ -553,9 +553,7 @@
                     <div><span>Выход</span><b>{{ cascade_local_ip or 'Не проверен' }}</b></div>
                   </div>
                 </div>
-                <div class="cs-config-action-column cs-b-export-action">
-                  <a class="button cs-cascade-action" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать config</a>
-                </div>
+                <a class="button cs-cascade-action cs-b-export-button" href="{{ url_for('cascade_bundle_export') }}">Создать / скачать config</a>
               </div>
             </article>
 
