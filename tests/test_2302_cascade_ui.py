@@ -607,10 +607,11 @@ def test_gateway_a_a15_removes_ip_family_controls_and_uses_full_width_actions():
     assert "cs-a-work-module" in client_part
     assert "cs-a-action-stack" in client_part
     assert "cs-a-full-action" in client_part
-    assert 'name="ipv4_ready"' not in client_part
-    assert 'name="ipv6_ready"' not in client_part
+    assert 'type="checkbox" name="ipv4_ready"' not in client_part
+    assert 'type="checkbox" name="ipv6_ready"' not in client_part
+    assert '<input type="hidden" name="ipv4_ready" value="1">' in client_part
     import_route = source[source.index("def cascade_import():"):source.index("return redirect(url_for(\"cascade\"))", source.index("def cascade_import():"))]
-    assert "ipv4_ready=" not in import_route
-    assert "ipv6_ready=" not in import_route
+    assert 'ipv4_ready=bool(request.form.get("ipv4_ready"))' in import_route
+    assert 'ipv6_ready=bool(request.form.get("ipv6_ready"))' in import_route
     assert "body.page-cascade .cs-a-work-module" in css
     assert "width:100%!important" in css
