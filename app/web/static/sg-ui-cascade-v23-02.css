@@ -3427,3 +3427,27 @@ body.page-cascade .cs-readiness-shell-b{
   }
 }
 
+/* 23.03 A18 - let mirrored setup cards stretch instead of clipping actions */
+body.page-cascade .cs-client-setup-dashboard,
+body.page-cascade .cs-server-setup-dashboard{
+  align-items:stretch
+}
+body.page-cascade .cs-client-setup-dashboard>.cs-single-setup-card,
+body.page-cascade .cs-server-setup-dashboard>.cs-single-setup-card{
+  height:auto!important;
+  min-height:0!important;
+  align-self:stretch
+}
+body.page-cascade .cs-client-readiness-visual,
+body.page-cascade .cs-readiness-shell-b{
+  min-height:0
+}
+body.page-cascade .cs-a-work-module.cs-b-work-module,
+body.page-cascade .cs-b-work-module{
+  align-self:stretch
+}
+body.page-cascade .cs-a-twin-actions,
+body.page-cascade .cs-b-export-button{
+  flex-shrink:0
+}
+
