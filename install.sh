@@ -3268,6 +3268,7 @@ stage_backup_and_prepare() {
   rm -rf "$PREFIX.new" "$PREFIX"
   install -d -m 0755 "$PREFIX.new"
   cp -a "$SOURCE_DIR/." "$PREFIX.new/"
+  activate_packaged_python_bytecode "$PREFIX.new"
   rm -rf "$PREFIX.new/vendor/cores"
   rm -f "$PREFIX.new/install.sh"
   mv "$PREFIX.new" "$PREFIX"
