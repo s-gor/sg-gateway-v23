@@ -615,3 +615,26 @@ def test_gateway_a_a15_removes_ip_family_controls_and_uses_full_width_actions():
     assert 'ipv6_ready=bool(request.form.get("ipv6_ready"))' in import_route
     assert "body.page-cascade .cs-a-work-module" in css
     assert "width:100%!important" in css
+
+
+def test_gateway_a_b_a16_setup_modules_are_visual_twins():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
+
+    client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
+    assert "cs-a-work-module" in client_part
+    assert "cs-b-work-module" in exit_part
+    assert "cs-a-import-meta" in client_part
+    assert "cs-b-export-meta" in exit_part
+    assert "<span>Каналы</span>" in client_part
+    assert "<span>Выход</span>" in client_part
+    assert "0/4 готовы" in client_part
+    assert "cs-a-full-action" in client_part
+    assert "cs-b-export-button" in exit_part
+    assert "cs-config-preview-hidden-value" in client_part
+    assert "meta.hidden = false" not in js
+    assert "/4 готовы" in js
+    assert "body.page-cascade .cs-a-work-module," in css
+    assert "body.page-cascade .cs-a-import-meta," in css
+    assert "body.page-cascade .cs-readiness-shell.cs-readiness-shell-a," in css
