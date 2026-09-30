@@ -2765,3 +2765,13 @@ body.page-cascade .cs-client-story-channel.is-active>b i{
     grid-column:auto
   }
 }
+
+
+/* 23.03 Gateway A -> Gateway B mirrored channel state. */
+.cs-peer-channel-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+.cs-peer-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:12px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel-soft);color:var(--muted);font-size:12px;}
+.cs-peer-meta span{display:inline-flex;gap:7px;align-items:center;min-width:0;}
+.cs-peer-meta b{color:var(--text);font-weight:800;}
+.cs-peer-mirror-section .state-active{border-color:rgba(96,218,151,.42);box-shadow:0 0 0 1px rgba(96,218,151,.08) inset;}
+@media(max-width:980px){.cs-peer-channel-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:640px){.cs-peer-channel-grid{grid-template-columns:1fr;}.cs-peer-meta{align-items:flex-start;flex-direction:column;}}
