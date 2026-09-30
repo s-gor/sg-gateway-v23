@@ -64,10 +64,16 @@ from app.cascade.runtime import (
     overview as cascade_overview,
     remove as remove_cascade,
     set_mode as set_cascade_mode,
+    set_selected_channels as set_cascade_selected_channels,
     set_role as set_cascade_role,
     clear_role as clear_cascade_role,
     test_all_channels as test_all_cascade_channels,
     test_connection as test_cascade_connection,
+)
+from app.cascade.peer_state import (
+    accept_peer_state as accept_cascade_peer_state,
+    peer_state_overview as cascade_peer_state_overview,
+    push_peer_state as push_cascade_peer_state,
 )
 from app.config import load_config
 from app.cpu_activity import collect_cpu_activity
@@ -851,6 +857,7 @@ def create_app() -> Flask:
             active_page="cascade",
             cascade=cascade_state,
             cascade_server=cascade_service_overview(),
+            cascade_peer=cascade_peer_state_overview(),
             cascade_protocol_options=cascade_service_channel_options(),
             cascade_identity=identity,
             cascade_local_ip=str(getattr(config, "public_address", "") or getattr(config, "host", "") or "").strip(),
@@ -890,11 +897,28 @@ def create_app() -> Flask:
                 request.form.get("channel_3", ""),
                 request.form.get("channel_4", ""),
             ]
-            set_cascade_service_channels(selected)
-            flash("Gateway B: сохранены 4 протокола Cascade.", "success")
-        except CascadeBundleError as exc:
-            flash(f"Протоколы Cascade не сохранены: {exc}", "error")
+            result = set_cascade_selected_channels(selected)
+            sync = push_cascade_peer_state(result)
+            flash(
+                "Gateway A: сохранены 4 канала Cascade."
+                + (" Gateway B обновлён." if sync.get("ok") else ""),
+                "success",
+            )
+        except CascadeError as exc:
+            flash(f"Каналы Cascade не сохранены: {exc}", "error")
         return redirect(url_for("cascade"))
+
+    @app.post("/cascade/peer-state")
+    def cascade_peer_state():
+        authorization = str(request.headers.get("Authorization") or "")
+        token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+        try:
+            payload = accept_cascade_peer_state(request.get_json(silent=True), token)
+        except PermissionError:
+            return jsonify({"ok": False, "error": "unauthorized"}), 401
+        except ValueError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        return jsonify({"ok": True, "received_at": payload.get("received_at", "")})
 
     @app.get("/cascade/bundle")
     def cascade_bundle_export():
@@ -930,6 +954,7 @@ def create_app() -> Flask:
                 ipv4_ready=bool(request.form.get("ipv4_ready")),
                 ipv6_ready=bool(request.form.get("ipv6_ready")),
             )
+            push_cascade_peer_state(result)
             flash(
                 f"Cascade bundle импортирован: {result['ready_count']}/{result['required_count']} каналов ожидают проверку.",
                 "success",
@@ -942,6 +967,7 @@ def create_app() -> Flask:
     def cascade_test_all():
         try:
             result = test_all_cascade_channels()
+            push_cascade_peer_state(result)
             flash(
                 f"Проверка каналов завершена: {result['ready_count']}/{result['required_count']} готовы.",
                 "success" if result["ready_count"] == result["required_count"] else "error",
@@ -981,11 +1007,12 @@ def create_app() -> Flask:
                 for item in raw_priority.replace("\n", ",").split(",")
                 if item.strip()
             ]
-            set_cascade_mode(
+            result = set_cascade_mode(
                 str(request.form.get("mode") or "auto"),
                 manual_channel=str(request.form.get("manual_channel") or ""),
                 priority=priority or None,
             )
+            push_cascade_peer_state(result)
             flash("Режим Каскада сохранён.", "success")
         except CascadeError as exc:
             flash(f"Режим Каскада не сохранён: {exc}", "error")
@@ -1017,7 +1044,8 @@ def create_app() -> Flask:
     @app.post("/cascade/enable")
     def cascade_enable():
         try:
-            enable_cascade()
+            result = enable_cascade()
+            push_cascade_peer_state(result)
             flash("Каскад включён. Связанные правила Routing восстановлены автоматически.", "success")
         except CascadeError as exc:
             flash(f"Каскад не включён: {exc}", "error")
@@ -1026,7 +1054,8 @@ def create_app() -> Flask:
     @app.post("/cascade/disable")
     def cascade_disable():
         try:
-            disable_cascade()
+            result = disable_cascade()
+            push_cascade_peer_state(result)
             flash(
                 "Каскад выключен. Связанные правила Routing поставлены на паузу; Bundle и результаты проверок сохранены.",
                 "success",
