@@ -74,7 +74,7 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     assert checked["complete"] is True
     assert len(checked["present"]) == 9
     assert checked["selected_channels"] == ["reality_tcp", "xhttp_reality", "awg31", "mieru"]
-    assert len(checked["channels"]) == 4
+    assert len(checked["channels"]) == 9
 
     partial = _bundle()
     partial["channels"] = [
@@ -209,16 +209,20 @@ def test_xray_adapter_preserves_reality_and_xhttp_contracts():
     assert xhttp["streamSettings"]["xhttpSettings"]["mode"] == "stream-one"
 
 
-def test_gateway_b_can_select_exactly_four_distinct_protocols(monkeypatch, tmp_path):
+def test_gateway_b_exposes_available_channels_and_does_not_own_four_channel_choice(monkeypatch, tmp_path):
     _env(monkeypatch, tmp_path)
+    monkeypatch.setattr(cascade_bundle, "_https_ready", lambda: True)
     selected = cascade_bundle.set_service_channels(
         ["anytls", "tuic", "naiveproxy", "xhttp_tls"]
     )
     assert selected == ("anytls", "tuic", "naiveproxy", "xhttp_tls")
     assert cascade_bundle.service_channel_ids() == selected
-    assert [item[0] for item in cascade_bundle._active_channel_specs()] == list(selected)
+    assert [item[0] for item in cascade_bundle._active_channel_specs()] == [
+        item[0] for item in cascade_bundle.CHANNEL_SPECS
+    ]
     assert cascade_bundle._service_access().split(",") == [
-        "anytls", "tuic", "naiveproxy", "xray_xhttp_tls"
+        cascade_bundle.ACCESS_TOKEN_BY_CHANNEL_ID[item[0]]
+        for item in cascade_bundle.CHANNEL_SPECS
     ]
 
     with pytest.raises(cascade_bundle.CascadeBundleError, match="ровно 4 разных"):
