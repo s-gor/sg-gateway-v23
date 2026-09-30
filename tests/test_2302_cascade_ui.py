@@ -638,3 +638,21 @@ def test_gateway_a_b_a16_setup_modules_are_visual_twins():
     assert "body.page-cascade .cs-a-work-module," in css
     assert "body.page-cascade .cs-a-import-meta," in css
     assert "body.page-cascade .cs-readiness-shell.cs-readiness-shell-a," in css
+
+
+def test_gateway_a_b_a17_exact_mirrored_setup_geometry():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
+
+    assert 'cs-a-work-module cs-b-work-module' in client_part
+    assert 'cs-config-preview cs-b-export-preview' in client_part
+    assert 'cs-a-import-meta cs-b-export-meta' in client_part
+    assert 'cs-a-twin-actions' in client_part
+    assert client_part.count('cs-a-twin-button') >= 2
+    assert 'cs-b-work-module' in exit_part
+    assert 'cs-b-export-preview' in exit_part
+    assert 'cs-b-export-meta' in exit_part
+    assert '23.03 A17 - exact mirrored setup geometry' in css
+    assert 'grid-template-columns:1fr 1fr' in css
+    assert 'height:258px' in css
