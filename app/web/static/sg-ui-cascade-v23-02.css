@@ -3196,3 +3196,35 @@ body.page-cascade .cs-readiness-shell .cs-a9-readiness-head h3{
   body.page-cascade .cs-premium-setup-dashboard .cs-config-action-column .cs-file-button{width:100%;min-width:0}
   body.page-cascade .cs-config-preview-meta{grid-template-columns:1fr}
 }
+
+/* 23.03 A13 - mirror Gateway A setup polish on Gateway B */
+body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{
+  padding-top:22px
+}
+body.page-cascade .cs-b-export-grid{
+  min-height:132px
+}
+body.page-cascade .cs-b-export-preview{
+  min-height:132px
+}
+body.page-cascade .cs-b-export-meta{
+  grid-template-columns:1fr 1fr
+}
+body.page-cascade .cs-b-export-action{
+  grid-template-rows:1fr;
+  align-items:center
+}
+body.page-cascade .cs-b-export-action .button{
+  width:205px;
+  min-width:205px;
+  box-sizing:border-box
+}
+@media(max-width:1180px){
+  body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{padding:18px 0 0}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-b-export-action{width:100%}
+  body.page-cascade .cs-b-export-action .button{width:100%;min-width:0}
+  body.page-cascade .cs-b-export-meta{grid-template-columns:1fr}
+}
+
