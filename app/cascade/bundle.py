@@ -129,11 +129,14 @@ def _https_ready() -> bool:
 
 
 def _active_channel_specs() -> tuple[tuple[str, str, str, str], ...]:
-    return _selected_specs()
+    # Gateway B exposes every transport it can actually provision. Gateway A
+    # decides which four are selected and in what priority order. HTTPS-only
+    # transports appear after panel TLS is ready.
+    return BASE_CHANNEL_SPECS + (HTTPS_CHANNEL_SPECS if _https_ready() else ())
 
 
 def _service_access() -> str:
-    return ",".join(ACCESS_TOKEN_BY_CHANNEL_ID[channel_id] for channel_id in service_channel_ids())
+    return ",".join(ACCESS_TOKEN_BY_CHANNEL_ID[channel_id] for channel_id, *_rest in _active_channel_specs())
 
 
 class CascadeBundleError(RuntimeError):
@@ -298,8 +301,9 @@ def ensure_service_bundle() -> dict:
         "required_count": len(specs),
         "ready": ready_count > 0,
         "complete": ready_count == len(specs),
-        "selected_channels": list(service_channel_ids()),
+        "selected_channels": [item["id"] for item in channels if item.get("ready")][:SERVICE_CHANNEL_COUNT],
         "channels": channels,
+        "peer_control": __import__("app.cascade.peer_state", fromlist=["peer_control_descriptor"]).peer_control_descriptor(),
     }
 
 
@@ -312,6 +316,7 @@ def public_bundle(bundle: dict) -> dict:
         "exit_address": str(bundle.get("exit_address") or ""),
         "exit_country_code": str(bundle.get("exit_country_code") or "unknown"),
         "selected_channels": [str(item) for item in bundle.get("selected_channels", []) if str(item)],
+        "peer_control": dict(bundle.get("peer_control") or {}) if isinstance(bundle.get("peer_control"), dict) else {},
         "channels": [
             {
                 "id": str(item.get("id") or ""),
@@ -367,7 +372,10 @@ def validate_bundle(document: object) -> dict:
         "exit_address": str(document.get("exit_address") or ""),
         "exit_country_code": str(document.get("exit_country_code") or "unknown"),
         "selected_channels": selected,
-        "channels": [by_id[key] for key in selected],
+        # Keep all portable credentials in the imported bundle. Gateway A
+        # selects exactly four from this available set.
+        "channels": [by_id[key] for key in supported_order if key in by_id],
+        "peer_control": dict(document.get("peer_control") or {}) if isinstance(document.get("peer_control"), dict) else {},
         "present": sorted(present),
         "missing": sorted(supported - present),
         "complete": len(selected) == SERVICE_CHANNEL_COUNT,
