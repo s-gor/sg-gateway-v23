@@ -13,6 +13,7 @@ from .runtime import (
     outbound,
     overview,
     set_mode,
+    set_selected_channels,
     test_all_channels,
 )
 
@@ -29,5 +30,6 @@ __all__ = [
     "outbound",
     "overview",
     "set_mode",
+    "set_selected_channels",
     "test_all_channels",
 ]
