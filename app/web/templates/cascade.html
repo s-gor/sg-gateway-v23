@@ -167,6 +167,7 @@
               </header>
               <form class="cs-import-form cs-a-work-module" data-config-import-form method="post" enctype="multipart/form-data" action="{{ url_for('cascade_import') }}">
                 <input type="hidden" name="name" value="{{ cascade.name or 'Gateway B' }}" data-config-name-input>
+                <input type="hidden" name="ipv4_ready" value="1">
                 <div class="cs-config-preview" data-config-preview>
                   <div class="cs-config-preview-status">
                     <i></i>
