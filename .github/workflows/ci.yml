@@ -20,6 +20,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Python
+        id: python312
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -92,7 +93,16 @@ jobs:
         run: python -m pytest -q tests
 
 
+      - name: Set up Python 3.14 for release bytecode
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
       - name: Build release package
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
         run: |
           bash ./build-run.sh
           ls -lh SG-Gateway-*-FULL.run SG-Gateway-*-FULL-SHA256.txt SG-Gateway-*-FULL-TRANSFER.zip
