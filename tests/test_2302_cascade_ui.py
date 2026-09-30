@@ -582,3 +582,17 @@ def test_gateway_b_setup_matches_gateway_a_a13_polish():
     assert "body.page-cascade .cs-readiness-shell.cs-readiness-shell-b" in css
     assert "body.page-cascade .cs-b-export-grid" in css
     assert "body.page-cascade .cs-b-export-action" in css
+
+
+def test_gateway_b_a14_work_module_is_compact_and_full_width():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)[1]
+
+    assert "cs-b-work-module" in exit_part
+    assert "cs-b-export-button" in exit_part
+    assert "cs-config-action-column cs-b-export-action" not in exit_part
+    assert "body.page-cascade .cs-b-work-module" in css
+    assert "width:100%!important" in css
+    assert "min-height:258px" in css
+    assert "gap:22px" in css
