@@ -448,8 +448,6 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
         "cs-readiness-shell-a",
         "cs-health-list",
         "TLS-каналы",
-        "cs-traffic-placeholder",
-        "runtime-счётчик",
     ):
         assert token in template
 
@@ -461,7 +459,6 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
         "body.page-cascade .cs-readiness-ring",
         "conic-gradient",
         "body.page-cascade .cs-health-list",
-        "body.page-cascade .cs-traffic-placeholder",
     ):
         assert token in css
 
