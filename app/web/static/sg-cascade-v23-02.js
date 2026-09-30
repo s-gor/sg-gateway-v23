@@ -26,8 +26,6 @@
       preview.classList.add("is-selected");
       if (title) title.textContent = "Config выбран";
       if (subtitle) subtitle.textContent = file.name;
-      if (meta instanceof HTMLElement) meta.hidden = false;
-
       const name = firstValue(data, ["name", "gateway_b.name", "gateway.name", "server.name", "metadata.name"]) || "Gateway B";
       const host = firstValue(data, ["public_host", "host", "gateway_b.host", "gateway.host", "server.host", "endpoint.host", "metadata.host"]) || "—";
       const rawChannels = data && typeof data === "object" ? (data.channels ?? data.gateway_b?.channels ?? data.cascade?.channels) : null;
@@ -38,7 +36,7 @@
 
       if (nameOut) nameOut.textContent = name;
       if (hostOut) hostOut.textContent = host;
-      if (channelsOut) channelsOut.textContent = `${channelCount || 4} Cascade`;
+      if (channelsOut) channelsOut.textContent = `${channelCount || 4}/4 готовы`;
       if (familyOut) familyOut.textContent = family;
       if (nameInput instanceof HTMLInputElement) nameInput.value = name;
     };
