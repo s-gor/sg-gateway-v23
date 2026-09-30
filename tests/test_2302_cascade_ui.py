@@ -473,7 +473,7 @@ def test_2303_gateway_b_compact_readiness_dashboard_contract():
 
     assert 'cs-server-setup-dashboard' in template
     assert 'cs-readiness-shell-b' in template
-    assert 'ГОТОВНОСТЬ GATEWAY B' in template
+    assert 'Готовность Gateway B' in template
     assert 'Служебный доступ' in template
     assert 'TLS-каналы' in template
     assert 'Выход в Internet' in template
@@ -494,7 +494,7 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
     assert "conn · —" not in template
     assert "Выход в Internet" in template
     assert "Служебный доступ" in template
-    assert ">TLS<" in template
+    assert "TLS-каналы" in template
     assert "grid-template-areas:\"num title state\"" in css
 
 
@@ -560,3 +560,25 @@ def test_gateway_a_client_server_story_matches_gateway_b_visual_language():
     assert "height:340px" in css
     assert "body.page-cascade .cs-client-wave-green" in css
     assert "body.page-cascade .cs-client-story-channel.is-active" in css
+
+
+def test_gateway_b_setup_matches_gateway_a_a13_polish():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)[1]
+    assert "cs-a11-setup-note" in exit_part
+    assert "Подготовить Gateway B" in exit_part
+    assert "cs-a9-plain-head" in exit_part
+    assert "cs-b-export-grid" in exit_part
+    assert "cs-b-export-preview" in exit_part
+    assert "Config не создан" in exit_part
+    assert "Config готов" in exit_part
+    assert "cs-a9-readiness-head" in exit_part
+    assert "Готовность Gateway B" in exit_part
+    assert "TLS-каналы" in exit_part
+    assert "НАСТРОЙКА GATEWAY B" not in exit_part
+    assert "Этот сервер — выход в интернет" not in exit_part
+    assert "body.page-cascade .cs-readiness-shell.cs-readiness-shell-b" in css
+    assert "body.page-cascade .cs-b-export-grid" in css
+    assert "body.page-cascade .cs-b-export-action" in css
