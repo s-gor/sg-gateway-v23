@@ -319,6 +319,32 @@
           </div>
         </section>
 
+        {% if cascade.configured %}
+        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail cs-exit-selector-section">
+          <header class="xps2-section-head">
+            <div>
+              <div class="cnv1-card-kicker">4 КАНАЛА CASCADE · GATEWAY A</div>
+              <h3>Выберите четыре канала и их начальный приоритет</h3>
+              <p>Gateway A выбирает каналы из доступов, полученных в bundle. Gateway B только показывает этот выбор и активный канал.</p>
+            </div>
+          </header>
+          <form class="cs-exit-protocol-form" method="post" action="{{ url_for('cascade_service_channels') }}">
+            {% for slot in range(4) %}
+            {% set selected_channel = cascade.selected_channels[slot] if cascade.selected_channels|length > slot else '' %}
+            <label class="cs-exit-protocol-slot">
+              <span>{{ '%02d' | format(slot + 1) }}</span>
+              <select name="channel_{{ slot + 1 }}" aria-label="Канал Cascade {{ slot + 1 }}">
+                {% for option in cascade.available_channels %}
+                <option value="{{ option.id }}" {% if option.id == selected_channel %}selected{% endif %}>{{ option.title }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            {% endfor %}
+            <button class="button cs-cascade-action" type="submit">Сохранить 4 канала</button>
+          </form>
+        </section>
+        {% endif %}
+
         <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail">
           <header class="xps2-section-head cs-channels-head">
             <div>
@@ -553,28 +579,46 @@
           </div>
         </section>
 
-        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail cs-exit-selector-section">
-          <header class="xps2-section-head">
+        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail cs-exit-selector-section cs-peer-mirror-section">
+          <header class="xps2-section-head cs-channels-head">
             <div>
-              <div class="cnv1-card-kicker">4 ПРОТОКОЛА CASCADE</div>
-              <h3>Выберите четыре разных канала</h3>
-              <p>Gateway B создаёт bundle только для этих четырёх протоколов. На Gateway A они становятся четырьмя позициями Приоритета.</p>
+              <div class="cnv1-card-kicker">ВЫБОР GATEWAY A</div>
+              <h3>Каналы, открытые сервером клиентов</h3>
+              <p>Gateway B ничего не выбирает. Здесь зеркально показаны четыре канала Gateway A, их приоритет и текущий активный маршрут.</p>
+            </div>
+            <div class="cs-channel-summary">
+              <span class="cs-summary-pill {{ 'is-on' if cascade_peer.connected else '' }}">Gateway A · {{ 'состояние получено' if cascade_peer.connected else 'ожидание' }}</span>
+              <span class="cs-summary-pill">Активный · {{ cascade_peer.active_title or '—' }}</span>
             </div>
           </header>
-          <form class="cs-exit-protocol-form" method="post" action="{{ url_for('cascade_service_channels') }}">
-            {% for slot in range(4) %}
-            {% set selected_channel = cascade_server.channels[slot].id if cascade_server.channels|length > slot else '' %}
-            <label class="cs-exit-protocol-slot">
-              <span>{{ '%02d' | format(slot + 1) }}</span>
-              <select name="channel_{{ slot + 1 }}" aria-label="Протокол {{ slot + 1 }}">
-                {% for option in cascade_protocol_options %}
-                <option value="{{ option.id }}" {% if option.id == selected_channel %}selected{% endif %}>{{ option.title }}</option>
-                {% endfor %}
-              </select>
-            </label>
+
+          {% if cascade_peer.channels %}
+          <div class="xps2-choice-grid cs-channel-grid cs-peer-channel-grid">
+            {% for channel in cascade_peer.channels %}
+            <article class="xps2-choice cs-channel {{ 'state-active' if channel.active else ('state-ready' if channel.ready else 'state-unchecked') }}">
+              <span class="xps2-choice-topline">{{ '%02d' | format(channel.rank) }} · ПРИОРИТЕТ</span>
+              <strong>{{ channel.title }}</strong>
+              <p>{% if channel.active %}По этому каналу Gateway A сейчас отправляет трафик.{% elif channel.ready %}Gateway A сообщил: канал готов как резервный.{% else %}Выбран Gateway A; ожидается подтверждение готовности.{% endif %}</p>
+              <span class="xps2-choice-status {{ 'active' if channel.active or channel.ready else '' }}">{{ 'Активный' if channel.active else ('Готов' if channel.ready else 'Выбран') }}</span>
+            </article>
             {% endfor %}
-            <button class="button cs-cascade-action" type="submit">Сохранить 4 канала</button>
-          </form>
+          </div>
+          <div class="cs-peer-meta">
+            <span><b>Gateway A</b> {{ cascade_peer.gateway_a }}</span>
+            {% if cascade_peer.gateway_a_address %}<span><b>IP</b> {{ cascade_peer.gateway_a_address }}</span>{% endif %}
+            <span><b>Последнее состояние</b> {{ cascade_peer.received_at or '—' }}</span>
+          </div>
+          {% else %}
+          <div class="cnv1-endpoint-card sg-ljd-nested sg-ui-nested">
+            <div class="cnv1-endpoint-main">
+              <div>
+                <span>ОЖИДАНИЕ GATEWAY A</span>
+                <strong>Выбор четырёх каналов ещё не получен</strong>
+                <small>Скачайте bundle на Gateway B, импортируйте его на Gateway A и сохраните четыре канала.</small>
+              </div>
+            </div>
+          </div>
+          {% endif %}
         </section>
 
         <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail cs-soc-section">
