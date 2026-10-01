@@ -14,16 +14,17 @@ def test_https_expands_gateway_b_available_channels_but_not_gateway_a_selection(
     ]
 
     monkeypatch.setattr(bundle, "_https_ready", lambda: True)
+    active_specs = bundle.BASE_CHANNEL_SPECS + bundle.HTTPS_CHANNEL_SPECS
     assert [item[0] for item in bundle._active_channel_specs()] == [
-        item[0] for item in bundle.CHANNEL_SPECS
+        item[0] for item in active_specs
     ]
 
     bundle.set_service_channels(["xhttp_tls", "hysteria2", "anytls", "tuic"])
     assert [item[0] for item in bundle._active_channel_specs()] == [
-        item[0] for item in bundle.CHANNEL_SPECS
+        item[0] for item in active_specs
     ]
     assert bundle._service_access().split(",") == [
-        bundle.ACCESS_TOKEN_BY_CHANNEL_ID[item[0]] for item in bundle.CHANNEL_SPECS
+        bundle.ACCESS_TOKEN_BY_CHANNEL_ID[item[0]] for item in active_specs
     ]
 
 
@@ -50,7 +51,8 @@ def test_existing_cascade_service_access_tracks_gateway_b_capability_not_selecte
     result = bundle._service_client()
 
     assert result is client
+    active_specs = bundle.BASE_CHANNEL_SPECS + bundle.HTTPS_CHANNEL_SPECS
     expected_access = ",".join(
-        bundle.ACCESS_TOKEN_BY_CHANNEL_ID[item[0]] for item in bundle.CHANNEL_SPECS
+        bundle.ACCESS_TOKEN_BY_CHANNEL_ID[item[0]] for item in active_specs
     )
     assert calls == [(77, bundle.SERVICE_CLIENT_NAME, None, expected_access)]
