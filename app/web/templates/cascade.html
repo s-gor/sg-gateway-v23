@@ -21,8 +21,21 @@
   'hysteria2':'Hysteria 2',
   'anytls':'AnyTLS',
   'tuic':'TUIC',
-  'naiveproxy':'NaiveProxy'
+  'naiveproxy':'NaiveProxy',
+  'sgnet':'SG-Net'
 } %}
+{% set cascade_catalog = [
+  ('reality_tcp','Reality TCP','XRAY','base'),
+  ('xhttp_reality','XHTTP Reality','XRAY','base'),
+  ('awg31','AmneziaWG 3.1','AWG','base'),
+  ('mieru','Mieru','MIHOMO','base'),
+  ('xhttp_tls','XHTTP TLS','XRAY','tls'),
+  ('hysteria2','Hysteria 2','XRAY','tls'),
+  ('anytls','AnyTLS','SING-BOX','tls'),
+  ('tuic','TUIC','SING-BOX','tls'),
+  ('naiveproxy','NaiveProxy','NAIVE','tls'),
+  ('sgnet','SG-Net','SG-NET','reserve')
+] %}
 
 <section class="cnv1-page sg-ui-page cs-page" data-sg-ui-page="cascade" data-cascade-role="{{ cascade_role }}">
   <header class="cnv1-heading sg-ui-page-head">
@@ -281,20 +294,36 @@
                   <small>сервер клиентов</small>
                 </article>
 
-                <div class="cs-client-story-channels">
-                  <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · {{ cascade.ready_count }}/{{ cascade.required_count }}</div>
-                  {% for channel in cascade.channels %}
-                  <div class="cs-client-story-channel {{ 'is-active' if channel.active else ('is-ready' if channel.ready else '') }}">
-                    <span>{{ '%02d' | format(loop.index) }}</span>
-                    <strong>{{ channel.title }}</strong>
-                    <b>
-                      <i></i>
-                      {% if channel.active %}АКТИВНЫЙ
-                      {% elif channel.ready %}ГОТОВ
-                      {% else %}НЕ ГОТОВ{% endif %}
-                    </b>
+                <div class="cs-client-story-channels cs-ten-channel-shell">
+                  <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ</div>
+                  <div class="cs-ten-channel-grid">
+                    {% for profile in cascade_catalog %}
+                    {% set row = namespace(selected=false, available=false, ready=false, active=false) %}
+                    {% for channel in cascade.channels %}
+                      {% if channel.id == profile[0] %}
+                        {% set row.selected = true %}
+                        {% set row.ready = channel.ready %}
+                        {% set row.active = channel.active %}
+                      {% endif %}
+                    {% endfor %}
+                    {% for option in cascade.available_channels %}
+                      {% if option.id == profile[0] %}{% set row.available = true %}{% endif %}
+                    {% endfor %}
+                    <div class="cs-client-story-channel {{ 'is-active' if row.active else ('is-ready' if row.ready else ('is-available' if row.available else ('is-reserved' if profile[3] == 'reserve' else 'is-locked'))) }}">
+                      <span>{{ '%02d' | format(loop.index) }}</span>
+                      <strong>{{ profile[1] }}</strong>
+                      <b><i></i>
+                        {% if row.active %}АКТИВНЫЙ
+                        {% elif row.ready %}ГОТОВ
+                        {% elif row.selected %}НЕ ГОТОВ
+                        {% elif profile[3] == 'reserve' %}РЕЗЕРВ
+                        {% elif row.available %}ДОСТУПЕН
+                        {% elif profile[3] == 'tls' %}НУЖЕН TLS
+                        {% else %}НЕТ CONFIG{% endif %}
+                      </b>
+                    </div>
+                    {% endfor %}
                   </div>
-                  {% endfor %}
                 </div>
 
                 <article class="cs-client-story-node cs-client-gateway cs-client-gateway-b">
@@ -340,8 +369,16 @@
             <label class="cs-exit-protocol-slot">
               <span>{{ '%02d' | format(slot + 1) }}</span>
               <select name="channel_{{ slot + 1 }}" aria-label="Канал Cascade {{ slot + 1 }}">
+                {% for profile in cascade_catalog %}
+                {% set opt = namespace(available=false) %}
                 {% for option in cascade.available_channels %}
-                <option value="{{ option.id }}" {% if option.id == selected_channel %}selected{% endif %}>{{ option.title }}</option>
+                  {% if option.id == profile[0] %}{% set opt.available = true %}{% endif %}
+                {% endfor %}
+                <option value="{{ profile[0] }}"
+                        {% if profile[0] == selected_channel %}selected{% endif %}
+                        {% if not opt.available or profile[3] == 'reserve' %}disabled{% endif %}>
+                  {{ profile[1] }}{% if profile[3] == 'reserve' %} · резерв{% elif not opt.available and profile[3] == 'tls' %} · нужен TLS/config{% elif not opt.available %} · нет config{% endif %}
+                </option>
                 {% endfor %}
               </select>
             </label>
@@ -635,7 +672,7 @@
             </div>
             <div class="cs-channel-summary">
               <span class="cs-summary-pill {{ 'is-on' if cascade_server.ready else '' }}">{{ 'Готов принимать' if cascade_server.ready else 'Ожидает настройки' }}</span>
-              <span class="cs-summary-pill">Готово · {{ cascade_server.ready_count }}/{{ cascade_server.required_count }}</span>
+              <span class="cs-summary-pill">Готово · {{ cascade_server.ready_count }}/10</span>
             </div>
           </header>
 
@@ -676,15 +713,24 @@
               <small>входной сервер</small>
             </article>
 
-            <div class="cs-story-channels">
-              <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/{{ cascade_server.required_count }}</div>
-              {% for channel in cascade_server.channels %}
-              <div class="cs-story-channel {{ 'is-ready' if channel.ready else '' }}">
-                <span>{{ '%02d' | format(loop.index) }}</span>
-                <strong>{{ channel.title }}</strong>
-                <b><i></i>{{ 'ГОТОВ' if channel.ready else 'НЕ ГОТОВ' }}</b>
+            <div class="cs-story-channels cs-ten-channel-shell">
+              <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10</div>
+              <div class="cs-ten-channel-grid">
+                {% for profile in cascade_catalog %}
+                {% set row = namespace(found=false, ready=false) %}
+                {% for channel in cascade_server.channels %}
+                  {% if channel.id == profile[0] %}
+                    {% set row.found = true %}
+                    {% set row.ready = channel.ready %}
+                  {% endif %}
+                {% endfor %}
+                <div class="cs-story-channel {{ 'is-ready' if row.ready else ('is-reserved' if profile[3] == 'reserve' else ('is-locked' if not row.found else '')) }}">
+                  <span>{{ '%02d' | format(loop.index) }}</span>
+                  <strong>{{ profile[1] }}</strong>
+                  <b><i></i>{% if row.ready %}ГОТОВ{% elif profile[3] == 'reserve' %}РЕЗЕРВ{% elif not row.found and profile[3] == 'tls' %}НУЖЕН TLS{% else %}НЕ ГОТОВ{% endif %}</b>
+                </div>
+                {% endfor %}
               </div>
-              {% endfor %}
             </div>
 
             <article class="cs-story-node cs-story-gateway cs-story-gateway-b {{ 'is-ready' if cascade_server.ready else '' }}">
