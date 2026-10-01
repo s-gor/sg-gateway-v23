@@ -1,5 +1,5 @@
 name: SG-Gateway 23.01 CI
-# SG_GATEWAY_RUN_FINAL_TRIGGER
+# SG_GATEWAY_RUN_FINAL_TRIGGER_TLS_DB
 
 on:
   pull_request:
