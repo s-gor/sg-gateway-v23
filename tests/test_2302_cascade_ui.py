@@ -97,7 +97,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
     assert "Создать / скачать config" in template
-    assert "Служебный доступ по {{ cascade_server.required_count }} каналам" in template
+    assert "{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} готовы" in template
     assert "cascade.ready_count < 1" in template
     assert "КАНАЛЫ ДО GATEWAY B" in template
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
@@ -570,7 +570,7 @@ def test_gateway_b_setup_matches_gateway_a_a13_polish():
     assert "cs-a11-setup-note" in exit_part
     assert "Подготовить Gateway B" in exit_part
     assert "cs-a9-plain-head" in exit_part
-    assert "cs-b-export-grid" in exit_part
+    assert "cs-b-work-module" in exit_part
     assert "cs-b-export-preview" in exit_part
     assert "Config не создан" in exit_part
     assert "Config готов" in exit_part
@@ -580,8 +580,8 @@ def test_gateway_b_setup_matches_gateway_a_a13_polish():
     assert "НАСТРОЙКА GATEWAY B" not in exit_part
     assert "Этот сервер — выход в интернет" not in exit_part
     assert "body.page-cascade .cs-readiness-shell.cs-readiness-shell-b" in css
-    assert "body.page-cascade .cs-b-export-grid" in css
-    assert "body.page-cascade .cs-b-export-action" in css
+    assert "body.page-cascade .cs-b-work-module" in css
+    assert "body.page-cascade .cs-b-export-meta" in css
 
 
 def test_gateway_b_a14_work_module_is_compact_and_full_width():
@@ -605,8 +605,8 @@ def test_gateway_a_a15_removes_ip_family_controls_and_uses_full_width_actions():
 
     client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
     assert "cs-a-work-module" in client_part
-    assert "cs-a-action-stack" in client_part
-    assert "cs-a-full-action" in client_part
+    assert "cs-a-twin-actions" in client_part
+    assert "cs-a-twin-button" in client_part
     assert 'type="checkbox" name="ipv4_ready"' not in client_part
     assert 'type="checkbox" name="ipv6_ready"' not in client_part
     assert '<input type="hidden" name="ipv4_ready" value="1">' in client_part
@@ -614,6 +614,7 @@ def test_gateway_a_a15_removes_ip_family_controls_and_uses_full_width_actions():
     assert 'ipv4_ready=bool(request.form.get("ipv4_ready"))' in import_route
     assert 'ipv6_ready=bool(request.form.get("ipv6_ready"))' in import_route
     assert "body.page-cascade .cs-a-work-module" in css
+    assert "body.page-cascade .cs-a-twin-actions" in css
     assert "width:100%!important" in css
 
 
@@ -630,7 +631,8 @@ def test_gateway_a_b_a16_setup_modules_are_visual_twins():
     assert "<span>Каналы</span>" in client_part
     assert "<span>Выход</span>" in client_part
     assert "0/4 готовы" in client_part
-    assert "cs-a-full-action" in client_part
+    assert "cs-a-twin-actions" in client_part
+    assert "cs-a-twin-button" in client_part
     assert "cs-b-export-button" in exit_part
     assert "cs-config-preview-hidden-value" in client_part
     assert "meta.hidden = false" not in js
