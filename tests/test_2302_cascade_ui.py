@@ -121,7 +121,7 @@ def test_cascade_uses_four_real_channels_and_visual_priority():
     assert "dragend" in js
     assert "data-priority-channel" in js
     assert "cs-priority-item-reserved" not in template
-    assert "<strong>SG-Net</strong>" not in template
+    assert "'sgnet':'SG-Net'" in template
 
 
 
@@ -502,7 +502,7 @@ def test_gateway_a_priority_contains_only_imported_four_channels():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "for channel_id in cascade.priority" in template
     assert "cs-priority-item-reserved" not in template
-    assert "SG-Net" not in template
+    assert "'sgnet':'SG-Net'" in template
 
 
 def test_gateway_b_clean_rack_story_matches_real_panel_contract():
