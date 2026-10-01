@@ -3758,7 +3758,7 @@ main() {
   local final_https_domain=""
   final_https_domain="$(saved_https_access)"
   if [[ -n "$final_https_domain" ]]; then
-    printf '[SG-Gateway] Панель:       https://%s/\n' "$final_https_domain"
+    printf '[SG-Gateway] Панель:       https://%s:%s/\n' "$final_https_domain" "$PANEL_PORT"
     printf '[SG-Gateway] Заглушка:     http://%s/ и https://%s/\n' "$final_https_domain" "$final_https_domain"
   else
     printf '[SG-Gateway] Панель:       http://%s:%s\n' "$PUBLIC_ADDRESS" "$PANEL_PORT"
