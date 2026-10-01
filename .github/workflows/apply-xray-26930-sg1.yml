@@ -80,12 +80,12 @@ jobs:
           ''',
               1,
           )
-          old_condition = '''if (( UPDATE_MODE == 1 )) && [[ -n "$installed_xray" && "$installed_xray" != "v" ]] \\
-            && dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}"; then'''
-          new_condition = '''if (( UPDATE_MODE == 1 )) && [[ -n "$installed_xray" && "$installed_xray" != "v" ]] \\
-            && dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}" \\
-            && xray_is_sg_compat_build; then'''
-          replace_exact("install.sh", old_condition, new_condition, 2)
+          replace_exact(
+              "install.sh",
+              '&& dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}"; then',
+              '&& dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}" \\\n    && xray_is_sg_compat_build; then',
+              2,
+          )
 
           replace_exact(
               "vendor/cores/VERSIONS.env",
