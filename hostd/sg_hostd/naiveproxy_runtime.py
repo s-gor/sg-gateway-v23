@@ -214,6 +214,20 @@ def _copy_private(source: Path, destination: Path, mode: int) -> None:
         pass
 
 
+def _ensure_state_permissions() -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(STATE_DIR, 0o700)
+    try:
+        shutil.chown(STATE_DIR, user="sg-naiveproxy", group="sg-naiveproxy")
+    except LookupError:
+        return
+    for path in STATE_DIR.rglob("*"):
+        try:
+            shutil.chown(path, user="sg-naiveproxy", group="sg-naiveproxy")
+        except (LookupError, FileNotFoundError):
+            pass
+
+
 def _ensure_tls_permissions() -> None:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     TLS_DIR.mkdir(parents=True, exist_ok=True)
@@ -277,6 +291,7 @@ def _restore_snapshot(snapshot: dict[str, bool], restart: bool) -> None:
         snapshot["private_key"],
     )
     _ensure_tls_permissions()
+    _ensure_state_permissions()
     if restart:
         result = _run(["systemctl", "restart", SERVICE], timeout=60)
         if result.returncode != 0:
@@ -294,6 +309,7 @@ def sync() -> dict:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     TLS_DIR.mkdir(parents=True, exist_ok=True)
     STATE_DIR.mkdir(parents=True, exist_ok=True)
+    _ensure_state_permissions()
     _ensure_tls_permissions()
     _validate(settings)
 
@@ -403,6 +419,7 @@ def sync() -> dict:
             + "\n",
             0o600,
         )
+        _ensure_state_permissions()
         service = _run(
             ["systemctl", "enable", "--now", SERVICE],
             timeout=60,
