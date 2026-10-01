@@ -285,7 +285,7 @@ result=apply_all_clients(); print(json.dumps(result,ensure_ascii=False,indent=2,
 if not result.get('ok'): raise SystemExit(1)
 PY
 )"; then log "$output"; else log "ПРЕДУПРЕЖДЕНИЕ: HTTPS включён, но не все клиентские runtime применились"; printf '%s\n' "$output" >&2; fi; xray_full_access; }
-bootstrap_tls_edge(){ local domain="$1" cert="$2" key="$3" output; if ! output="$(cd "$APP_ROOT" && PYTHONPATH="$APP_ROOT:$APP_ROOT/hostd" "$APP_ROOT/.venv/bin/python" - "$domain" "$cert" "$key" <<'PYEDGE'
+bootstrap_tls_edge(){ local domain="$1" cert="$2" key="$3" output data_dir log_dir; data_dir="$(get_env "$ENV_FILE" SG_GATEWAY_DATA_DIR /var/lib/sg-gateway)"; log_dir="$(get_env "$ENV_FILE" SG_GATEWAY_LOG_DIR /var/log/sg-gateway)"; if ! output="$(cd "$APP_ROOT" && env SG_GATEWAY_ENV=production SG_GATEWAY_DATA_DIR="$data_dir" SG_GATEWAY_LOG_DIR="$log_dir" SG_GATEWAY_PORT="$BACKEND_PORT" SG_GATEWAY_PUBLIC_PORT="$PUBLIC_PORT" PYTHONPATH="$APP_ROOT:$APP_ROOT/hostd" "$APP_ROOT/.venv/bin/python" - "$domain" "$cert" "$key" <<'PYEDGE'
 import sys
 from app.connections.settings import get_connection_settings, update_connection_settings
 from sg_hostd.naiveproxy_runtime import sync
