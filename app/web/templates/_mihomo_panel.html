@@ -68,7 +68,7 @@
             <span class="mhv2-listener-icon">AT</span>
             <div>
               <h3>AnyTLS</h3>
-              <p>TCP · TLS</p>
+              <p>TCP · TLS{% if not mihomo.settings.tls_ready %} · Требуется TLS-сертификат{% endif %}</p>
             </div>
           </div>
           <label class="sg-runtime-switch {{ 'state-active' if anytls_state.active else 'state-off' }}" data-runtime-switch>
@@ -99,7 +99,7 @@
             <span class="mhv2-listener-icon">T5</span>
             <div>
               <h3>TUIC v5</h3>
-              <p>UDP/QUIC · TLS</p>
+              <p>UDP/QUIC · TLS{% if not mihomo.settings.tls_ready %} · Требуется TLS-сертификат{% endif %}</p>
             </div>
           </div>
           <label class="sg-runtime-switch {{ 'state-active' if tuic_state.active else 'state-off' }}" data-runtime-switch>
