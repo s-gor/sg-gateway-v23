@@ -53,14 +53,16 @@ jobs:
               raise SystemExit("xray_updates constants anchor missing")
           text = text.replace(anchor, insert, 1)
           anchor = 'def _channel_state(installed: str, release: XrayRelease | None) -> dict[str, Any]:\n'
-          replacement = anchor + '''    if XRAY_OFFICIAL_UPDATES_LOCKED:
-              return {
-                  "release": asdict(release) if release is not None else None,
-                  "state": "pinned",
-                  "can_install": False,
-                  "message": XRAY_OFFICIAL_UPDATE_LOCK_REASON,
-              }
-          '''
+          replacement = (
+              anchor
+              + "    if XRAY_OFFICIAL_UPDATES_LOCKED:\n"
+              + "        return {\n"
+              + '            "release": asdict(release) if release is not None else None,\n'
+              + '            "state": "pinned",\n'
+              + '            "can_install": False,\n'
+              + '            "message": XRAY_OFFICIAL_UPDATE_LOCK_REASON,\n'
+              + "        }\n"
+          )
           if anchor not in text:
               raise SystemExit("channel state anchor missing")
           text = text.replace(anchor, replacement, 1)
@@ -83,9 +85,11 @@ jobs:
               raise SystemExit("runtime import anchor missing")
           text = text.replace(old, new, 1)
           anchor = 'def update_xray(channel: str) -> dict[str, Any]:\n'
-          replacement = anchor + '''    if XRAY_OFFICIAL_UPDATES_LOCKED:
-              raise XrayUpdateRuntimeError(XRAY_OFFICIAL_UPDATE_LOCK_REASON)
-          '''
+          replacement = (
+              anchor
+              + "    if XRAY_OFFICIAL_UPDATES_LOCKED:\n"
+              + "        raise XrayUpdateRuntimeError(XRAY_OFFICIAL_UPDATE_LOCK_REASON)\n"
+          )
           if anchor not in text:
               raise SystemExit("runtime update anchor missing")
           text = text.replace(anchor, replacement, 1)
