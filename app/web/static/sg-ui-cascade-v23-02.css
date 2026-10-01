@@ -3540,3 +3540,169 @@ body.page-cascade .cs-client-story-flow .cs-client-story-channels{
     min-height:280px
   }
 }
+
+
+/* 02 · Single clear four-of-ten selector for Gateway A. */
+body.page-cascade .cs-select10-section{
+  padding-bottom:18px
+}
+body.page-cascade .cs-select10-head{
+  align-items:center
+}
+body.page-cascade .cs-select10-counter{
+  min-width:112px;
+  min-height:38px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  padding:0 14px;
+  font-weight:700;
+  font-size:12px;
+  background:var(--sg-panel)
+}
+body.page-cascade .cs-select10-form{
+  display:grid;
+  gap:14px
+}
+body.page-cascade .cs-select10-grid{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:10px
+}
+body.page-cascade .cs-select10-card{
+  position:relative;
+  min-width:0;
+  min-height:118px;
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr);
+  grid-template-rows:auto 1fr auto;
+  grid-template-areas:
+    "num copy"
+    "num copy"
+    "num state";
+  gap:4px 10px;
+  align-items:start;
+  padding:14px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:14px;
+  background:var(--sg-panel);
+  cursor:pointer;
+  transition:border-color .15s ease, box-shadow .15s ease, transform .15s ease, opacity .15s ease
+}
+body.page-cascade .cs-select10-card:hover:not(.is-locked):not(.is-reserved):not(.is-cap-blocked){
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--sg-green) 45%,var(--sg-line-soft))
+}
+body.page-cascade .cs-select10-card input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none
+}
+body.page-cascade .cs-select10-number{
+  grid-area:num;
+  width:34px;
+  height:34px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:10px;
+  font-size:11px;
+  font-weight:800;
+  background:color-mix(in srgb,var(--sg-green) 8%,var(--sg-panel))
+}
+body.page-cascade .cs-select10-copy{
+  grid-area:copy;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:4px
+}
+body.page-cascade .cs-select10-copy strong{
+  font-size:15px;
+  line-height:1.2
+}
+body.page-cascade .cs-select10-copy small{
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.06em;
+  color:var(--sg-muted)
+}
+body.page-cascade .cs-select10-state{
+  grid-area:state;
+  justify-self:start;
+  min-height:24px;
+  display:inline-flex;
+  align-items:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  padding:0 9px;
+  font-size:9px;
+  font-weight:800;
+  color:var(--sg-muted)
+}
+body.page-cascade .cs-select10-state b{
+  width:22px;
+  height:22px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:var(--sg-green);
+  color:#fff;
+  font-size:11px
+}
+body.page-cascade .cs-select10-card.is-selected{
+  border-color:color-mix(in srgb,var(--sg-green) 64%,var(--sg-line-soft));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--sg-green) 20%,transparent),0 8px 22px color-mix(in srgb,var(--sg-green) 10%,transparent)
+}
+body.page-cascade .cs-select10-card.is-selected .cs-select10-number{
+  background:color-mix(in srgb,var(--sg-green) 18%,var(--sg-panel));
+  color:var(--sg-green)
+}
+body.page-cascade .cs-select10-card.is-locked,
+body.page-cascade .cs-select10-card.is-reserved{
+  cursor:not-allowed;
+  opacity:.50;
+  border-style:dashed
+}
+body.page-cascade .cs-select10-card.is-cap-blocked{
+  cursor:not-allowed;
+  opacity:.62
+}
+body.page-cascade .cs-select10-footer{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 230px;
+  gap:18px;
+  align-items:center
+}
+body.page-cascade .cs-select10-current{
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--sg-muted);
+  font-size:12px
+}
+body.page-cascade .cs-select10-current strong{
+  color:var(--sg-text);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-select10-footer .cs-cascade-action{
+  width:100%;
+  min-width:0
+}
+body.page-cascade .cs-select10-footer .cs-cascade-action:disabled{
+  opacity:.45;
+  cursor:not-allowed
+}
+@media(max-width:1350px){
+  body.page-cascade .cs-select10-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-select10-grid{grid-template-columns:1fr}
+  body.page-cascade .cs-select10-footer{grid-template-columns:1fr}
+}
