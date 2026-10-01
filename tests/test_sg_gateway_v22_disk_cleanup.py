@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import importlib
+import py_compile
+import subprocess
 import os
 import sys
 import time
@@ -10,7 +12,7 @@ from types import SimpleNamespace
 from flask import Flask
 
 import app.system_disk_cleanup_http as cleanup_http
-from sg_hostd import disk_cleanup
+from sg_hostd import disk_cleanup, operation_jobs
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,6 +85,71 @@ def test_disk_cleanup_job_uses_shared_operation_runner(monkeypatch) -> None:
     assert captured["args"][2] == "/maintenance?tab=backups"
     assert captured["args"][3] == "/maintenance?tab=backups"
     assert captured["kwargs"] == {}
+
+
+def test_operation_job_runner_command_uses_module_for_sourceless_payload() -> None:
+    command = operation_jobs._runner_command(
+        "disk_cleanup",
+        "20261001120627-abcdef123456",
+    )
+
+    assert command == (
+        str(operation_jobs.PYTHON),
+        "-m",
+        "sg_hostd.operation_job_runner",
+        "disk_cleanup",
+        "20261001120627-abcdef123456",
+    )
+    assert "operation_job_runner.py" not in command
+
+
+def test_operation_job_runner_module_starts_from_pyc_without_source(tmp_path: Path) -> None:
+    project_root = tmp_path / "payload"
+    package = project_root / "hostd" / "sg_hostd"
+    package.mkdir(parents=True)
+
+    source = ROOT / "hostd" / "sg_hostd" / "operation_job_runner.py"
+    runner_source = package / "operation_job_runner.py"
+    init_source = package / "__init__.py"
+    runner_source.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    init_source.write_text("", encoding="utf-8")
+
+    py_compile.compile(
+        str(runner_source),
+        cfile=str(runner_source.with_suffix(".pyc")),
+        doraise=True,
+    )
+    py_compile.compile(
+        str(init_source),
+        cfile=str(init_source.with_suffix(".pyc")),
+        doraise=True,
+    )
+    runner_source.unlink()
+    init_source.unlink()
+
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(project_root / "hostd")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "sg_hostd.operation_job_runner",
+            "unknown_probe",
+            "20261001120627-abcdef123456",
+        ],
+        cwd=str(project_root),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=False,
+    )
+
+    # The runner itself loaded and reached main(). The deliberate unknown kind
+    # is expected to fail inside the runner, not in the interpreter loader.
+    assert result.returncode == 1
+    assert "can't open file" not in result.stderr
+    assert "Неизвестный тип задачи" in result.stderr
 
 
 def test_operation_job_runner_dispatches_disk_cleanup(monkeypatch, tmp_path: Path) -> None:
