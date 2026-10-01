@@ -3451,3 +3451,29 @@ body.page-cascade .cs-b-export-button{
   flex-shrink:0
 }
 
+
+
+/* 23.03 Cascade 10-channel alignment: Gateway B rows are equal height. */
+body.page-cascade .cs-exit-story-flow .cs-story-node,
+body.page-cascade .cs-exit-story-flow .cs-story-channels{
+  min-height:440px;
+  height:440px
+}
+body.page-cascade .cs-exit-story-flow .cs-story-channels{
+  grid-template-rows:auto repeat(10,minmax(0,1fr));
+  gap:6px;
+  padding:14px
+}
+body.page-cascade .cs-exit-story-flow .cs-story-channel{
+  min-height:0;
+  height:auto;
+  padding-top:0;
+  padding-bottom:0
+}
+@media(max-width:1280px){
+  body.page-cascade .cs-exit-story-flow .cs-story-node,
+  body.page-cascade .cs-exit-story-flow .cs-story-channels{
+    min-height:420px;
+    height:420px
+  }
+}
