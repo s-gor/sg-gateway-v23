@@ -95,7 +95,7 @@ def test_02208_ui_has_two_locked_presets_manual_fields_and_raw_json() -> None:
     assert "Ручной" in partial
     assert "Client Extra JSON" in partial
     assert "Для РФ — уменьшенный" not in partial
-    assert "Xray-core 26.9.9 · закреплено" in partial
+    assert "Xray-core 26.9.30 · закреплено" in partial
     assert "Xray-core 26.7.28" not in partial
     for key in (
         "maxConcurrency",
@@ -113,11 +113,11 @@ def test_02208_xray_runtime_is_pinned_to_official_2699_asset() -> None:
     sums = (ROOT / "vendor/cores/SHA256SUMS").read_text(encoding="utf-8")
     installer = (ROOT / "install.sh").read_text(encoding="utf-8")
 
-    assert profiles.XRAY_MINIMUM_VERSION == "26.9.9"
-    assert "XRAY_VERSION=v26.9.9" in versions
-    assert 'XRAY_REQUIRED_VERSION="v26.9.9"' in installer
-    assert 'XRAY_MINIMUM_VERSION="v26.9.9"' in installer
+    assert profiles.XRAY_MINIMUM_VERSION == "26.9.30"
+    assert "XRAY_VERSION=v26.9.30-sg1" in versions
+    assert 'XRAY_REQUIRED_VERSION="v26.9.30"' in installer
+    assert 'XRAY_MINIMUM_VERSION="v26.9.30"' in installer
     assert (
-        "1eb9175d0f0a8f8149c9230a7fc5ae66ce332ed20a53155ce61fe62e3f58b7df  "
+        "d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0  "
         "Xray-linux-64.zip"
     ) in sums

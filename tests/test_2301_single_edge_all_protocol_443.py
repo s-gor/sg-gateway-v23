@@ -131,7 +131,7 @@ def test_hysteria2_single_edge_forces_managed_salamander(monkeypatch):
         "_config",
         lambda: (settings, dict(current_config), {"https_ready": True}),
     )
-    monkeypatch.setattr(profiles, "_installed_xray_version", lambda: "26.9.9")
+    monkeypatch.setattr(profiles, "_installed_xray_version", lambda: "26.9.30")
 
     prepared = profiles._prepare(
         {

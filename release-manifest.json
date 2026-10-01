@@ -634,9 +634,9 @@
         "obfs-password"
       ]
     },
-    "minimum_version": "v26.9.9",
+    "minimum_version": "v26.9.30",
     "preview31_32_invalid_pair_migration": true,
-    "required_version": "v26.9.9",
+    "required_version": "v26.9.30",
     "server_xhttp_mode": "auto",
     "updates": {
       "automatic_rollback": true,
@@ -654,6 +654,10 @@
       "stream-up",
       "packet-up"
     ],
-    "xhttp_vision": true
+    "xhttp_vision": true,
+    "vendor_build": "v26.9.30-sg1-reality-compat",
+    "upstream_tag": "v26.9.30",
+    "reality_module": "v0.0.0-20260908045812-e1986a4d31ca",
+    "reality_x25519_legacy_compat": true
   }
 }
