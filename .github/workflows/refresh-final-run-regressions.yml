@@ -69,3 +69,5 @@ jobs:
             git commit -m "build: refresh final RUN regression integrity"
             git push origin HEAD:fix/2303-final-run-regressions
           fi
+
+# retry after GNU df fix
