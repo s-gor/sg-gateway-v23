@@ -60,3 +60,5 @@ jobs:
           git add SOURCE-SHA256SUMS
           git commit -m "build: refresh RUN integrity"
           git push origin HEAD:ci/2303-mihomo-client-status
+
+# refresh-trigger-20261001
