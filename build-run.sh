@@ -194,7 +194,7 @@ preflight_bootstrap_space() {
   local available_kib required_bytes required_kib
   required_bytes=$(( PAYLOAD_UNPACKED_BYTES + PAYLOAD_UNPACKED_BYTES / 4 + 134217728 ))
   required_kib=$(( (required_bytes + 1023) / 1024 ))
-  available_kib="$(df -Pk --output=avail "$BOOTSTRAP_ROOT" | tail -n 1 | tr -d '[:space:]')"
+  available_kib="$(df -k --output=avail "$BOOTSTRAP_ROOT" | tail -n 1 | tr -d '[:space:]')"
   [[ "$available_kib" =~ ^[0-9]+$ ]] || fail "Не удалось определить свободное место для распаковки"
   if (( available_kib < required_kib )); then
     fail "Недостаточно места для установки: нужно не менее $(( (required_kib + 1023) / 1024 )) MiB, доступно $(( available_kib / 1024 )) MiB в $BOOTSTRAP_ROOT"
