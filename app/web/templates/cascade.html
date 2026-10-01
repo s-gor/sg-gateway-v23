@@ -355,82 +355,63 @@
         </section>
 
         {% if cascade.configured %}
-        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail cs-exit-selector-section">
-          <header class="xps2-section-head">
+        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail cs-exit-selector-section cs-select10-section">
+          <header class="xps2-section-head cs-select10-head">
             <div>
-              <div class="cnv1-card-kicker">4 КАНАЛА CASCADE · GATEWAY A</div>
-              <h3>Выберите четыре канала и их начальный приоритет</h3>
-              <p>Gateway A выбирает каналы из доступов, полученных в config. Gateway B только показывает этот выбор и активный канал.</p>
+              <div class="cnv1-card-kicker">GATEWAY A · ВЫБОР КАНАЛОВ</div>
+              <h3>Выберите 4 канала из 10</h3>
+              <p>Выберите четыре доступных профиля. Их порядок выбора станет начальным приоритетом Cascade.</p>
             </div>
+            <div class="cs-select10-counter" data-cascade-select-count>Выбрано {{ cascade.selected_channels|length }}/4</div>
           </header>
-          <form class="cs-exit-protocol-form" method="post" action="{{ url_for('cascade_service_channels') }}">
-            {% for slot in range(4) %}
-            {% set selected_channel = cascade.selected_channels[slot] if cascade.selected_channels|length > slot else '' %}
-            <label class="cs-exit-protocol-slot">
-              <span>{{ '%02d' | format(slot + 1) }}</span>
-              <select name="channel_{{ slot + 1 }}" aria-label="Канал Cascade {{ slot + 1 }}">
-                {% for profile in cascade_catalog %}
-                {% set opt = namespace(available=false) %}
-                {% for option in cascade.available_channels %}
-                  {% if option.id == profile[0] %}{% set opt.available = true %}{% endif %}
-                {% endfor %}
-                <option value="{{ profile[0] }}"
-                        {% if profile[0] == selected_channel %}selected{% endif %}
-                        {% if not opt.available or profile[3] == 'reserve' %}disabled{% endif %}>
-                  {{ profile[1] }}{% if profile[3] == 'reserve' %} · резерв{% elif not opt.available and profile[3] == 'tls' %} · нужен TLS/config{% elif not opt.available %} · нет config{% endif %}
-                </option>
-                {% endfor %}
-              </select>
-            </label>
-            {% endfor %}
-            <button class="button cs-cascade-action" type="submit">Сохранить 4 канала</button>
+
+          <form class="cs-select10-form" method="post" action="{{ url_for('cascade_service_channels') }}" data-cascade-select-form>
+            <div class="cs-select10-grid">
+              {% for profile in cascade_catalog %}
+              {% set row = namespace(available=false, selected=false) %}
+              {% for option in cascade.available_channels %}
+                {% if option.id == profile[0] %}{% set row.available = true %}{% endif %}
+              {% endfor %}
+              {% if profile[0] in cascade.selected_channels %}{% set row.selected = true %}{% endif %}
+              <label class="cs-select10-card {{ 'is-selected' if row.selected else '' }} {{ 'is-reserved' if profile[3] == 'reserve' else ('is-locked' if not row.available else '') }}"
+                     data-cascade-select-card
+                     data-channel-id="{{ profile[0] }}">
+                <input type="checkbox"
+                       name="channels"
+                       value="{{ profile[0] }}"
+                       {% if row.selected %}checked{% endif %}
+                       {% if not row.available or profile[3] == 'reserve' %}disabled{% endif %}
+                       data-cascade-select-input>
+                <span class="cs-select10-number">{{ '%02d' | format(loop.index) }}</span>
+                <span class="cs-select10-copy">
+                  <strong>{{ profile[1] }}</strong>
+                  <small>{{ profile[2] }}</small>
+                </span>
+                <span class="cs-select10-state">
+                  {% if row.selected %}<b data-selected-rank></b>
+                  {% elif profile[3] == 'reserve' %}РЕЗЕРВ
+                  {% elif not row.available and profile[3] == 'tls' %}НУЖЕН TLS
+                  {% elif not row.available %}НЕТ CONFIG
+                  {% else %}ДОСТУПЕН{% endif %}
+                </span>
+              </label>
+              {% endfor %}
+            </div>
+
+            <div class="cs-select10-footer">
+              <div class="cs-select10-current">
+                <span>Выбранные:</span>
+                <strong data-cascade-selected-summary>
+                  {% if cascade.selected_channels %}
+                    {% for channel_id in cascade.selected_channels %}{{ priority_names.get(channel_id, channel_id) }}{{ ' · ' if not loop.last else '' }}{% endfor %}
+                  {% else %}—{% endif %}
+                </strong>
+              </div>
+              <button class="button cs-cascade-action" type="submit" data-cascade-select-submit {% if cascade.selected_channels|length != 4 %}disabled{% endif %}>Сохранить 4 канала</button>
+            </div>
           </form>
         </section>
         {% endif %}
-
-        <section class="xps2-selection sg-ljd-nested sg-ui-nested sg-ui-rail">
-          <header class="xps2-section-head cs-channels-head">
-            <div>
-              <div class="cnv1-card-kicker">КАНАЛЫ ДО GATEWAY B</div>
-              <h3>Исходящие каналы Cascade</h3>
-              <p>Gateway A проверяет эти каналы и выбирает один из них для маршрута.</p>
-            </div>
-            <div class="cs-channel-summary">
-              <span class="cs-summary-pill {{ 'is-on' if cascade.enabled else '' }}">Каскад · {{ 'ВКЛ' if cascade.enabled else 'ВЫКЛ' }}</span>
-              <span class="cs-summary-pill">{{ {'auto':'Авто','manual':'Вручную','priority':'Приоритет'}.get(cascade.mode, cascade.mode) }}</span>
-              <span class="cs-summary-pill">Активный · {{ active.title if active else '—' }}</span>
-              <span class="cs-summary-pill">Готово · {{ cascade.ready_count }}/{{ cascade.required_count }}</span>
-            </div>
-          </header>
-
-          <div class="cs-channel-rows">
-            <div class="xps2-choice-grid cs-channel-grid cs-channel-grid-primary">
-              {% for channel in cascade.channels %}
-              {% set state = 'active' if channel.active else channel.status %}
-              <article class="xps2-choice cs-channel state-{{ state }}" data-channel="{{ channel.id }}">
-                <span class="xps2-choice-topline">{{ '%02d' | format(loop.index) }} · {{ channel.engine }}</span>
-                <strong>{{ channel.title }}</strong>
-                <p>
-                  {% if channel.active %}Через этот канал сейчас идёт Cascade.
-                  {% elif channel.status == 'ready' %}Проверен и готов к выбору.
-                  {% elif channel.status == 'checking' %}Идёт проверка канала.
-                  {% elif channel.status == 'error' %}Последняя проверка завершилась ошибкой.
-                  {% elif channel.status == 'unchecked' %}Доступ получен. Требуется проверка.
-                  {% else %}Нет рабочего доступа.{% endif %}
-                </p>
-                <span class="xps2-choice-status {{ 'active' if state in ['active','ready'] else ('pending' if state == 'checking' else ('locked' if state == 'error' else '')) }}">
-                  {% if channel.active %}Активный
-                  {% elif channel.status == 'ready' %}Готов
-                  {% elif channel.status == 'checking' %}Проверка
-                  {% elif channel.status == 'error' %}Ошибка
-                  {% elif channel.status == 'unchecked' %}Не проверен
-                  {% else %}Не настроен{% endif %}
-                </span>
-              </article>
-              {% endfor %}
-            </div>
-          </div>
-        </section>
 
         <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail" id="cascade-mode">
           <header class="xps2-section-head">
