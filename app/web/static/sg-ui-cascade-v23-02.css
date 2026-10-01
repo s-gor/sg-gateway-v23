@@ -1286,19 +1286,19 @@ body.page-cascade .cs-soc-lane.is-reserved .cs-soc-lane-state i{
 /* Gateway A setup visual dashboard. */
 body.page-cascade .cs-setup-dashboard{
   display:grid;
-  grid-template-columns:minmax(0,1.02fr) minmax(520px,.98fr);
-  gap:22px;
-  align-items:stretch;
+  grid-template-columns:1fr;
+  gap:18px;
+  align-items:start;
   margin-top:17px
 }
 body.page-cascade .cs-setup-dashboard>.cs-single-setup-card{
   width:100%;
-  height:100%
+  height:auto
 }
 body.page-cascade .cs-setup-visual{
   min-width:0;
-  padding-left:22px;
-  border-left:1px solid var(--sg-line-soft);
+  padding-top:18px;
+  border-top:1px solid var(--sg-line-soft);
   display:grid;
   grid-template-rows:auto auto 1fr;
   gap:14px
@@ -1592,9 +1592,7 @@ body.page-cascade .cs-traffic-placeholder small{
     grid-template-columns:1fr
   }
   body.page-cascade .cs-setup-visual{
-    padding-left:0;
     padding-top:18px;
-    border-left:0;
     border-top:1px solid var(--sg-line-soft)
   }
 }
@@ -2542,8 +2540,8 @@ body.page-cascade .cs-client-story-flow{
   position:relative;
   isolation:isolate;
   display:grid;
-  grid-template-columns:160px 190px minmax(430px,1fr) 210px;
-  gap:20px;
+  grid-template-columns:minmax(170px,.78fr) minmax(215px,1fr) minmax(470px,2.15fr) minmax(220px,1fr);
+  gap:18px;
   align-items:stretch;
   min-height:0;
   margin-top:16px;
@@ -2730,7 +2728,7 @@ body.page-cascade .cs-client-story-channel.is-active>b i{
 }
 @media(max-width:1280px){
   body.page-cascade .cs-client-story-flow{
-    grid-template-columns:145px 170px minmax(390px,1fr) 190px;
+    grid-template-columns:150px 185px minmax(400px,1fr) 190px;
     gap:14px;
     padding-inline:14px
   }
@@ -2775,3 +2773,681 @@ body.page-cascade .cs-client-story-channel.is-active>b i{
 .cs-peer-mirror-section .state-active{border-color:rgba(96,218,151,.42);box-shadow:0 0 0 1px rgba(96,218,151,.08) inset;}
 @media(max-width:980px){.cs-peer-channel-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:640px){.cs-peer-channel-grid{grid-template-columns:1fr;}.cs-peer-meta{align-items:flex-start;flex-direction:column;}}
+
+/* 23.03 Gateway A: config + readiness share one dashboard, mirroring Gateway B. */
+body.page-cascade .cs-client-setup-dashboard{margin-top:17px}
+body.page-cascade .cs-client-readiness-visual{min-height:100%}
+body.page-cascade .cs-client-readiness-overview{grid-template-columns:150px minmax(260px,1fr)}
+body.page-cascade .cs-client-story-panel{margin-top:22px;padding-top:18px;border-top:1px solid var(--sg-line-soft)}
+@media(max-width:1180px){
+  body.page-cascade .cs-client-readiness-visual{padding-left:0;padding-top:18px;border-left:0;border-top:1px solid var(--sg-line-soft)}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-client-readiness-overview{grid-template-columns:1fr}
+}
+
+/* 23.03 polished Gateway A/B setup panels */
+body.page-cascade .cs-premium-setup-dashboard{
+  grid-template-columns:minmax(430px,.92fr) minmax(560px,1.08fr);
+  gap:28px;
+  align-items:stretch;
+  margin-top:18px
+}
+body.page-cascade .cs-premium-setup-dashboard>.cs-single-setup-card{
+  position:relative;
+  overflow:hidden;
+  min-height:292px;
+  padding:22px 22px 20px;
+  border-color:color-mix(in srgb,var(--sg-line) 78%,var(--sg-green) 22%);
+  background:
+    radial-gradient(circle at 0 0,color-mix(in srgb,var(--sg-green) 7%,transparent),transparent 34%),
+    linear-gradient(145deg,color-mix(in srgb,var(--sg-panel) 97%,#fff),color-mix(in srgb,var(--sg-panel-soft) 72%,var(--sg-panel)));
+  box-shadow:0 16px 38px color-mix(in srgb,#14251e 8%,transparent)
+}
+body.page-cascade .cs-premium-setup-dashboard>.cs-single-setup-card::before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:3px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--sg-green) 80%,#fff),transparent 78%)
+}
+body.page-cascade .cs-premium-setup-dashboard .cnv1-compact-protocol-head{
+  margin-bottom:18px
+}
+body.page-cascade .cs-premium-setup-dashboard .cnv1-compact-protocol-icon{
+  width:50px;
+  height:50px;
+  border:1px solid color-mix(in srgb,var(--sg-green) 20%,var(--sg-line));
+  border-radius:14px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--sg-green) 8%,var(--sg-panel)),color-mix(in srgb,var(--sg-panel-soft) 88%,var(--sg-panel)));
+  box-shadow:0 8px 20px color-mix(in srgb,var(--sg-green) 10%,transparent);
+  font-size:13px
+}
+body.page-cascade .cs-premium-setup-dashboard .cnv1-compact-protocol-title h3{
+  margin-top:3px;
+  font-size:20px;
+  line-height:1.18
+}
+body.page-cascade .cs-premium-setup-dashboard .cnv1-compact-protocol-title p{
+  max-width:520px;
+  margin-top:5px;
+  line-height:1.42
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-import-form{
+  gap:14px
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-name-action-row{
+  grid-template-columns:minmax(0,1fr) 205px;
+  gap:14px
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-family-action-row{
+  margin-top:2px
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-cascade-action{
+  min-height:50px;
+  border-radius:12px;
+  font-weight:720;
+  box-shadow:0 9px 20px color-mix(in srgb,#111 8%,transparent)
+}
+body.page-cascade .cs-premium-setup-dashboard input[type="text"]{
+  min-height:50px;
+  border-radius:12px
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-export-row{
+  min-height:132px;
+  grid-template-columns:minmax(0,1fr) minmax(230px,310px);
+  gap:22px;
+  align-items:center
+}
+body.page-cascade .cs-premium-setup-dashboard .cnv1-compact-protocol-endpoint{
+  display:grid;
+  align-content:center;
+  gap:5px;
+  min-height:108px;
+  padding:16px 18px;
+  border:1px solid color-mix(in srgb,var(--sg-line-soft) 86%,var(--sg-green) 14%);
+  border-radius:13px;
+  background:color-mix(in srgb,var(--sg-panel-soft) 62%,transparent)
+}
+body.page-cascade .cs-premium-setup-dashboard .cnv1-compact-protocol-endpoint strong{
+  font-size:20px;
+  line-height:1.28
+}
+body.page-cascade .cs-readiness-shell{
+  position:relative;
+  min-width:0;
+  padding:4px 0 0 28px;
+  border-left:1px solid color-mix(in srgb,var(--sg-line) 76%,var(--sg-green) 24%);
+  display:grid;
+  grid-template-rows:auto 1fr;
+  gap:14px
+}
+body.page-cascade .cs-readiness-shell::before{
+  content:"";
+  position:absolute;
+  left:-1px;
+  top:0;
+  width:1px;
+  height:72px;
+  background:linear-gradient(180deg,var(--sg-green),transparent)
+}
+body.page-cascade .cs-readiness-shell .cs-exit-visual-head{
+  min-height:50px;
+  align-items:center
+}
+body.page-cascade .cs-readiness-shell .cs-exit-visual-head>div{
+  gap:6px
+}
+body.page-cascade .cs-readiness-shell .cs-exit-visual-head>div>strong{
+  font-size:12px;
+  letter-spacing:.01em
+}
+body.page-cascade .cs-readiness-shell .cs-route-state{
+  min-width:94px;
+  padding:9px 14px;
+  border-radius:999px;
+  text-align:center;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 65%,transparent)
+}
+body.page-cascade .cs-readiness-shell .cs-exit-overview{
+  min-height:218px;
+  grid-template-columns:190px minmax(300px,1fr);
+  gap:22px;
+  padding:18px 22px;
+  border-color:color-mix(in srgb,var(--sg-line) 80%,var(--sg-green) 20%);
+  border-radius:16px;
+  background:
+    radial-gradient(circle at 16% 50%,color-mix(in srgb,var(--sg-green) 7%,transparent),transparent 28%),
+    linear-gradient(145deg,color-mix(in srgb,var(--sg-panel-soft) 70%,var(--sg-panel)),var(--sg-panel));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 56%,transparent),0 14px 34px color-mix(in srgb,#14251e 6%,transparent)
+}
+body.page-cascade .cs-readiness-block{
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:10px
+}
+body.page-cascade .cs-readiness-title{
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.12em;
+  color:var(--sg-green)
+}
+body.page-cascade .cs-readiness-ring{
+  --cs-ready:0%;
+  position:relative;
+  width:142px;
+  height:142px;
+  border:1px solid color-mix(in srgb,var(--sg-line) 78%,var(--sg-green) 22%);
+  background:
+    conic-gradient(from -90deg,var(--sg-green) 0 var(--cs-ready),color-mix(in srgb,var(--sg-muted) 15%,var(--sg-panel-deep)) var(--cs-ready) 100%);
+  box-shadow:0 13px 30px color-mix(in srgb,#12251d 10%,transparent),inset 0 0 0 5px color-mix(in srgb,#fff 22%,transparent)
+}
+body.page-cascade .cs-readiness-ring::after{
+  content:"";
+  position:absolute;
+  inset:5px;
+  border-radius:50%;
+  background:repeating-conic-gradient(from -90deg,color-mix(in srgb,var(--sg-panel) 88%,transparent) 0 1.2deg,transparent 1.2deg 11.25deg);
+  -webkit-mask:radial-gradient(circle,transparent 66%,#000 67% 73%,transparent 74%);
+  mask:radial-gradient(circle,transparent 66%,#000 67% 73%,transparent 74%);
+  opacity:.72;
+  pointer-events:none
+}
+body.page-cascade .cs-readiness-ring::before{
+  width:103px;
+  height:103px;
+  border:1px solid color-mix(in srgb,var(--sg-line-soft) 88%,#fff 12%);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--sg-panel) 98%,#fff),color-mix(in srgb,var(--sg-panel-soft) 70%,var(--sg-panel)));
+  box-shadow:inset 0 5px 14px color-mix(in srgb,#fff 38%,transparent),0 4px 15px color-mix(in srgb,#000 5%,transparent)
+}
+body.page-cascade .cs-readiness-ring>div{
+  gap:5px
+}
+body.page-cascade .cs-readiness-ring strong{
+  font-size:30px;
+  font-weight:850;
+  letter-spacing:-.04em
+}
+body.page-cascade .cs-readiness-ring small{
+  font-size:9px;
+  font-weight:750;
+  letter-spacing:.09em;
+  text-transform:uppercase
+}
+body.page-cascade .cs-readiness-shell .cs-exit-health-list{
+  grid-template-columns:1fr;
+  gap:0;
+  align-self:stretch;
+  border-left:1px solid color-mix(in srgb,var(--sg-line-soft) 82%,transparent);
+  padding-left:24px
+}
+body.page-cascade .cs-readiness-shell .cs-exit-health-list>div{
+  min-height:42px;
+  padding:8px 2px;
+  border-bottom:1px solid color-mix(in srgb,var(--sg-line-soft) 75%,transparent)
+}
+body.page-cascade .cs-readiness-shell .cs-exit-health-list>div:last-child{
+  border-bottom:0
+}
+body.page-cascade .cs-readiness-shell .cs-exit-health-list span{
+  font-size:11.5px;
+  font-weight:570
+}
+body.page-cascade .cs-readiness-shell .cs-exit-health-list i{
+  width:8px;
+  height:8px;
+  flex-basis:8px;
+  border:1px solid color-mix(in srgb,var(--sg-muted) 24%,var(--sg-line));
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sg-panel) 88%,transparent)
+}
+body.page-cascade .cs-readiness-shell .cs-exit-health-list i.ok{
+  border-color:color-mix(in srgb,var(--sg-green) 74%,var(--sg-line));
+  box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 34%,transparent),inset 0 0 0 2px color-mix(in srgb,#fff 18%,transparent)
+}
+body.page-cascade .cs-readiness-shell .cs-exit-health-list b{
+  max-width:180px;
+  color:color-mix(in srgb,var(--sg-text) 65%,var(--sg-muted));
+  font-size:10px;
+  font-weight:720
+}
+body.page-cascade .cs-exit-top-actions{
+  justify-content:flex-end
+}
+body.page-cascade .cs-exit-top-actions .button{
+  min-width:190px
+}
+@media(max-width:1180px){
+  body.page-cascade .cs-premium-setup-dashboard{grid-template-columns:1fr}
+  body.page-cascade .cs-readiness-shell{padding:18px 0 0;border-left:0;border-top:1px solid var(--sg-line-soft)}
+  body.page-cascade .cs-readiness-shell::before{left:0;top:-1px;width:80px;height:1px;background:linear-gradient(90deg,var(--sg-green),transparent)}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-premium-setup-dashboard .cs-name-action-row,
+  body.page-cascade .cs-premium-setup-dashboard .cs-family-action-row,
+  body.page-cascade .cs-premium-setup-dashboard .cs-export-row{grid-template-columns:1fr}
+  body.page-cascade .cs-premium-setup-dashboard .cs-file-button{width:100%}
+  body.page-cascade .cs-readiness-shell .cs-exit-overview{grid-template-columns:1fr}
+  body.page-cascade .cs-readiness-shell .cs-exit-health-list{border-left:0;border-top:1px solid var(--sg-line-soft);padding:14px 0 0}
+}
+
+
+/* 23.03 A9 - Gateway A setup alignment */
+body.page-cascade .cs-premium-setup-dashboard .cs-a9-plain-head{
+  min-height:50px;
+  align-items:center
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-a9-plain-head .cnv1-compact-protocol-title{
+  gap:0
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-a9-plain-head .cnv1-compact-protocol-title h3,
+body.page-cascade .cs-readiness-shell .cs-a9-readiness-head h3{
+  margin:0;
+  font-size:20px;
+  line-height:1.18;
+  font-weight:760;
+  letter-spacing:0
+}
+body.page-cascade .cs-readiness-shell .cs-a9-readiness-head{
+  min-height:50px;
+  align-items:center
+}
+body.page-cascade .cs-readiness-shell .cs-a9-readiness-head>div{
+  display:flex;
+  align-items:center
+}
+
+
+/* 23.03 A10 - exact Gateway A control alignment */
+body.page-cascade .cs-premium-setup-dashboard .cs-family-action-row{
+  grid-template-columns:minmax(0,1fr) 205px;
+  gap:14px
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-import-inline-action{
+  width:205px;
+  min-width:205px
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-import-inline-action .button{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-file-button{
+  width:205px;
+  min-width:205px;
+  box-sizing:border-box
+}
+
+
+/* 23.03 A11 - simplify Gateway A setup heading */
+body.page-cascade .xps2-section-head.cs-a11-setup-note p{
+  margin:0;
+  font-size:15px !important;
+  line-height:1.45 !important;
+  font-weight:520;
+  color:var(--sg-muted)
+}
+body.page-cascade .xps2-section-head.cs-a11-setup-note + .cs-premium-setup-dashboard{
+  margin-top:14px
+}
+
+
+/* 23.03 A12 - Gateway A config preview and final heading alignment */
+body.page-cascade .cs-premium-setup-dashboard .cs-config-action-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 205px;
+  gap:14px;
+  align-items:stretch
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-config-action-column{
+  display:grid;
+  grid-template-rows:1fr 1fr;
+  gap:14px;
+  width:205px
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-config-action-column .button,
+body.page-cascade .cs-premium-setup-dashboard .cs-config-action-column .cs-file-button{
+  width:205px;
+  min-width:205px;
+  box-sizing:border-box;
+  margin:0
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-config-preview{
+  min-height:114px;
+  padding:15px 16px;
+  border:1px solid color-mix(in srgb,var(--sg-line-soft) 82%,var(--sg-green) 18%);
+  border-radius:13px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--sg-panel-soft) 72%,var(--sg-panel)),color-mix(in srgb,var(--sg-panel) 96%,#fff));
+  display:grid;
+  align-content:center;
+  gap:12px
+}
+body.page-cascade .cs-config-preview-status{
+  display:flex;
+  align-items:center;
+  gap:11px
+}
+body.page-cascade .cs-config-preview-status>i{
+  width:10px;
+  height:10px;
+  flex:0 0 10px;
+  border-radius:50%;
+  background:color-mix(in srgb,var(--sg-muted) 55%,transparent);
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--sg-muted) 8%,transparent)
+}
+body.page-cascade .cs-config-preview.is-selected .cs-config-preview-status>i{
+  background:var(--sg-green);
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--sg-green) 10%,transparent)
+}
+body.page-cascade .cs-config-preview-status strong{
+  display:block;
+  font-size:16px;
+  line-height:1.25
+}
+body.page-cascade .cs-config-preview-status small{
+  display:block;
+  margin-top:3px;
+  color:var(--sg-muted);
+  font-size:12px;
+  line-height:1.35
+}
+body.page-cascade .cs-config-preview-meta{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px 16px;
+  padding-top:10px;
+  border-top:1px solid var(--sg-line-soft)
+}
+body.page-cascade .cs-config-preview-meta[hidden]{display:none}
+body.page-cascade .cs-config-preview-meta>div{
+  min-width:0;
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:12px
+}
+body.page-cascade .cs-config-preview-meta span{color:var(--sg-muted)}
+body.page-cascade .cs-config-preview-meta b{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-weight:720
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-family-under-preview{
+  margin-top:0;
+  padding-top:0
+}
+body.page-cascade .cs-premium-setup-dashboard .cs-a9-plain-head h3{
+  transform:translateY(-1px)
+}
+body.page-cascade .cs-readiness-shell.cs-readiness-shell-a{
+  padding-top:22px
+}
+body.page-cascade .cs-readiness-shell .cs-a9-readiness-head h3{
+  transform:translateY(1px)
+}
+@media(max-width:1180px){
+  body.page-cascade .cs-readiness-shell.cs-readiness-shell-a{padding:18px 0 0}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-premium-setup-dashboard .cs-config-action-grid{grid-template-columns:1fr}
+  body.page-cascade .cs-premium-setup-dashboard .cs-config-action-column{width:100%;grid-template-columns:1fr 1fr;grid-template-rows:auto}
+  body.page-cascade .cs-premium-setup-dashboard .cs-config-action-column .button,
+  body.page-cascade .cs-premium-setup-dashboard .cs-config-action-column .cs-file-button{width:100%;min-width:0}
+  body.page-cascade .cs-config-preview-meta{grid-template-columns:1fr}
+}
+
+/* 23.03 A13 - mirror Gateway A setup polish on Gateway B */
+body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{
+  padding-top:22px
+}
+body.page-cascade .cs-b-export-grid{
+  min-height:132px
+}
+body.page-cascade .cs-b-export-preview{
+  min-height:132px
+}
+body.page-cascade .cs-b-export-meta{
+  grid-template-columns:1fr 1fr
+}
+body.page-cascade .cs-b-export-action{
+  grid-template-rows:1fr;
+  align-items:center
+}
+body.page-cascade .cs-b-export-action .button{
+  width:205px;
+  min-width:205px;
+  box-sizing:border-box
+}
+@media(max-width:1180px){
+  body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{padding:18px 0 0}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-b-export-action{width:100%}
+  body.page-cascade .cs-b-export-action .button{width:100%;min-width:0}
+  body.page-cascade .cs-b-export-meta{grid-template-columns:1fr}
+}
+
+/* 23.03 A14 - Gateway B working module: one card, one full-width action */
+body.page-cascade .cs-premium-setup-dashboard>.cs-single-setup-card{
+  min-height:258px;
+  padding:20px 22px 18px
+}
+body.page-cascade .cs-premium-setup-dashboard .cnv1-compact-protocol-head{
+  margin-bottom:12px
+}
+body.page-cascade .cs-b-work-module{
+  display:grid;
+  grid-template-rows:auto 50px;
+  gap:12px;
+  width:100%
+}
+body.page-cascade .cs-b-export-preview{
+  min-height:118px;
+  padding:16px 18px
+}
+body.page-cascade .cs-b-export-meta{
+  grid-template-columns:1fr 1fr;
+  gap:8px 22px
+}
+body.page-cascade .cs-b-export-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:50px!important;
+  height:50px!important;
+  margin:0;
+  box-sizing:border-box
+}
+body.page-cascade .cs-premium-setup-dashboard{
+  gap:22px
+}
+body.page-cascade .cs-readiness-shell{
+  padding-left:22px;
+  border-left-color:color-mix(in srgb,var(--sg-line) 84%,var(--sg-green) 16%)
+}
+body.page-cascade .cs-readiness-shell::before{
+  opacity:.58
+}
+body.page-cascade .cs-readiness-shell .cs-exit-overview{
+  min-height:200px;
+  padding:16px 20px
+}
+body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{
+  padding-top:18px
+}
+@media(max-width:1180px){
+  body.page-cascade .cs-readiness-shell{padding-left:0}
+  body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{padding-top:16px}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-b-export-meta{grid-template-columns:1fr}
+}
+
+/* 23.03 A15 - Gateway A matches Gateway B working-module layout; IP family is automatic */
+body.page-cascade .cs-a-work-module{
+  display:grid;
+  grid-template-rows:auto auto;
+  gap:12px
+}
+body.page-cascade .cs-a-work-module .cs-config-preview{
+  min-height:118px;
+  padding:16px 18px
+}
+body.page-cascade .cs-a-action-stack{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px
+}
+body.page-cascade .cs-a-full-action,
+body.page-cascade .cs-a-action-stack .cs-file-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:50px!important;
+  height:50px!important;
+  margin:0;
+  box-sizing:border-box
+}
+body.page-cascade .cs-a-work-module + .cs-family,
+body.page-cascade .cs-family-under-preview{
+  display:none!important
+}
+
+/* 23.03 A16 - Gateway A/B setup modules are visual twins */
+body.page-cascade .cs-premium-setup-dashboard>.cs-single-setup-card{
+  min-height:258px
+}
+body.page-cascade .cs-a-work-module,
+body.page-cascade .cs-b-work-module{
+  width:100%;
+  display:grid;
+  gap:12px
+}
+body.page-cascade .cs-a-work-module .cs-config-preview,
+body.page-cascade .cs-b-work-module .cs-config-preview{
+  min-height:118px;
+  padding:16px 18px
+}
+body.page-cascade .cs-a-import-meta,
+body.page-cascade .cs-b-export-meta{
+  grid-template-columns:1fr 1fr;
+  gap:8px 22px
+}
+body.page-cascade .cs-a-action-stack{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px
+}
+body.page-cascade .cs-a-full-action,
+body.page-cascade .cs-b-export-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:50px!important;
+  height:50px!important;
+  margin:0;
+  box-sizing:border-box
+}
+body.page-cascade .cs-a-action-stack .cs-file-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important
+}
+body.page-cascade .cs-config-preview-hidden-value{
+  display:none!important
+}
+body.page-cascade .cs-readiness-shell.cs-readiness-shell-a,
+body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{
+  padding-top:18px
+}
+body.page-cascade .cs-client-readiness-overview,
+body.page-cascade .cs-readiness-shell-b .cs-exit-overview{
+  min-height:200px;
+  grid-template-columns:190px minmax(300px,1fr);
+  gap:22px;
+  padding:16px 20px
+}
+@media(max-width:1180px){
+  body.page-cascade .cs-readiness-shell.cs-readiness-shell-a,
+  body.page-cascade .cs-readiness-shell.cs-readiness-shell-b{padding-top:16px}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-a-import-meta,
+  body.page-cascade .cs-b-export-meta{grid-template-columns:1fr}
+}
+
+/* 23.03 A17 - exact mirrored setup geometry */
+body.page-cascade .cs-a-work-module.cs-b-work-module{
+  grid-template-rows:auto 50px
+}
+body.page-cascade .cs-a-work-module.cs-b-work-module .cs-b-export-preview{
+  min-height:118px;
+  padding:16px 18px
+}
+body.page-cascade .cs-a-twin-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  height:50px
+}
+body.page-cascade .cs-a-twin-button,
+body.page-cascade .cs-a-twin-actions .cs-file-button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:50px!important;
+  height:50px!important;
+  margin:0!important;
+  box-sizing:border-box
+}
+body.page-cascade .cs-client-setup-dashboard>.cs-single-setup-card,
+body.page-cascade .cs-server-setup-dashboard>.cs-single-setup-card{
+  min-height:258px;
+  height:258px
+}
+body.page-cascade .cs-client-setup-dashboard .cs-a9-plain-head,
+body.page-cascade .cs-server-setup-dashboard .cs-a9-plain-head{
+  min-height:50px;
+  height:50px;
+  margin-bottom:12px
+}
+body.page-cascade .cs-client-readiness-visual,
+body.page-cascade .cs-readiness-shell-b{
+  min-height:258px
+}
+@media(max-width:760px){
+  body.page-cascade .cs-a-twin-actions{
+    grid-template-columns:1fr;
+    height:auto
+  }
+  body.page-cascade .cs-client-setup-dashboard>.cs-single-setup-card,
+  body.page-cascade .cs-server-setup-dashboard>.cs-single-setup-card{
+    height:auto
+  }
+}
+
+/* 23.03 A18 - let mirrored setup cards stretch instead of clipping actions */
+body.page-cascade .cs-client-setup-dashboard,
+body.page-cascade .cs-server-setup-dashboard{
+  align-items:stretch
+}
+body.page-cascade .cs-client-setup-dashboard>.cs-single-setup-card,
+body.page-cascade .cs-server-setup-dashboard>.cs-single-setup-card{
+  height:auto!important;
+  min-height:0!important;
+  align-self:stretch
+}
+body.page-cascade .cs-client-readiness-visual,
+body.page-cascade .cs-readiness-shell-b{
+  min-height:0
+}
+body.page-cascade .cs-a-work-module.cs-b-work-module,
+body.page-cascade .cs-b-work-module{
+  align-self:stretch
+}
+body.page-cascade .cs-a-twin-actions,
+body.page-cascade .cs-b-export-button{
+  flex-shrink:0
+}
+

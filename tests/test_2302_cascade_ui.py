@@ -96,12 +96,14 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "for channel in cascade_server.channels" in template
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
-    assert "Создать / скачать bundle" in template
-    assert "Служебный доступ по {{ cascade_server.required_count }} каналам" in template
+    assert "Создать / скачать config" in template
+    assert "{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} готовы" in template
     assert "cascade.ready_count < 1" in template
     assert "КАНАЛЫ ДО GATEWAY B" in template
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
-    assert "Название выходного сервера" in template
+    assert "Название выходного сервера" not in template
+    assert "data-config-preview" in template
+    assert "Config не выбран" in template
 
 
 def test_cascade_uses_four_real_channels_and_visual_priority():
@@ -217,7 +219,7 @@ def test_gateway_a_channels_are_before_mode_controls():
 
 def test_gateway_a_setup_channels_mode_order():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    setup = template.index("НАСТРОЙКА GATEWAY A")
+    setup = template.index("Импортировать Gateway B")
     channels = template.index("КАНАЛЫ ДО GATEWAY B")
     mode = template.index('id="cascade-mode"')
     assert setup < channels < mode
@@ -251,9 +253,9 @@ def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2303():
         "Проверить все каналы",
         "Отключить каскад",
         "Включить каскад",
-        "Создать / скачать bundle",
-        "Импортировать bundle",
-        "Выбрать файл",
+        "Создать / скачать config",
+        "Применить config",
+        "Выбрать config",
         "Сохранить режим",
     ):
         assert label in template
@@ -273,8 +275,8 @@ def test_cascade_file_and_import_buttons_have_identical_typography_and_order():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    file_pos = template.index("Выбрать файл")
-    import_pos = template.index("Импортировать bundle")
+    file_pos = template.index("Выбрать config")
+    import_pos = template.index("Применить config")
     assert file_pos < import_pos
     assert "font-family:inherit!important" in css
     assert "font-size:13px!important" in css
@@ -433,21 +435,19 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
     for token in (
-        "cs-setup-dashboard",
+        "cs-client-setup-dashboard",
         "cs-setup-visual",
-        "СХЕМА ПОДКЛЮЧЕНИЯ",
-        "Каскадная маршрутизация через Gateway B",
+        "Импортировать Gateway B",
+        "Готовность Gateway A",
         "cs-client-story-flow",
         "cs-client-device",
         "cs-client-gateway-a",
         "cs-client-story-channels",
         "cs-client-gateway-b",
         "cs-readiness-ring",
-        "ГОТОВНОСТЬ КАНАЛОВ",
+        "cs-readiness-shell-a",
         "cs-health-list",
         "TLS-каналы",
-        "cs-traffic-placeholder",
-        "runtime-счётчик",
     ):
         assert token in template
 
@@ -459,7 +459,6 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
         "body.page-cascade .cs-readiness-ring",
         "conic-gradient",
         "body.page-cascade .cs-health-list",
-        "body.page-cascade .cs-traffic-placeholder",
     ):
         assert token in css
 
@@ -473,8 +472,8 @@ def test_2303_gateway_b_compact_readiness_dashboard_contract():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
     assert 'cs-server-setup-dashboard' in template
-    assert 'class="cs-exit-visual"' in template
-    assert 'ГОТОВНОСТЬ GATEWAY B' in template
+    assert 'cs-readiness-shell-b' in template
+    assert 'Готовность Gateway B' in template
     assert 'Служебный доступ' in template
     assert 'TLS-каналы' in template
     assert 'Выход в Internet' in template
@@ -495,7 +494,7 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
     assert "conn · —" not in template
     assert "Выход в Internet" in template
     assert "Служебный доступ" in template
-    assert ">TLS<" in template
+    assert "TLS-каналы" in template
     assert "grid-template-areas:\"num title state\"" in css
 
 
@@ -557,7 +556,115 @@ def test_gateway_a_client_server_story_matches_gateway_b_visual_language():
     assert "АКТИВНЫЙ" in template
     assert "Gateway A · сервер клиентов" in template
     assert "выходной сервер" in template
-    assert "grid-template-columns:160px 190px minmax(430px,1fr) 210px" in css
+    assert "grid-template-columns:minmax(170px,.78fr) minmax(215px,1fr) minmax(470px,2.15fr) minmax(220px,1fr)" in css
     assert "height:340px" in css
     assert "body.page-cascade .cs-client-wave-green" in css
     assert "body.page-cascade .cs-client-story-channel.is-active" in css
+
+
+def test_gateway_b_setup_matches_gateway_a_a13_polish():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)[1]
+    assert "cs-a11-setup-note" in exit_part
+    assert "Подготовить Gateway B" in exit_part
+    assert "cs-a9-plain-head" in exit_part
+    assert "cs-b-work-module" in exit_part
+    assert "cs-b-export-preview" in exit_part
+    assert "Config не создан" in exit_part
+    assert "Config готов" in exit_part
+    assert "cs-a9-readiness-head" in exit_part
+    assert "Готовность Gateway B" in exit_part
+    assert "TLS-каналы" in exit_part
+    assert "НАСТРОЙКА GATEWAY B" not in exit_part
+    assert "Этот сервер — выход в интернет" not in exit_part
+    assert "body.page-cascade .cs-readiness-shell.cs-readiness-shell-b" in css
+    assert "body.page-cascade .cs-b-work-module" in css
+    assert "body.page-cascade .cs-b-export-meta" in css
+
+
+def test_gateway_b_a14_work_module_is_compact_and_full_width():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)[1]
+
+    assert "cs-b-work-module" in exit_part
+    assert "cs-b-export-button" in exit_part
+    assert "cs-config-action-column cs-b-export-action" not in exit_part
+    assert "body.page-cascade .cs-b-work-module" in css
+    assert "width:100%!important" in css
+    assert "min-height:258px" in css
+    assert "gap:22px" in css
+
+
+def test_gateway_a_a15_removes_ip_family_controls_and_uses_full_width_actions():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    source = Path("app/main.py").read_text(encoding="utf-8")
+
+    client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
+    assert "cs-a-work-module" in client_part
+    assert "cs-a-twin-actions" in client_part
+    assert "cs-a-twin-button" in client_part
+    assert 'type="checkbox" name="ipv4_ready"' not in client_part
+    assert 'type="checkbox" name="ipv6_ready"' not in client_part
+    assert '<input type="hidden" name="ipv4_ready" value="1">' in client_part
+    import_start = source.index("def cascade_import():")
+    import_route = source[import_start:source.index('@app.post("/cascade/test-all")', import_start)]
+    assert 'ipv4_ready=bool(request.form.get("ipv4_ready"))' in import_route
+    assert 'ipv6_ready=bool(request.form.get("ipv6_ready"))' in import_route
+    assert "body.page-cascade .cs-a-work-module" in css
+    assert "body.page-cascade .cs-a-twin-actions" in css
+    assert "width:100%!important" in css
+
+
+def test_gateway_a_b_a16_setup_modules_are_visual_twins():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
+
+    client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
+    assert "cs-a-work-module" in client_part
+    assert "cs-b-work-module" in exit_part
+    assert "cs-a-import-meta" in client_part
+    assert "cs-b-export-meta" in exit_part
+    assert "<span>Каналы</span>" in client_part
+    assert "<span>Выход</span>" in client_part
+    assert "0/4 готовы" in client_part
+    assert "cs-a-twin-actions" in client_part
+    assert "cs-a-twin-button" in client_part
+    assert "cs-b-export-button" in exit_part
+    assert "cs-config-preview-hidden-value" in client_part
+    assert "meta.hidden = false" not in js
+    assert "/4 готовы" in js
+    assert "body.page-cascade .cs-a-work-module," in css
+    assert "body.page-cascade .cs-a-import-meta," in css
+    assert "body.page-cascade .cs-readiness-shell.cs-readiness-shell-a," in css
+
+
+def test_gateway_a_b_a17_exact_mirrored_setup_geometry():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
+
+    assert 'cs-a-work-module cs-b-work-module' in client_part
+    assert 'cs-config-preview cs-b-export-preview' in client_part
+    assert 'cs-a-import-meta cs-b-export-meta' in client_part
+    assert 'cs-a-twin-actions' in client_part
+    assert client_part.count('cs-a-twin-button') >= 2
+    assert 'cs-b-work-module' in exit_part
+    assert 'cs-b-export-preview' in exit_part
+    assert 'cs-b-export-meta' in exit_part
+    assert '23.03 A17 - exact mirrored setup geometry' in css
+    assert 'grid-template-columns:1fr 1fr' in css
+    assert 'height:258px' in css
+
+
+def test_gateway_a_b_a18_setup_cards_do_not_clip_actions():
+    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+
+    assert "23.03 A18 - let mirrored setup cards stretch instead of clipping actions" in css
+    assert "height:auto!important" in css
+    assert "min-height:0!important" in css
+    assert "align-self:stretch" in css
