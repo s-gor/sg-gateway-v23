@@ -99,13 +99,15 @@ def test_manifest_and_updates_ui_declare_safe_update_flow():
     assert manifest["xray"]["minimum_version"] == "v26.9.30"
     assert manifest["xray"]["required_version"] == "v26.9.30"
     assert manifest["xray"]["updates"]["automatic_rollback"] is True
+    assert manifest["xray"]["updates"]["official_channels_locked"] is True
+    assert manifest["xray"]["updates"]["lock_reason"] == "reality-x25519-compat"
     assert "Backups" in template and "Updates" in template
     assert "Стабильная версия" in template
     assert "Предварительная версия" in template
-    assert "Понижение запрещено" in template
-    assert "SHA-256" in template
+    assert "Закреплено SG1" in template
+    assert "Официальный updater Xray временно заблокирован" in template
+    assert "XRAY_OFFICIAL_UPDATES_LOCKED" in runtime
     assert "_restore_binary" in runtime
-    assert '"systemctl", "restart", "xray.service"' in runtime
 
 
 def test_release_manifest_locks_official_xray_channels():
