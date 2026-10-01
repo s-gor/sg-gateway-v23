@@ -116,3 +116,69 @@
 
   sync();
 })();
+
+
+(() => {
+  const form = document.querySelector("[data-cascade-select-form]");
+  if (!form) return;
+
+  const inputs = () => Array.from(form.querySelectorAll("[data-cascade-select-input]"));
+  const cards = () => Array.from(form.querySelectorAll("[data-cascade-select-card]"));
+  const counter = document.querySelector("[data-cascade-select-count]");
+  const summary = form.querySelector("[data-cascade-selected-summary]");
+  const submit = form.querySelector("[data-cascade-select-submit]");
+  const names = {
+    reality_tcp: "Reality TCP",
+    xhttp_reality: "XHTTP Reality",
+    awg31: "AmneziaWG 3.1",
+    mieru: "Mieru",
+    xhttp_tls: "XHTTP TLS",
+    hysteria2: "Hysteria 2",
+    anytls: "AnyTLS",
+    tuic: "TUIC",
+    naiveproxy: "NaiveProxy",
+    sgnet: "SG-Net"
+  };
+
+  const refresh = () => {
+    const checked = inputs().filter(input => input.checked);
+    const selectedIds = checked.map(input => input.value);
+
+    inputs().forEach(input => {
+      input.disabled = input.dataset.permanentDisabled === "1" || (!input.checked && checked.length >= 4);
+    });
+
+    cards().forEach(card => {
+      const input = card.querySelector("[data-cascade-select-input]");
+      if (!input) return;
+      card.classList.toggle("is-selected", input.checked);
+      card.classList.toggle("is-cap-blocked", !input.checked && checked.length >= 4 && !card.classList.contains("is-locked") && !card.classList.contains("is-reserved"));
+      const state = card.querySelector(".cs-select10-state");
+      if (!state) return;
+      if (input.checked) {
+        const rank = selectedIds.indexOf(input.value) + 1;
+        state.innerHTML = "<b data-selected-rank>" + rank + "</b>";
+      } else if (card.classList.contains("is-reserved")) {
+        state.textContent = "РЕЗЕРВ";
+      } else if (card.classList.contains("is-locked")) {
+        state.textContent = card.dataset.lockLabel || "НЕДОСТУПЕН";
+      } else if (checked.length >= 4) {
+        state.textContent = "ЛИМИТ 4";
+      } else {
+        state.textContent = "ДОСТУПЕН";
+      }
+    });
+
+    if (counter) counter.textContent = "Выбрано " + checked.length + "/4";
+    if (summary) summary.textContent = checked.length ? selectedIds.map(id => names[id] || id).join(" · ") : "—";
+    if (submit) submit.disabled = checked.length !== 4;
+  };
+
+  inputs().forEach(input => {
+    if (input.disabled) {
+      input.dataset.permanentDisabled = "1";
+    }
+    input.addEventListener("change", refresh);
+  });
+  refresh();
+})();
