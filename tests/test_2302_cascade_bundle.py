@@ -32,6 +32,7 @@ def _bundle() -> dict:
         "anytls": "anytls://secret@gw.example:443?sni=gw.example&alpn=h2#AnyTLS",
         "tuic": "tuic://11111111-2222-3333-4444-555555555555:secret@gw.example:443?sni=gw.example&congestion_control=bbr&udp_relay_mode=native#TUIC",
         "naiveproxy": "naive+https://user:secret@gw.example:443#NaiveProxy",
+        "sgnet": "sg-net://reserved",
     }
     return {
         "format": BUNDLE_FORMAT,
@@ -72,9 +73,9 @@ def _mark_all_ready(path: Path) -> None:
 def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(_bundle())
     assert checked["complete"] is True
-    assert len(checked["present"]) == 9
+    assert len(checked["present"]) == 10
     assert checked["selected_channels"] == ["reality_tcp", "xhttp_reality", "awg31", "mieru"]
-    assert len(checked["channels"]) == 9
+    assert len(checked["channels"]) == 10
 
     partial = _bundle()
     partial["channels"] = [
@@ -83,7 +84,7 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(partial)
     assert checked["complete"] is False
     assert checked["present"] == ["awg31"]
-    assert len(checked["missing"]) == 8
+    assert len(checked["missing"]) == 9
 
     empty = _bundle()
     empty["channels"] = []
@@ -217,12 +218,13 @@ def test_gateway_b_exposes_available_channels_and_does_not_own_four_channel_choi
     )
     assert selected == ("anytls", "tuic", "naiveproxy", "xhttp_tls")
     assert cascade_bundle.service_channel_ids() == selected
+    active_specs = cascade_bundle.BASE_CHANNEL_SPECS + cascade_bundle.HTTPS_CHANNEL_SPECS
     assert [item[0] for item in cascade_bundle._active_channel_specs()] == [
-        item[0] for item in cascade_bundle.CHANNEL_SPECS
+        item[0] for item in active_specs
     ]
     assert cascade_bundle._service_access().split(",") == [
         cascade_bundle.ACCESS_TOKEN_BY_CHANNEL_ID[item[0]]
-        for item in cascade_bundle.CHANNEL_SPECS
+        for item in active_specs
     ]
 
     with pytest.raises(cascade_bundle.CascadeBundleError, match="ровно 4 разных"):
