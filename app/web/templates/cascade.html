@@ -375,7 +375,8 @@
               {% if profile[0] in cascade.selected_channels %}{% set row.selected = true %}{% endif %}
               <label class="cs-select10-card {{ 'is-selected' if row.selected else '' }} {{ 'is-reserved' if profile[3] == 'reserve' else ('is-locked' if not row.available else '') }}"
                      data-cascade-select-card
-                     data-channel-id="{{ profile[0] }}">
+                     data-channel-id="{{ profile[0] }}"
+                     data-lock-label="{{ 'РЕЗЕРВ' if profile[3] == 'reserve' else ('НУЖЕН TLS' if not row.available and profile[3] == 'tls' else ('НЕТ CONFIG' if not row.available else '')) }}">
                 <input type="checkbox"
                        name="channels"
                        value="{{ profile[0] }}"
