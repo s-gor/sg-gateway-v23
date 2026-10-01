@@ -3451,3 +3451,92 @@ body.page-cascade .cs-b-export-button{
   flex-shrink:0
 }
 
+
+
+/* 01 · Cascade: stable ten-profile matrix on Gateway A and Gateway B. */
+body.page-cascade .cs-ten-channel-shell{
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  gap:8px;
+  min-width:0
+}
+body.page-cascade .cs-ten-channel-grid{
+  min-width:0;
+  min-height:0;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(5,minmax(0,1fr));
+  grid-auto-flow:column;
+  gap:7px 8px
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel,
+body.page-cascade .cs-ten-channel-grid .cs-client-story-channel{
+  min-width:0;
+  min-height:0;
+  height:auto;
+  box-sizing:border-box;
+  padding:0 10px;
+  border-radius:9px;
+  grid-template-columns:30px minmax(0,1fr) auto;
+  gap:8px
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel>strong,
+body.page-cascade .cs-ten-channel-grid .cs-client-story-channel>strong{
+  font-size:10.5px
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel>b,
+body.page-cascade .cs-ten-channel-grid .cs-client-story-channel>b{
+  font-size:8px
+}
+body.page-cascade .cs-ten-channel-grid .is-locked{
+  opacity:.56;
+  border-style:dashed;
+  background:color-mix(in srgb,var(--sg-panel) 90%,var(--sg-panel-deep))
+}
+body.page-cascade .cs-ten-channel-grid .is-available{
+  border-color:color-mix(in srgb,var(--sg-green) 25%,var(--sg-line-soft))
+}
+body.page-cascade .cs-ten-channel-grid .is-available>b{
+  color:color-mix(in srgb,var(--sg-green) 72%,var(--sg-muted))
+}
+body.page-cascade .cs-ten-channel-grid .is-available>b i{
+  background:color-mix(in srgb,var(--sg-green) 70%,var(--sg-panel))
+}
+body.page-cascade .cs-ten-channel-grid .is-reserved{
+  opacity:.68;
+  border-style:dashed;
+  background:color-mix(in srgb,var(--sg-panel) 92%,var(--sg-panel-deep))
+}
+body.page-cascade .cs-exit-story-flow .cs-story-node,
+body.page-cascade .cs-exit-story-flow .cs-story-channels{
+  min-height:360px;
+  height:360px
+}
+body.page-cascade .cs-client-story-flow .cs-client-story-node,
+body.page-cascade .cs-client-story-flow .cs-client-story-channels{
+  min-height:360px;
+  height:360px
+}
+@media(max-width:1280px){
+  body.page-cascade .cs-exit-story-flow .cs-story-node,
+  body.page-cascade .cs-exit-story-flow .cs-story-channels,
+  body.page-cascade .cs-client-story-flow .cs-client-story-node,
+  body.page-cascade .cs-client-story-flow .cs-client-story-channels{
+    min-height:350px;
+    height:350px
+  }
+}
+@media(max-width:1050px){
+  body.page-cascade .cs-ten-channel-grid{
+    grid-template-columns:1fr;
+    grid-template-rows:none;
+    grid-auto-flow:row
+  }
+  body.page-cascade .cs-exit-story-flow .cs-story-node,
+  body.page-cascade .cs-exit-story-flow .cs-story-channels,
+  body.page-cascade .cs-client-story-flow .cs-client-story-node,
+  body.page-cascade .cs-client-story-flow .cs-client-story-channels{
+    height:auto;
+    min-height:280px
+  }
+}
