@@ -175,6 +175,9 @@ def _mihomo_safe_runtime_status() -> HostCommandResult:
             current = ""
             for raw in mihomo_config.read_text(encoding="utf-8").splitlines():
                 line = raw.strip()
+                if line in {"proxies:", "rules:"}:
+                    current = ""
+                    continue
                 if line in {"- name: mieru-in", "name: mieru-in"}:
                     current = "mieru"
                     protocols[current]["engine"] = "mihomo"
