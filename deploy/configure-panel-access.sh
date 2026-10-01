@@ -31,6 +31,8 @@ while [[ $# -gt 0 ]]; do case "$1" in --mode) MODE="${2:-}"; shift 2;; --host) H
 [[ -f "$ENV_FILE" && -f "$RUNTIME_ENV" ]] || fail "не найдены файлы установленного SG-Gateway"
 get_env(){ local file="$1" key="$2" default="$3" value; value="$(grep -E "^${key}=" "$file" 2>/dev/null | tail -1 | cut -d= -f2- || true)"; printf '%s' "${value:-$default}"; }
 BACKEND_PORT="$(get_env "$ENV_FILE" SG_GATEWAY_PORT 18080)"
+DATA_DIR="$(get_env "$ENV_FILE" SG_GATEWAY_DATA_DIR /var/lib/sg-gateway)"
+LOG_DIR="$(get_env "$ENV_FILE" SG_GATEWAY_LOG_DIR /var/log/sg-gateway)"
 CONFIGURED_PUBLIC_PORT="$(get_env "$ENV_FILE" SG_GATEWAY_PUBLIC_PORT 63443)"
 # SG_GATEWAY_02111_SECURITY_STATE_PATH_RESTORE_FIX
 STATE_DIR="$(get_env "$ENV_FILE" SG_GATEWAY_SECURITY_STATE_DIR /var/lib/sg-gateway/security)"
@@ -285,11 +287,19 @@ result=apply_all_clients(); print(json.dumps(result,ensure_ascii=False,indent=2,
 if not result.get('ok'): raise SystemExit(1)
 PY
 )"; then log "$output"; else log "ПРЕДУПРЕЖДЕНИЕ: HTTPS включён, но не все клиентские runtime применились"; printf '%s\n' "$output" >&2; fi; xray_full_access; }
-bootstrap_tls_edge(){ local domain="$1" cert="$2" key="$3" output; if ! output="$(cd "$APP_ROOT" && PYTHONPATH="$APP_ROOT:$APP_ROOT/hostd" "$APP_ROOT/.venv/bin/python" - "$domain" "$cert" "$key" <<'PYEDGE'
+bootstrap_tls_edge(){ local domain="$1" cert="$2" key="$3" output; if ! output="$(cd "$APP_ROOT" && env PYTHONPATH="$APP_ROOT:$APP_ROOT/hostd" SG_GATEWAY_DATA_DIR="$DATA_DIR" SG_GATEWAY_LOG_DIR="$LOG_DIR" "$APP_ROOT/.venv/bin/python" - "$domain" "$cert" "$key" <<'PYEDGE'
+import os
 import sys
+from pathlib import Path
 from app.connections.settings import get_connection_settings, update_connection_settings
+from app.db import get_database_path
 from sg_hostd.naiveproxy_runtime import sync
+
 domain, cert, key = sys.argv[1:4]
+expected_db = Path(os.environ["SG_GATEWAY_DATA_DIR"]) / "sg-gateway.sqlite"
+actual_db = get_database_path()
+if actual_db != expected_db:
+    raise SystemExit(f"shared TLS edge database mismatch: {actual_db} != {expected_db}")
 current = get_connection_settings("naiveproxy")
 config = dict(current.config)
 config.update({"domain": domain, "certificate_path": cert, "private_key_path": key})
