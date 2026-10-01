@@ -110,7 +110,7 @@ def test_cascade_uses_four_real_channels_and_visual_priority():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
 
-    assert "cs-channel-grid-primary" in template
+    assert "cs-select10-grid" in template
     assert "cs-channel-grid-secondary" not in template
     assert "Порядок каналов" in template
     assert "data-cascade-priority-list" in template
@@ -130,7 +130,7 @@ def test_cascade_uses_four_real_channels_and_visual_priority():
 def test_cascade_channel_summary_replaces_large_state_panel():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "cs-channel-summary" in template
-    assert "Готово · {{ cascade.ready_count }}/{{ cascade.required_count }}" in template
+    assert "Выбрано {{ cascade.selected_channels|length }}/4" in template
     assert "Готово · {{ cascade_server.ready_count }}/10" in template
     assert '<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>' not in template
 
@@ -394,15 +394,20 @@ def test_gateway_a_owns_four_selectable_protocol_slots_and_gateway_b_mirrors_the
     source = Path("app/main.py").read_text(encoding="utf-8")
     client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
-    assert "4 КАНАЛА CASCADE · GATEWAY A" in client_part
-    assert "range(4)" in client_part
+    assert "GATEWAY A · ВЫБОР КАНАЛОВ" in client_part
+    assert "Выберите 4 канала из 10" in client_part
+    assert "cascade_catalog" in client_part
     assert "cascade.available_channels" in client_part
+    assert 'name="channels"' in client_part
+    assert 'name="channels_order"' in client_part
     assert "Сохранить 4 канала" in client_part
     assert "Gateway B ничего не выбирает" in exit_part
     assert "Сохранить 4 канала" not in exit_part
     assert "ВЫБОР GATEWAY A" in exit_part
     assert "@app.post(\"/cascade/service-channels\")" in source
     assert "set_cascade_selected_channels" in source
+    assert 'request.form.get("channels_order", "")' in source
+    assert 'request.form.getlist("channels")' in source
 
 
 def test_gateway_b_story_has_distinct_a_b_internet_and_no_reserve_wall():
@@ -498,6 +503,19 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
     assert "Служебный доступ" in template
     assert "TLS-каналы" in template
     assert "grid-template-areas:\"num title state\"" in css
+
+
+def test_gateway_a_selector_is_single_four_of_ten_flow():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
+    assert "Исходящие каналы Cascade" not in template
+    assert "data-cascade-select-form" in template
+    assert "data-cascade-select-count" in template
+    assert "data-cascade-select-input" in template
+    assert "data-cascade-selection-order" in template
+    assert "selectionOrder" in js
+    assert 'checked.length >= 4' in js
+    assert 'submit.disabled = checked.length !== 4' in js
 
 
 def test_gateway_a_priority_contains_only_imported_four_channels():
