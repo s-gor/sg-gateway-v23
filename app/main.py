@@ -891,12 +891,14 @@ def create_app() -> Flask:
     @app.post("/cascade/service-channels")
     def cascade_service_channels():
         try:
-            selected = [
-                request.form.get("channel_1", ""),
-                request.form.get("channel_2", ""),
-                request.form.get("channel_3", ""),
-                request.form.get("channel_4", ""),
-            ]
+            selected = [value for value in request.form.getlist("channels") if value]
+            if not selected:
+                selected = [
+                    request.form.get("channel_1", ""),
+                    request.form.get("channel_2", ""),
+                    request.form.get("channel_3", ""),
+                    request.form.get("channel_4", ""),
+                ]
             result = set_cascade_selected_channels(selected)
             sync = push_cascade_peer_state(result)
             flash(
