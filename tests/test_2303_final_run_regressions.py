@@ -18,7 +18,7 @@ def test_https_refresh_uses_installed_data_directory_for_tls_edge() -> None:
 
 def test_https_refresh_does_not_fall_back_to_packaged_database() -> None:
     start = TLS_SCRIPT.index("bootstrap_tls_edge(){")
-    end = TLS_SCRIPT.index("\\ndetect_public_ipv4()", start)
+    end = TLS_SCRIPT.index("\ndetect_public_ipv4()", start)
     block = TLS_SCRIPT[start:end]
 
     assert 'get_connection_settings("naiveproxy")' in block
@@ -32,17 +32,20 @@ def test_public_run_extracts_payload_on_persistent_disk_not_tmpfs() -> None:
     assert 'mktemp -d "/tmp/sg-gateway-' not in BUILD_RUN
 
 
+def _wrapper() -> str:
+    return BUILD_RUN.split('cat >> "$OUT" <<\'EOSG\'', 1)[1].split("EOSG", 1)[0]
+
+
 def test_public_run_streams_embedded_payload_without_duplicate_archive() -> None:
     assert "PAYLOAD_UNPACKED_BYTES=" in BUILD_RUN
     assert "preflight_bootstrap_space()" in BUILD_RUN
     assert 'tail -n "+$payload_line" "$SELF" | sha256sum' in BUILD_RUN
     assert 'tail -n "+$payload_line" "$SELF" | tar -xzf - -C "$TEMP_DIR"' in BUILD_RUN
-    wrapper = BUILD_RUN.split("cat >> \\"$OUT\\" <<\'EOSG\'", 1)[1].split("EOSG", 1)[0]
-    assert "payload.tar.gz" not in wrapper
+    assert "payload.tar.gz" not in _wrapper()
 
 
 def test_public_run_checks_disk_space_before_extracting() -> None:
-    wrapper = BUILD_RUN.split("cat >> \\"$OUT\\" <<\'EOSG\'", 1)[1].split("EOSG", 1)[0]
+    wrapper = _wrapper()
 
     assert "preflight_bootstrap_space" in wrapper
     assert 'df -Pk --output=avail "$BOOTSTRAP_ROOT"' in wrapper
