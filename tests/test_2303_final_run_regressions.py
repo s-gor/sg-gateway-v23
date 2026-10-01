@@ -48,7 +48,7 @@ def test_public_run_checks_disk_space_before_extracting() -> None:
     wrapper = _wrapper()
 
     assert "preflight_bootstrap_space" in wrapper
-    assert 'df -Pk --output=avail "$BOOTSTRAP_ROOT"' in wrapper
+    assert 'df -k --output=avail "$BOOTSTRAP_ROOT"' in wrapper
     assert "Недостаточно места для установки" in wrapper
     assert wrapper.index("preflight_bootstrap_space") < wrapper.index(
         'TEMP_DIR="$(mktemp -d "$BOOTSTRAP_ROOT/sg-gateway-${token}.XXXXXX")"'
