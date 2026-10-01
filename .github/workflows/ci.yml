@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, checkpoint/2301-ui-stable-aaa9493]
   push:
-    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final]
+    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-final]
   workflow_dispatch:
 
 permissions:
