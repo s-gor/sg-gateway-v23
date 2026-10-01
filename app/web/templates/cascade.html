@@ -365,7 +365,8 @@
             <div class="cs-select10-counter" data-cascade-select-count>Выбрано {{ cascade.selected_channels|length }}/4</div>
           </header>
 
-          <form class="cs-select10-form" method="post" action="{{ url_for('cascade_service_channels') }}" data-cascade-select-form>
+          <form class="cs-select10-form" method="post" action="{{ url_for('cascade_service_channels') }}" data-cascade-select-form data-selection-order="{{ cascade.selected_channels | join(',') }}">
+            <input type="hidden" name="channels_order" value="{{ cascade.selected_channels | join(',') }}" data-cascade-selection-order>
             <div class="cs-select10-grid">
               {% for profile in cascade_catalog %}
               {% set row = namespace(available=false, selected=false) %}
