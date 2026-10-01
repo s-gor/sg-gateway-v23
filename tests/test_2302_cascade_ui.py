@@ -222,7 +222,7 @@ def test_gateway_a_channels_are_before_mode_controls():
 def test_gateway_a_setup_channels_mode_order():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     setup = template.index("Импортировать Gateway B")
-    channels = template.index("КАНАЛЫ ДО GATEWAY B")
+    channels = template.index("GATEWAY A · ВЫБОР КАНАЛОВ")
     mode = template.index('id="cascade-mode"')
     assert setup < channels < mode
 
