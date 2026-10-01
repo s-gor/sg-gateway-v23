@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, checkpoint/2301-ui-stable-aaa9493]
   push:
-    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status]
+    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-final-run-regressions-v2]
   workflow_dispatch:
 
 permissions:
