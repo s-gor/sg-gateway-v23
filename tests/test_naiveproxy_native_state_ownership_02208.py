@@ -50,3 +50,11 @@ def test_installer_keeps_exact_24_stage_contract():
         for value in re.findall(r"^  run_(?:interactive_)?stage ([0-9]+) ", main, re.M)
     ]
     assert stages == list(range(1, 23))
+
+
+def test_hostd_naiveproxy_sync_reclaims_state_after_root_tls_refresh():
+    runtime = (ROOT / "hostd" / "sg_hostd" / "naiveproxy_runtime.py").read_text(encoding="utf-8")
+    assert "def _ensure_state_permissions() -> None:" in runtime
+    assert 'shutil.chown(STATE_DIR, user="sg-naiveproxy", group="sg-naiveproxy")' in runtime
+    assert 'for path in STATE_DIR.rglob("*"):' in runtime
+    assert runtime.count("_ensure_state_permissions()") >= 4
