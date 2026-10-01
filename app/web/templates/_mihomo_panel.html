@@ -14,6 +14,18 @@
   </header>
 
   <div class="mhv2-inner-rail sg-ui-rail">
+  <div class="mhv2-compact-meta">
+    {% if not mihomo.settings.tls_ready %}
+    <section class="mhv2-tls-warning mhv2-tls-warning-compact sg-ljd-warning">
+      <div>
+        <strong>HTTPS не настроен</strong>
+        <span>AnyTLS и TUIC v5 пока недоступны.</span>
+      </div>
+      <a class="button" href="{{ url_for('security') }}">Security</a>
+    </section>
+    {% endif %}
+  </div>
+
   <form class="mhv2-form mhv2-form-compact" method="post" action="{{ url_for('update_mihomo') }}">
     <section class="mhv2-listeners mhv2-listeners-compact">
       <article class="mhv2-listener sg-ljd-nested">
@@ -25,12 +37,14 @@
               <p>TCP или UDP</p>
             </div>
           </div>
-          <label class="sg-runtime-switch {{ 'state-active' if mieru_state.active else 'state-off' }}" data-runtime-switch>
+          <label class="sg-runtime-switch state-{{ mieru_state.state }}" data-runtime-switch
+                 data-runtime-has-clients="{{ '1' if mieru_state.has_clients else '0' }}">
             <input type="checkbox" name="mieru_enabled"
                    {% if mihomo.settings.mieru_enabled %}checked{% endif %}>
             <span class="sg-runtime-track" aria-hidden="true"><i></i></span>
             <span class="sg-runtime-copy">
-              <strong data-runtime-label>{{ 'Работает' if mieru_state.active else ('Включен' if mihomo.settings.mieru_enabled else 'Выключен') }}</strong>
+              <strong data-runtime-label>{{ mieru_state.state_label }}</strong>
+              <small data-runtime-note>{{ mieru_state.state_note }}</small>
             </span>
           </label>
         </header>
@@ -62,21 +76,24 @@
         </details>
       </article>
 
-      <article class="mhv2-listener sg-ljd-nested">
+      <article class="mhv2-listener {{ '' if mihomo.settings.tls_ready else 'disabled' }} sg-ljd-nested">
         <header>
           <div class="mhv2-listener-title">
             <span class="mhv2-listener-icon">AT</span>
             <div>
               <h3>AnyTLS</h3>
-              <p>TCP · TLS{% if not mihomo.settings.tls_ready %} · Требуется TLS-сертификат{% endif %}</p>
+              <p>TCP · TLS</p>
             </div>
           </div>
-          <label class="sg-runtime-switch {{ 'state-active' if anytls_state.active else 'state-off' }}" data-runtime-switch>
+          <label class="sg-runtime-switch state-{{ anytls_state.state }}" data-runtime-switch
+                 data-runtime-has-clients="{{ '1' if anytls_state.has_clients else '0' }}">
             <input type="checkbox" name="anytls_enabled"
-                   {% if mihomo.settings.anytls_enabled %}checked{% endif %}>
+                   {% if mihomo.settings.anytls_enabled %}checked{% endif %}
+                   {% if not mihomo.settings.tls_ready %}disabled{% endif %}>
             <span class="sg-runtime-track" aria-hidden="true"><i></i></span>
             <span class="sg-runtime-copy">
-              <strong data-runtime-label>{{ 'Работает' if anytls_state.active else ('Включен' if mihomo.settings.anytls_enabled else 'Выключен') }}</strong>
+              <strong data-runtime-label>{{ anytls_state.state_label }}</strong>
+              <small data-runtime-note>{{ anytls_state.state_note }}</small>
             </span>
           </label>
         </header>
@@ -93,21 +110,24 @@
         </details>
       </article>
 
-      <article class="mhv2-listener sg-ljd-nested">
+      <article class="mhv2-listener {{ '' if mihomo.settings.tls_ready else 'disabled' }} sg-ljd-nested">
         <header>
           <div class="mhv2-listener-title">
             <span class="mhv2-listener-icon">T5</span>
             <div>
               <h3>TUIC v5</h3>
-              <p>UDP/QUIC · TLS{% if not mihomo.settings.tls_ready %} · Требуется TLS-сертификат{% endif %}</p>
+              <p>UDP/QUIC · TLS</p>
             </div>
           </div>
-          <label class="sg-runtime-switch {{ 'state-active' if tuic_state.active else 'state-off' }}" data-runtime-switch>
+          <label class="sg-runtime-switch state-{{ tuic_state.state }}" data-runtime-switch
+                 data-runtime-has-clients="{{ '1' if tuic_state.has_clients else '0' }}">
             <input type="checkbox" name="tuic_enabled"
-                   {% if mihomo.settings.tuic_enabled %}checked{% endif %}>
+                   {% if mihomo.settings.tuic_enabled %}checked{% endif %}
+                   {% if not mihomo.settings.tls_ready %}disabled{% endif %}>
             <span class="sg-runtime-track" aria-hidden="true"><i></i></span>
             <span class="sg-runtime-copy">
-              <strong data-runtime-label>{{ 'Работает' if tuic_state.active else ('Включен' if mihomo.settings.tuic_enabled else 'Выключен') }}</strong>
+              <strong data-runtime-label>{{ tuic_state.state_label }}</strong>
+              <small data-runtime-note>{{ tuic_state.state_note }}</small>
             </span>
           </label>
         </header>
@@ -184,17 +204,29 @@
 }
 </style>
 
-<script id="sg-mihomo-runtime-switches-v2">
+<script id="sg-mihomo-runtime-switches-v1">
 (() => {
   document.querySelectorAll('[data-runtime-switch]').forEach(control => {
     const input = control.querySelector('input[type="checkbox"]');
     const label = control.querySelector('[data-runtime-label]');
-    if (!input || !label) return;
-
+    const note = control.querySelector('[data-runtime-note]');
+    if (!input || !label || !note) return;
+    const hasClients = control.dataset.runtimeHasClients === '1';
+    const pendingLabel = hasClients ? 'Готово к применению' : 'Подключите клиента';
+    const pendingNote = hasClients
+      ? 'клиентский доступ уже создан; нажмите «Применить»'
+      : 'создайте клиентский доступ и нажмите «Применить»';
+    if (input.checked && control.classList.contains('state-pending')) {
+      label.textContent = pendingLabel;
+      note.textContent = pendingNote;
+    }
     input.addEventListener('change', () => {
-      control.classList.remove('state-active', 'state-off', 'state-error', 'state-pending');
-      control.classList.add(input.checked ? 'state-active' : 'state-off');
-      label.textContent = input.checked ? 'Включен' : 'Выключен';
+      control.classList.remove('state-active', 'state-off', 'state-error');
+      control.classList.add('state-pending');
+      label.textContent = input.checked ? pendingLabel : 'Выключено';
+      note.textContent = input.checked
+        ? pendingNote
+        : 'после применения будет выключен';
     });
   });
 })();
