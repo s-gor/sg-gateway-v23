@@ -62,3 +62,5 @@ jobs:
           git push origin HEAD:ci/2303-mihomo-client-status
 
 # refresh-trigger-20261001
+
+# refresh-cascade10-20261001
