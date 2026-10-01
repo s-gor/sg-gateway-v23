@@ -1,0 +1,22 @@
+{
+  "baseline": "00",
+  "file": "SG-Gateway-0.1.0-023.03-FULL-FIX-MIERU-PANEL.run",
+  "sha256": "dd374afc7b1a8bb1099b482eefd62928233fe4d15b972a1c95d275a292189cc2",
+  "payload_sha256": "02c8be627343ff8c913ed4599912f593c8e41eb1634e35c23abfa408abf5ee99",
+  "package_source_sha": "c1d6ade06aae5b8c32e66abbc6ee1bebcc015929",
+  "package_source_tree": "hotfix-shared-tls-db",
+  "verified_by_user": "clean install passed; baseline accepted 2026-10-01",
+  "preserved_fixes": [
+    "shared TLS database environment",
+    "NaiveProxy retained-state ownership reconciliation before stage 21 verification",
+    "installer HTTPS panel URL includes :63443",
+    "Mieru listener parser stops before routing proxy"
+  ],
+  "exact_readable_runtime_blobs": {
+    "install.sh": "b8285896cab02b728e7fba698b5607683b8a38c2",
+    "deploy/configure-panel-access.sh": "894f97829b5ca35c097c6b50673958d3c6d2756b",
+    "app/web/templates/_mihomo_panel.html": "6536f61699f4f27205bb1e5d6e507edc209699af",
+    "app/web/templates/cascade.html": "add5ce47dd93e183174755d123799ab63ceae707",
+    "app/web/static/sg-ui-cascade-v23-02.css": "b4982c57aa7ae6ddfe0f1431433dd3cad5ab859c"
+  }
+}
