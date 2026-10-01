@@ -642,8 +642,10 @@
       "automatic_rollback": true,
       "downgrade_blocked": true,
       "official_sha256": true,
-      "prerelease": true,
-      "stable": true
+      "prerelease": false,
+      "stable": false,
+      "official_channels_locked": true,
+      "lock_reason": "reality-x25519-compat"
     },
     "vless_authentication": "ML-KEM-768",
     "vless_encryption": true,
