@@ -891,7 +891,10 @@ def create_app() -> Flask:
     @app.post("/cascade/service-channels")
     def cascade_service_channels():
         try:
-            selected = [value for value in request.form.getlist("channels") if value]
+            order_raw = request.form.get("channels_order", "")
+            selected = [value.strip() for value in order_raw.split(",") if value.strip()]
+            if not selected:
+                selected = [value for value in request.form.getlist("channels") if value]
             if not selected:
                 selected = [
                     request.form.get("channel_1", ""),
