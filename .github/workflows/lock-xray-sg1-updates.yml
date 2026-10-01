@@ -1,0 +1,218 @@
+name: Lock official Xray updates for SG1
+
+on:
+  push:
+    branches: [feature/2303-xray-26930-sg1]
+    paths:
+      - .github/workflows/lock-xray-sg1-updates.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/2303-xray-26930-sg1
+          fetch-depth: 0
+
+      - name: Apply compatibility lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import re
+          import hashlib
+          import subprocess
+
+          def load(path):
+              return Path(path).read_text(encoding="utf-8")
+
+          def save(path, text):
+              Path(path).write_text(text, encoding="utf-8")
+
+          # UI/status layer: still shows upstream release information, but never
+          # offers replacing the SG1 compatibility core with an official binary.
+          path = "app/maintenance/xray_updates.py"
+          text = load(path)
+          anchor = 'CACHE_TTL_SECONDS = 300\n'
+          insert = (
+              'CACHE_TTL_SECONDS = 300\n'
+              'XRAY_SG_COMPAT_BUILD = "v26.9.30-sg1-reality-compat"\n'
+              'XRAY_OFFICIAL_UPDATES_LOCKED = True\n'
+              'XRAY_OFFICIAL_UPDATE_LOCK_REASON = (\n'
+              '    "Официальное обновление Xray временно отключено: SG-Gateway закреплён на "'
+              '    "26.9.30 SG1 с совместимостью REALITY X25519."\n'
+              ')\n'
+          )
+          if anchor not in text:
+              raise SystemExit("xray_updates constants anchor missing")
+          text = text.replace(anchor, insert, 1)
+          anchor = 'def _channel_state(installed: str, release: XrayRelease | None) -> dict[str, Any]:\n'
+          replacement = anchor + '''    if XRAY_OFFICIAL_UPDATES_LOCKED:
+              return {
+                  "release": asdict(release) if release is not None else None,
+                  "state": "pinned",
+                  "can_install": False,
+                  "message": XRAY_OFFICIAL_UPDATE_LOCK_REASON,
+              }
+          '''
+          if anchor not in text:
+              raise SystemExit("channel state anchor missing")
+          text = text.replace(anchor, replacement, 1)
+          save(path, text)
+
+          # Runtime layer: hard stop before GitHub lookup/download. This prevents
+          # direct POST/command invocation from bypassing the disabled UI.
+          path = "hostd/sg_hostd/xray_update_runtime.py"
+          text = load(path)
+          old = 'from app.maintenance.xray_updates import compare_versions, version_key\n'
+          new = (
+              'from app.maintenance.xray_updates import (\n'
+              '    XRAY_OFFICIAL_UPDATES_LOCKED,\n'
+              '    XRAY_OFFICIAL_UPDATE_LOCK_REASON,\n'
+              '    compare_versions,\n'
+              '    version_key,\n'
+              ')\n'
+          )
+          if old not in text:
+              raise SystemExit("runtime import anchor missing")
+          text = text.replace(old, new, 1)
+          anchor = 'def update_xray(channel: str) -> dict[str, Any]:\n'
+          replacement = anchor + '''    if XRAY_OFFICIAL_UPDATES_LOCKED:
+              raise XrayUpdateRuntimeError(XRAY_OFFICIAL_UPDATE_LOCK_REASON)
+          '''
+          if anchor not in text:
+              raise SystemExit("runtime update anchor missing")
+          text = text.replace(anchor, replacement, 1)
+          save(path, text)
+
+          # Maintenance UI says why controls are disabled instead of describing
+          # the old official-binary replacement flow as currently active.
+          path = "app/web/templates/maintenance.html"
+          text = load(path)
+          old = '<p>Скачивается только официальный бинарник Xray. База SG-Gateway, клиенты, ссылки, конфигурация, HTTPS и сертификаты не изменяются.</p>'
+          new = '<p>Xray закреплён на 26.9.30 SG1 с совместимостью REALITY X25519. Официальные обновления временно заблокированы, чтобы не вернуть несовместимый REALITY.</p>'
+          if old not in text:
+              raise SystemExit("maintenance Xray description missing")
+          text = text.replace(old, new, 1)
+          text = text.replace(
+              "{{ 'Обновлять нечего' if stable and stable.state == 'current' else 'Понижение запрещено' if stable and stable.state == 'blocked' else 'Недоступно' }}",
+              "{{ 'Закреплено SG1' if stable and stable.state == 'pinned' else 'Обновлять нечего' if stable and stable.state == 'current' else 'Понижение запрещено' if stable and stable.state == 'blocked' else 'Недоступно' }}",
+              1,
+          )
+          text = text.replace(
+              "{{ 'Установлена' if prerelease and prerelease.state == 'current' else 'Понижение запрещено' if prerelease and prerelease.state == 'blocked' else 'Недоступно' }}",
+              "{{ 'Закреплено SG1' if prerelease and prerelease.state == 'pinned' else 'Установлена' if prerelease and prerelease.state == 'current' else 'Понижение запрещено' if prerelease and prerelease.state == 'blocked' else 'Недоступно' }}",
+              1,
+          )
+          old = 'SG-Gateway проверяет официальный SHA-256, запускает новым бинарником <code>xray run -test</code>, сохраняет прежний Xray, атомарно заменяет файл и проверяет службу. При любой ошибке прежний бинарник возвращается автоматически.'
+          new = 'Официальный updater Xray временно заблокирован. Обновление ядра выполняется только вместе с проверенной сборкой SG-Gateway; это сохраняет REALITY X25519 compatibility.'
+          if old not in text:
+              raise SystemExit("maintenance safety text missing")
+          text = text.replace(old, new, 1)
+          save(path, text)
+
+          # Release contract must describe the lock explicitly.
+          path = Path("release-manifest.json")
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          updates = manifest["xray"]["updates"]
+          updates["stable"] = False
+          updates["prerelease"] = False
+          updates["official_channels_locked"] = True
+          updates["lock_reason"] = "reality-x25519-compat"
+          path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          # Replace old updater behavior tests with lock behavior while keeping
+          # version parsing, installer, manifest and command allowlist coverage.
+          path = "tests/test_preview31_xray_updates.py"
+          text = load(path)
+          start = text.index("def test_channel_state_blocks_downgrade_and_allows_upgrade():")
+          end = text.index("\n\ndef test_profiles_accept_newer_xray_and_reject_older():", start)
+          block = '''def test_channel_state_pins_official_channels_for_sg1():
+              stable = xray_updates.XrayRelease(
+                  channel="stable",
+                  version="26.9.30",
+                  tag="v26.9.30",
+                  published_at="2026-09-30T00:00:00Z",
+                  prerelease=False,
+                  html_url="https://example.invalid/stable",
+              )
+              state = xray_updates._channel_state("26.9.30", stable)
+              assert state["state"] == "pinned"
+              assert state["can_install"] is False
+              assert "SG1" in state["message"]
+              assert "REALITY X25519" in state["message"]
+          '''
+          text = text[:start] + block + text[end:]
+
+          start = text.index("def test_xray_updater_allows_recovery_upgrade_from_installed_below_minimum(")
+          end = text.index("\n\ndef test_update_commands_are_explicitly_allowlisted():", start)
+          block = '''def test_xray_updater_hard_blocks_official_replacement_before_network(monkeypatch, tmp_path):
+              monkeypatch.setattr(xray_update_runtime, "LOCK_FILE", tmp_path / "xray-update.lock")
+
+              def must_not_run(*args, **kwargs):
+                  raise AssertionError("official updater must not reach GitHub while SG1 is pinned")
+
+              monkeypatch.setattr(xray_update_runtime, "_latest_release", must_not_run)
+              with pytest.raises(
+                  xray_update_runtime.XrayUpdateRuntimeError,
+                  match="Официальное обновление Xray временно отключено",
+              ):
+                  xray_update_runtime.update_xray("prerelease")
+          '''
+          text = text[:start] + block + text[end:]
+
+          # The old recovery integration test exercises a path that is
+          # intentionally unreachable while the SG1 lock is active.
+          marker = "def test_recovery_upgrade_regenerates_config_before_testing_new_binary("
+          if marker in text:
+              start = text.index(marker)
+              text = text[:start] + '''def test_release_manifest_locks_official_xray_channels():
+              manifest = json.loads((ROOT / "release-manifest.json").read_text(encoding="utf-8"))
+              updates = manifest["xray"]["updates"]
+              assert updates["stable"] is False
+              assert updates["prerelease"] is False
+              assert updates["official_channels_locked"] is True
+              assert updates["lock_reason"] == "reality-x25519-compat"
+
+              template = (ROOT / "app/web/templates/maintenance.html").read_text(encoding="utf-8")
+              assert "Закреплено SG1" in template
+              assert "Официальный updater Xray временно заблокирован" in template
+          '''
+          save(path, text)
+
+          # Regenerate source inventory after all changes.
+          tracked = set(subprocess.check_output(["git", "ls-files"], text=True).splitlines())
+          expected = sorted(
+              rel for rel in tracked
+              if rel != "SOURCE-SHA256SUMS" and not rel.startswith(".github/workflows/")
+          )
+          rows = []
+          for rel in expected:
+              p = Path(rel)
+              if not p.is_file():
+                  raise SystemExit(f"tracked file missing: {rel}")
+              rows.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {rel}")
+          Path("SOURCE-SHA256SUMS").write_text("\n".join(rows) + "\n", encoding="utf-8")
+          print("source integrity inventory:", len(rows))
+          PY
+
+          python -m pytest -q tests/test_preview31_xray_updates.py tests/test_2303_xray_26930_sg1_contract.py
+          sha256sum -c SOURCE-SHA256SUMS >/dev/null
+          (cd vendor/cores && sha256sum -c SHA256SUMS >/dev/null)
+
+      - name: Commit lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add             app/maintenance/xray_updates.py             hostd/sg_hostd/xray_update_runtime.py             app/web/templates/maintenance.html             release-manifest.json             tests/test_preview31_xray_updates.py             SOURCE-SHA256SUMS
+          git diff --cached --stat
+          git commit -m "xray: lock official updates while SG1 compatibility is pinned"
+          git push origin HEAD:feature/2303-xray-26930-sg1
