@@ -97,7 +97,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "Проверить все каналы" in template
     assert "Порядок каналов" in template
     assert "Создать / скачать config" in template
-    assert "{{ cascade_server.ready_count }}/{{ cascade_server.required_count }} готовы" in template
+    assert "КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10" in template
     assert "cascade.ready_count < 1" in template
     assert "КАНАЛЫ ДО GATEWAY B" in template
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
@@ -121,7 +121,7 @@ def test_cascade_uses_four_real_channels_and_visual_priority():
     assert "dragend" in js
     assert "data-priority-channel" in js
     assert "cs-priority-item-reserved" not in template
-    assert "<strong>SG-Net</strong>" not in template
+    assert "SG-Net" in template\n    assert "10 ПРОФИЛЕЙ" in template\n    assert "cs-ten-channel-grid" in template
 
 
 
@@ -129,7 +129,7 @@ def test_cascade_channel_summary_replaces_large_state_panel():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "cs-channel-summary" in template
     assert "Готово · {{ cascade.ready_count }}/{{ cascade.required_count }}" in template
-    assert "Готово · {{ cascade_server.ready_count }}/{{ cascade_server.required_count }}" in template
+    assert "Готово · {{ cascade_server.ready_count }}/10" in template
     assert '<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>' not in template
 
 
@@ -502,7 +502,7 @@ def test_gateway_a_priority_contains_only_imported_four_channels():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "for channel_id in cascade.priority" in template
     assert "cs-priority-item-reserved" not in template
-    assert "SG-Net" not in template
+    assert "SG-Net" in template\n    assert "for channel_id in cascade.priority" in template
 
 
 def test_gateway_b_clean_rack_story_matches_real_panel_contract():
