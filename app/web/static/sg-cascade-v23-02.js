@@ -127,6 +127,9 @@
   const counter = document.querySelector("[data-cascade-select-count]");
   const summary = form.querySelector("[data-cascade-selected-summary]");
   const submit = form.querySelector("[data-cascade-select-submit]");
+  const orderInput = form.querySelector("[data-cascade-selection-order]");
+  let selectionOrder = (form.dataset.selectionOrder || "").split(",").map(x => x.trim()).filter(Boolean);
+
   const names = {
     reality_tcp: "Reality TCP",
     xhttp_reality: "XHTTP Reality",
@@ -142,7 +145,12 @@
 
   const refresh = () => {
     const checked = inputs().filter(input => input.checked);
-    const selectedIds = checked.map(input => input.value);
+    const checkedIds = checked.map(input => input.value);
+    selectionOrder = selectionOrder.filter(id => checkedIds.includes(id));
+    checkedIds.forEach(id => {
+      if (!selectionOrder.includes(id)) selectionOrder.push(id);
+    });
+    const selectedIds = selectionOrder.slice();
 
     inputs().forEach(input => {
       input.disabled = input.dataset.permanentDisabled === "1" || (!input.checked && checked.length >= 4);
@@ -171,6 +179,7 @@
 
     if (counter) counter.textContent = "Выбрано " + checked.length + "/4";
     if (summary) summary.textContent = checked.length ? selectedIds.map(id => names[id] || id).join(" · ") : "—";
+    if (orderInput) orderInput.value = selectedIds.join(",");
     if (submit) submit.disabled = checked.length !== 4;
   };
 
@@ -178,7 +187,15 @@
     if (input.disabled) {
       input.dataset.permanentDisabled = "1";
     }
-    input.addEventListener("change", refresh);
+    input.addEventListener("change", () => {
+      if (input.checked) {
+        selectionOrder = selectionOrder.filter(id => id !== input.value);
+        selectionOrder.push(input.value);
+      } else {
+        selectionOrder = selectionOrder.filter(id => id !== input.value);
+      }
+      refresh();
+    });
   });
   refresh();
 })();
