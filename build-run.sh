@@ -142,6 +142,12 @@ for path in sorted(p for p in root.rglob("*") if p.is_file()):
 manifest.write_text("\n".join(rows) + "\n", encoding="utf-8")
 PYRUNTIME
 
+PAYLOAD_UNPACKED_BYTES="$(du -sb "$STAGE" | awk '{print $1}')"
+[[ "$PAYLOAD_UNPACKED_BYTES" =~ ^[0-9]+$ ]] || {
+  echo "[SG-Gateway Build] cannot determine unpacked payload size" >&2
+  exit 1
+}
+
 tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner \
   -C "$TMP" -czf "$PAYLOAD" "$SOURCE_FOLDER"
 PAYLOAD_SHA="$(sha256sum "$PAYLOAD" | awk '{print $1}')"
@@ -156,31 +162,59 @@ PACKAGE="SG-Gateway ${VERSION} (${BUILD_ID})"
   printf 'EXPECTED_SOURCE_TREE=%q\n' "$SOURCE_TREE"
   printf 'SOURCE_FOLDER=%q\n' "$SOURCE_FOLDER"
   printf 'PAYLOAD_SHA256=%q\n' "$PAYLOAD_SHA"
+  printf 'PAYLOAD_UNPACKED_BYTES=%q\n' "$PAYLOAD_UNPACKED_BYTES"
   printf 'PAYLOAD_MARKER=%q\n' "$PAYLOAD_MARKER"
 } > "$OUT"
 
 cat >> "$OUT" <<'EOSG'
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 TEMP_DIR=""
+BOOTSTRAP_ROOT=""
 
 cleanup() { [[ -z "${TEMP_DIR:-}" || ! -d "$TEMP_DIR" ]] || rm -rf "$TEMP_DIR"; }
 trap cleanup EXIT INT TERM
 fail() { printf '[SG-Gateway] [ERROR] %s\n' "$*" >&2; exit 1; }
 
+choose_bootstrap_root() {
+  local requested="${SG_GATEWAY_RUN_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"
+  if mkdir -p "$requested" 2>/dev/null && [[ -d "$requested" && -w "$requested" ]]; then
+    BOOTSTRAP_ROOT="$requested"
+    return 0
+  fi
+  if [[ "${1:-}" == "--verify-only" ]]; then
+    requested="${XDG_CACHE_HOME:-${HOME:-$PWD}/.cache}/sg-gateway-bootstrap-tmp"
+    mkdir -p "$requested" || fail "Не удалось создать каталог проверки RUN: $requested"
+    BOOTSTRAP_ROOT="$requested"
+    return 0
+  fi
+  fail "Не удалось создать дисковый bootstrap-каталог /opt/sg-gateway-bootstrap-tmp. Запустите RUN от root."
+}
+
+preflight_bootstrap_space() {
+  local available_kib required_bytes required_kib
+  required_bytes=$(( PAYLOAD_UNPACKED_BYTES + PAYLOAD_UNPACKED_BYTES / 4 + 134217728 ))
+  required_kib=$(( (required_bytes + 1023) / 1024 ))
+  available_kib="$(df -Pk --output=avail "$BOOTSTRAP_ROOT" | tail -n 1 | tr -d '[:space:]')"
+  [[ "$available_kib" =~ ^[0-9]+$ ]] || fail "Не удалось определить свободное место для распаковки"
+  if (( available_kib < required_kib )); then
+    fail "Недостаточно места для установки: нужно не менее $(( (required_kib + 1023) / 1024 )) MiB, доступно $(( available_kib / 1024 )) MiB в $BOOTSTRAP_ROOT"
+  fi
+}
+
 extract_payload() {
-  local command payload actual payload_line token
-  for command in awk tail sha256sum tar python3 bash readlink mktemp; do
+  local command actual payload_line token
+  for command in awk tail sha256sum tar python3 bash readlink mktemp df tr; do
     command -v "$command" >/dev/null 2>&1 || fail "Не найдена команда: $command"
   done
+  choose_bootstrap_root "${1:-}"
+  preflight_bootstrap_space
   token="${EXPECTED_VERSION//[^A-Za-z0-9]/}"
-  TEMP_DIR="$(mktemp -d "/tmp/sg-gateway-${token}.XXXXXX")"
-  payload="$TEMP_DIR/payload.tar.gz"
+  TEMP_DIR="$(mktemp -d "$BOOTSTRAP_ROOT/sg-gateway-${token}.XXXXXX")"
   payload_line="$(awk -v marker="$PAYLOAD_MARKER" '$0 == marker { print NR + 1; exit }' "$SELF")"
   [[ "$payload_line" =~ ^[0-9]+$ ]] || fail "Не найден встроенный binary payload"
-  tail -n "+$payload_line" "$SELF" > "$payload" || fail "Не удалось извлечь встроенный payload"
-  actual="$(sha256sum "$payload" | awk '{print $1}')"
+  actual="$(tail -n "+$payload_line" "$SELF" | sha256sum | awk '{print $1}')"
   [[ "$actual" == "$PAYLOAD_SHA256" ]] || fail "Контрольная сумма payload не совпала"
-  tar -xzf "$payload" -C "$TEMP_DIR" || fail "Не удалось распаковать payload"
+  tail -n "+$payload_line" "$SELF" | tar -xzf - -C "$TEMP_DIR" || fail "Не удалось распаковать payload"
   [[ -d "$TEMP_DIR/$SOURCE_FOLDER" ]] || fail "Каталог исходника не извлечён"
 }
 
@@ -205,7 +239,7 @@ verify_runtime() {
   [[ -f "$root/install.sh" ]] || fail "Нет installer"
 }
 
-extract_payload
+extract_payload "${1:-}"
 verify_runtime
 case "${1:-}" in
   --verify-only)
