@@ -2179,55 +2179,143 @@ PY
 }
 
 saved_https_access() {
-  (( UPDATE_MODE == 1 )) || return 0
+  local state_file="${SG_GATEWAY_TLS_STATE_FILE:-$DATA_DIR/security/tls-state.json}"
+  local nginx_site="${SG_GATEWAY_NGINX_SITE_FILE:-/etc/nginx/sites-available/sg-gateway}"
 
   python3 - \
-    "$DATA_DIR/security/tls-state.json" \
-    /etc/nginx/sites-available/sg-gateway \
-    "$PANEL_PORT" <<'PYHTTPSSTATE'
+    "$state_file" \
+    "$nginx_site" \
+    "$PANEL_PORT" \
+    "$BACKEND_PORT" \
+    "$PANEL_GROUP" <<'PYHTTPSSTATE'
+import grp
 import json
+import os
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 state_path = Path(sys.argv[1])
 nginx_path = Path(sys.argv[2])
 panel_port = int(sys.argv[3])
+backend_port = int(sys.argv[4])
+panel_group = sys.argv[5]
 
-if not state_path.is_file() or not nginx_path.is_file():
+if not nginx_path.is_file():
     raise SystemExit(0)
+
 try:
-    state = json.loads(state_path.read_text(encoding="utf-8"))
+    body = nginx_path.read_text(encoding="utf-8")
+except OSError:
+    raise SystemExit(0)
+
+try:
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {}
 except (OSError, ValueError, json.JSONDecodeError):
-    raise SystemExit(0)
+    state = {}
+if not isinstance(state, dict):
+    state = {}
 
-if not state.get("https_ready"):
-    raise SystemExit(0)
-domain = str(state.get("domain") or "").strip().lower()
-certificate_path = str(state.get("certificate_path") or "").strip()
-key_path = str(state.get("key_path") or "").strip()
-try:
-    public_port = int(state.get("public_port") or state.get("panel_port") or 0)
-except (TypeError, ValueError):
-    public_port = 0
-if public_port != panel_port:
-    raise SystemExit(0)
-if not domain or not Path(certificate_path).is_file() or not Path(key_path).is_file():
-    raise SystemExit(0)
-
-body = nginx_path.read_text(encoding="utf-8")
-listen_pattern = re.compile(rf"(?m)^\\s*listen\\s+(?:\\[::\\]:)?{panel_port}\\s+ssl(?:\\s+[^;]+)?;")
-checks = (
-    listen_pattern.search(body),
-    re.search(rf"(?m)^\\s*server_name\\s+{re.escape(domain)}(?:\\s+[^;]+)?;", body),
-    re.search(rf"(?m)^\\s*ssl_certificate\\s+{re.escape(certificate_path)};", body),
-    re.search(rf"(?m)^\\s*ssl_certificate_key\\s+{re.escape(key_path)};", body),
+listen_pattern = re.compile(
+    rf"(?m)^\s*listen\s+(?:\[::\]:)?{panel_port}\b[^;]*\bssl\b[^;]*;"
 )
-if all(checks):
+if not listen_pattern.search(body):
+    raise SystemExit(0)
+
+def existing_state_matches() -> str:
+    if not state.get("https_ready"):
+        return ""
+    domain = str(state.get("domain") or "").strip().lower()
+    certificate_path = str(state.get("certificate_path") or "").strip()
+    key_path = str(state.get("key_path") or "").strip()
+    try:
+        public_port = int(state.get("public_port") or state.get("panel_port") or 0)
+    except (TypeError, ValueError):
+        return ""
+    if public_port != panel_port:
+        return ""
+    if not domain or not Path(certificate_path).is_file() or not Path(key_path).is_file():
+        return ""
+    checks = (
+        re.search(rf"(?m)^\s*server_name\s+{re.escape(domain)}(?:\s+[^;]+)?;", body),
+        re.search(rf"(?m)^\s*ssl_certificate\s+{re.escape(certificate_path)};", body),
+        re.search(rf"(?m)^\s*ssl_certificate_key\s+{re.escape(key_path)};", body),
+        f"proxy_pass http://127.0.0.1:{backend_port};" in body,
+    )
+    return domain if all(checks) else ""
+
+domain = existing_state_matches()
+if domain:
     print(domain)
+    raise SystemExit(0)
+
+# Recovery path for an older/partial SG-Gateway install. A working HTTPS site
+# is stronger evidence than a stale or missing tls-state.json. Recover the
+# state from the live Nginx site before the installer can replace it with HTTP.
+if f"proxy_pass http://127.0.0.1:{backend_port};" not in body:
+    raise SystemExit(0)
+
+certificate_matches = re.findall(r"(?m)^\s*ssl_certificate\s+([^;]+);", body)
+key_matches = re.findall(r"(?m)^\s*ssl_certificate_key\s+([^;]+);", body)
+if not certificate_matches or not key_matches:
+    raise SystemExit(0)
+
+certificate_path = certificate_matches[0].strip()
+key_path = key_matches[0].strip()
+if not Path(certificate_path).is_file() or not Path(key_path).is_file():
+    raise SystemExit(0)
+
+server_names = []
+for raw in re.findall(r"(?m)^\s*server_name\s+([^;]+);", body):
+    for token in raw.split():
+        value = token.strip().lower()
+        if not value or value == "_" or value.startswith("$"):
+            continue
+        if value not in server_names:
+            server_names.append(value)
+
+state_domain = str(state.get("domain") or "").strip().lower()
+if state_domain and state_domain in server_names:
+    domain = state_domain
+elif server_names:
+    domain = server_names[0]
+else:
+    raise SystemExit(0)
+
+payload = dict(state)
+payload.update(
+    {
+        "domain": domain,
+        "public_port": panel_port,
+        "panel_port": panel_port,
+        "backend_port": backend_port,
+        "https_ready": True,
+        "certificate_path": certificate_path,
+        "key_path": key_path,
+        "last_action": "installer-recovered-live-https",
+        "last_message": "Working HTTPS recovered from live Nginx before SG-Gateway update",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+)
+payload.setdefault("certificate", {})
+
+state_path.parent.mkdir(parents=True, exist_ok=True)
+temporary = state_path.with_name(state_path.name + ".installer-recovered")
+temporary.write_text(
+    json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+    encoding="utf-8",
+)
+os.chmod(temporary, 0o640)
+try:
+    os.chown(temporary, 0, grp.getgrnam(panel_group).gr_gid)
+except (KeyError, PermissionError):
+    pass
+os.replace(temporary, state_path)
+
+print(domain)
 PYHTTPSSTATE
 }
-
 ensure_full_restore_upload_nginx() {
   # SG_GATEWAY_02111_CUMULATIVE_FULL_RESTORE_UPLOAD_FIX
   # Clean installs and upgrades must both accept the .sgbackup upload before
