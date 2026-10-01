@@ -45,7 +45,10 @@ HTTPS_CHANNEL_SPECS = (
     ("tuic", "TUIC", "tuic", "sing-box"),
     ("naiveproxy", "NaiveProxy", "naiveproxy", "NaiveProxy"),
 )
-CHANNEL_SPECS = BASE_CHANNEL_SPECS + HTTPS_CHANNEL_SPECS
+RESERVED_CHANNEL_SPECS = (
+    ("sgnet", "SG-Net", "sg-net", "SG-Net"),
+)
+CHANNEL_SPECS = BASE_CHANNEL_SPECS + HTTPS_CHANNEL_SPECS + RESERVED_CHANNEL_SPECS
 
 SERVICE_CHANNEL_COUNT = 4
 ACCESS_TOKEN_BY_CHANNEL_ID = {
@@ -135,6 +138,12 @@ def _active_channel_specs() -> tuple[tuple[str, str, str, str], ...]:
     return BASE_CHANNEL_SPECS + (HTTPS_CHANNEL_SPECS if _https_ready() else ())
 
 
+def _display_channel_specs() -> tuple[tuple[str, str, str, str], ...]:
+    # SG-Net is reserved as the tenth Cascade slot and is visible/selectable,
+    # but remains not-ready until the SG-Net transport is implemented.
+    return _active_channel_specs() + RESERVED_CHANNEL_SPECS
+
+
 def _service_access() -> str:
     return ",".join(ACCESS_TOKEN_BY_CHANNEL_ID[channel_id] for channel_id, *_rest in _active_channel_specs())
 
@@ -174,7 +183,7 @@ def _service_client():
 def service_overview() -> dict:
     """Read-only status of the Gateway-B Cascade service access."""
     client = next((item for item in list_clients() if item.name == SERVICE_CLIENT_NAME), None)
-    specs = _active_channel_specs()
+    specs = _display_channel_specs()
     if client is None:
         return {
             "configured": False,
@@ -257,9 +266,20 @@ def ensure_service_bundle() -> dict:
     # Re-read after runtime apply so deployment statuses are current.
     client = get_client(client.id) or client
     device = get_primary_device(client.id) or device
-    specs = _active_channel_specs()
+    specs = _display_channel_specs()
     channels: list[dict] = []
     for channel_id, title, kind, engine in specs:
+        if channel_id == "sgnet":
+            channels.append({
+                "id": channel_id,
+                "title": title,
+                "kind": kind,
+                "engine": engine,
+                "ready": False,
+                "payload": "sg-net://reserved",
+                "error": "Резерв SG-Net",
+            })
+            continue
         ready = False
         payload = ""
         error = ""
@@ -326,7 +346,7 @@ def public_bundle(bundle: dict) -> dict:
                 "payload": str(item.get("payload") or ""),
             }
             for item in bundle.get("channels", [])
-            if isinstance(item, dict) and item.get("ready") and item.get("payload")
+            if isinstance(item, dict) and item.get("payload") and (item.get("ready") or item.get("id") == "sgnet")
         ],
     }
 
