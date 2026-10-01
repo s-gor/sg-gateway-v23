@@ -3575,6 +3575,12 @@ verify_naiveproxy_install_contract() {
   id -u sg-naiveproxy >/dev/null 2>&1
   getent group sg-naiveproxy >/dev/null
 
+  # Stage 20 runs NaiveProxy sync as root and may recreate state.json as root.
+  # Reconcile the retained runtime state ownership before enforcing the contract.
+  chown -R sg-naiveproxy:sg-naiveproxy "$NAIVEPROXY_STATE"
+  chmod 0700 "$NAIVEPROXY_STATE" "$NAIVEPROXY_STATE/xdg-data" "$NAIVEPROXY_STATE/xdg-config"
+  chmod 0750 "$NAIVEPROXY_STATE/site"
+
   local tls_path tls_actual tls_expected
   tls_actual="$(stat -c '%U:%G:%a' "$NAIVEPROXY_CONFIG/tls")"
   [[ "$tls_actual" == "root:sg-naiveproxy:750" ]] || {
@@ -3758,7 +3764,7 @@ main() {
   local final_https_domain=""
   final_https_domain="$(saved_https_access)"
   if [[ -n "$final_https_domain" ]]; then
-    printf '[SG-Gateway] Панель:       https://%s/\n' "$final_https_domain"
+    printf '[SG-Gateway] Панель:       https://%s:%s/\n' "$final_https_domain" "$PANEL_PORT"
     printf '[SG-Gateway] Заглушка:     http://%s/ и https://%s/\n' "$final_https_domain" "$final_https_domain"
   else
     printf '[SG-Gateway] Панель:       http://%s:%s\n' "$PUBLIC_ADDRESS" "$PANEL_PORT"
