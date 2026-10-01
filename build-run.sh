@@ -11,8 +11,14 @@ DEFAULT_BASENAME="SG-Gateway-${VERSION}-FULL"
 OUT="${1:-$ROOT/${DEFAULT_BASENAME}.run}"
 SOURCE_FOLDER="SG-Gateway-${VERSION}-SOURCE"
 PAYLOAD_MARKER="__SG_GATEWAY_BINARY_PAYLOAD_V1__"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+BUILD_TMP_ROOT="${SG_GATEWAY_BUILD_TMPDIR:-$ROOT/.sg-build-tmp}"
+mkdir -p "$BUILD_TMP_ROOT"
+TMP="$(mktemp -d "$BUILD_TMP_ROOT/sg-gateway-build.XXXXXX")"
+cleanup_build_tmp() {
+  rm -rf "$TMP"
+  rmdir "$BUILD_TMP_ROOT" 2>/dev/null || true
+}
+trap cleanup_build_tmp EXIT
 STAGE="$TMP/$SOURCE_FOLDER"
 PAYLOAD="$TMP/payload.tar.gz"
 SHA_FILE="${OUT%.run}-SHA256.txt"
@@ -162,18 +168,32 @@ PACKAGE="SG-Gateway ${VERSION} (${BUILD_ID})"
 cat >> "$OUT" <<'EOSG'
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 TEMP_DIR=""
+RUN_TMP_ROOT="${SG_GATEWAY_RUN_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"
 
 cleanup() { [[ -z "${TEMP_DIR:-}" || ! -d "$TEMP_DIR" ]] || rm -rf "$TEMP_DIR"; }
 trap cleanup EXIT INT TERM
 fail() { printf '[SG-Gateway] [ERROR] %s\n' "$*" >&2; exit 1; }
 
+prepare_temp_root() {
+  local available_kb payload_bytes payload_kb required_kb
+  install -d -m 0700 "$RUN_TMP_ROOT" || fail "Не удалось создать временный каталог: $RUN_TMP_ROOT"
+  available_kb="$(df -Pk "$RUN_TMP_ROOT" | awk 'NR==2 {print $4}')"
+  [[ "$available_kb" =~ ^[0-9]+$ ]] || fail "Не удалось определить свободное место: $RUN_TMP_ROOT"
+  payload_bytes="$(wc -c < "$SELF" | tr -d '[:space:]')"
+  [[ "$payload_bytes" =~ ^[0-9]+$ ]] || fail "Не удалось определить размер RUN"
+  payload_kb=$(( (payload_bytes + 1023) / 1024 ))
+  required_kb=$(( payload_kb * 3 + 65536 ))
+  (( available_kb >= required_kb )) || fail "Недостаточно места в $RUN_TMP_ROOT: нужно не менее $(( (required_kb + 1023) / 1024 )) MiB"
+}
+
 extract_payload() {
   local command payload actual payload_line token
-  for command in awk tail sha256sum tar python3 bash readlink mktemp; do
+  for command in awk tail sha256sum tar python3 bash readlink mktemp install df wc tr; do
     command -v "$command" >/dev/null 2>&1 || fail "Не найдена команда: $command"
   done
+  prepare_temp_root
   token="${EXPECTED_VERSION//[^A-Za-z0-9]/}"
-  TEMP_DIR="$(mktemp -d "/tmp/sg-gateway-${token}.XXXXXX")"
+  TEMP_DIR="$(mktemp -d "$RUN_TMP_ROOT/sg-gateway-${token}.XXXXXX")"
   payload="$TEMP_DIR/payload.tar.gz"
   payload_line="$(awk -v marker="$PAYLOAD_MARKER" '$0 == marker { print NR + 1; exit }' "$SELF")"
   [[ "$payload_line" =~ ^[0-9]+$ ]] || fail "Не найден встроенный binary payload"
