@@ -3742,3 +3742,246 @@ body.page-cascade .cs-refresh-channels{
     justify-content:flex-start
   }
 }
+
+
+/* 04 · Unified Cascade control: select 4, rank, choose mode, save once. */
+body.page-cascade .cs-unified-control{
+  display:grid;
+  gap:14px
+}
+body.page-cascade .cs-unified-head{
+  align-items:center
+}
+body.page-cascade .cs-unified-head-meta{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:flex-end
+}
+body.page-cascade .cs-unified-form{
+  display:grid;
+  gap:14px
+}
+body.page-cascade .cs-unified-toolbar{
+  display:grid;
+  grid-template-columns:auto minmax(180px,260px) auto;
+  gap:10px;
+  align-items:center
+}
+body.page-cascade .cs-unified-mode{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap
+}
+body.page-cascade .cs-unified-mode>span{
+  margin-right:2px;
+  font-size:11px;
+  font-weight:800;
+  color:var(--sg-muted);
+  text-transform:uppercase;
+  letter-spacing:.05em
+}
+body.page-cascade .cs-unified-mode label{
+  min-height:36px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:0 12px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  background:var(--sg-panel);
+  cursor:pointer;
+  font-size:11px;
+  font-weight:800
+}
+body.page-cascade .cs-unified-mode label.is-active{
+  border-color:color-mix(in srgb,var(--sg-green) 60%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 10%,var(--sg-panel))
+}
+body.page-cascade .cs-unified-mode input{
+  accent-color:var(--sg-green)
+}
+body.page-cascade .cs-unified-manual{
+  display:none;
+  min-height:36px;
+  align-items:center;
+  gap:8px;
+  font-size:11px;
+  color:var(--sg-muted)
+}
+body.page-cascade .cs-unified-manual.is-visible{
+  display:flex
+}
+body.page-cascade .cs-unified-manual select{
+  min-height:36px;
+  min-width:150px
+}
+body.page-cascade .cs-unified-toolbar .cs-refresh-channels{
+  justify-self:end
+}
+body.page-cascade .cs-unified-grid{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:10px
+}
+body.page-cascade .cs-unified-channel{
+  position:relative;
+  min-width:0;
+  min-height:126px;
+  display:grid;
+  grid-template-rows:1fr auto;
+  border:1px solid var(--sg-line-soft);
+  border-radius:14px;
+  background:var(--sg-panel);
+  overflow:hidden;
+  transition:border-color .15s ease,box-shadow .15s ease,opacity .15s ease,transform .15s ease
+}
+body.page-cascade .cs-unified-channel:hover:not(.is-locked):not(.is-reserved):not(.is-cap-blocked){
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--sg-green) 45%,var(--sg-line-soft))
+}
+body.page-cascade .cs-unified-channel-main{
+  min-width:0;
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr) auto;
+  grid-template-areas:"num copy state";
+  gap:10px;
+  align-items:start;
+  padding:14px;
+  cursor:pointer
+}
+body.page-cascade .cs-unified-channel-main input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none
+}
+body.page-cascade .cs-unified-number{
+  grid-area:num;
+  width:34px;
+  height:34px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:10px;
+  font-size:11px;
+  font-weight:800;
+  background:color-mix(in srgb,var(--sg-green) 8%,var(--sg-panel))
+}
+body.page-cascade .cs-unified-copy{
+  grid-area:copy;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:4px
+}
+body.page-cascade .cs-unified-copy strong{
+  font-size:15px;
+  line-height:1.2
+}
+body.page-cascade .cs-unified-copy small{
+  font-size:10px;
+  font-weight:800;
+  color:var(--sg-muted);
+  letter-spacing:.05em
+}
+body.page-cascade .cs-unified-state{
+  grid-area:state;
+  min-height:24px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  padding:0 8px;
+  font-size:9px;
+  font-weight:800;
+  color:var(--sg-muted);
+  white-space:nowrap
+}
+body.page-cascade .cs-unified-state b{
+  width:22px;
+  height:22px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:var(--sg-green);
+  color:#fff;
+  font-size:11px
+}
+body.page-cascade .cs-unified-rank-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:6px;
+  padding:0 10px 10px;
+  opacity:0;
+  pointer-events:none
+}
+body.page-cascade .cs-unified-rank-actions .button{
+  min-width:34px!important;
+  width:34px!important;
+  height:30px!important;
+  min-height:30px!important;
+  padding:0!important;
+  border-radius:9px
+}
+body.page-cascade .cs-unified-channel.is-selected{
+  border-color:color-mix(in srgb,var(--sg-green) 64%,var(--sg-line-soft));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--sg-green) 18%,transparent),0 8px 20px color-mix(in srgb,var(--sg-green) 8%,transparent)
+}
+body.page-cascade .cs-unified-channel.is-selected .cs-unified-rank-actions{
+  opacity:1;
+  pointer-events:auto
+}
+body.page-cascade .cs-unified-channel.is-locked,
+body.page-cascade .cs-unified-channel.is-reserved{
+  opacity:.50;
+  border-style:dashed
+}
+body.page-cascade .cs-unified-channel.is-cap-blocked{
+  opacity:.62
+}
+body.page-cascade .cs-unified-rank-actions button:disabled{
+  opacity:.32
+}
+body.page-cascade .cs-unified-footer{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 190px;
+  gap:16px;
+  align-items:center
+}
+body.page-cascade .cs-unified-summary{
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--sg-muted);
+  font-size:12px
+}
+body.page-cascade .cs-unified-summary strong{
+  color:var(--sg-text);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-unified-footer .cs-cascade-action{
+  width:100%;
+  min-width:0
+}
+body.page-cascade .cs-unified-footer .cs-cascade-action:disabled{
+  opacity:.45;
+  cursor:not-allowed
+}
+@media(max-width:1350px){
+  body.page-cascade .cs-unified-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.page-cascade .cs-unified-toolbar{grid-template-columns:1fr auto}
+  body.page-cascade .cs-unified-manual{grid-column:1/-1}
+}
+@media(max-width:760px){
+  body.page-cascade .cs-unified-grid{grid-template-columns:1fr}
+  body.page-cascade .cs-unified-toolbar{grid-template-columns:1fr}
+  body.page-cascade .cs-unified-toolbar .cs-refresh-channels{justify-self:start}
+  body.page-cascade .cs-unified-footer{grid-template-columns:1fr}
+}
