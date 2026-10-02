@@ -4656,3 +4656,10 @@ body.page-cascade .cs-story-selector-manual{
     grid-template-columns:1fr
   }
 }
+
+body.page-cascade .cs-dnd-card:not(.is-selected) .cs-dnd-rank{
+  background:transparent;
+  border:1px solid var(--sg-line-soft);
+  color:var(--sg-green);
+  font-size:9px
+}
