@@ -98,7 +98,7 @@ def peer_token_valid(bearer_token: str) -> bool:
     return bool(supplied and hmac.compare_digest(supplied, expected))
 
 
-def accept_peer_state(document: object, bearer_token: str) -> dict:
+def accept_peer_state(document: object, bearer_token: str, *, remote_address: str = "") -> dict:
     if not peer_token_valid(bearer_token):
         raise PermissionError("invalid Cascade peer token")
     if not isinstance(document, dict):
@@ -115,7 +115,7 @@ def accept_peer_state(document: object, bearer_token: str) -> dict:
     payload = {
         "format": "sg-cascade-peer-state-v1",
         "gateway_a": str(document.get("gateway_a") or "Gateway A").strip() or "Gateway A",
-        "gateway_a_address": str(document.get("gateway_a_address") or "").strip(),
+        "gateway_a_address": str(remote_address or document.get("gateway_a_address") or "").strip(),
         "selected_channels": selected,
         "priority": priority,
         "active_channel": active,
@@ -133,7 +133,7 @@ def accept_peer_state(document: object, bearer_token: str) -> dict:
     return payload
 
 
-def peer_state_overview() -> dict:
+def peer_state_overview(*, live_ttl_seconds: int = 20) -> dict:
     try:
         payload = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError, json.JSONDecodeError):
@@ -154,8 +154,26 @@ def peer_state_overview() -> dict:
         }
         for index, channel_id in enumerate(selected)
     ]
+    received_at = str(payload.get("received_at") or "")
+    age_seconds = None
+    if received_at:
+        try:
+            received = datetime.fromisoformat(received_at.replace("Z", "+00:00"))
+            if received.tzinfo is None:
+                received = received.replace(tzinfo=timezone.utc)
+            age_seconds = max(0, int((datetime.now(timezone.utc) - received).total_seconds()))
+        except ValueError:
+            age_seconds = None
+    live = bool(
+        selected
+        and payload.get("enabled")
+        and active in selected
+        and age_seconds is not None
+        and age_seconds <= max(1, int(live_ttl_seconds))
+    )
     return {
-        "connected": bool(selected),
+        "connected": live,
+        "state_received": bool(selected),
         "gateway_a": str(payload.get("gateway_a") or "Gateway A"),
         "gateway_a_address": str(payload.get("gateway_a_address") or ""),
         "selected_channels": selected,
@@ -163,7 +181,8 @@ def peer_state_overview() -> dict:
         "active_title": by_id.get(active, active) if active else "",
         "enabled": bool(payload.get("enabled")),
         "reported_at": str(payload.get("reported_at") or ""),
-        "received_at": str(payload.get("received_at") or ""),
+        "received_at": received_at,
+        "age_seconds": age_seconds,
         "channels": rows,
     }
 
@@ -200,13 +219,32 @@ def push_peer_state(cascade_state: dict, *, timeout: float = 3.0) -> dict:
             "User-Agent": "SG-Gateway-Cascade/23.03",
         },
     )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            if int(getattr(response, "status", 200)) not in range(200, 300):
-                return {"ok": False, "message": f"HTTP {getattr(response, 'status', '?')}"}
-    except (OSError, urllib.error.URLError, urllib.error.HTTPError) as exc:
-        return {"ok": False, "message": str(exc)}
-    return {"ok": True, "message": "Gateway B state updated"}
+    candidates = [url]
+    if url.startswith("http://"):
+        candidates.append("https://" + url[len("http://"):])
+    elif url.startswith("https://"):
+        candidates.append("http://" + url[len("https://"):])
+
+    last_error: Exception | None = None
+    for candidate in candidates:
+        request = urllib.request.Request(
+            candidate,
+            data=body,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+                "User-Agent": "SG-Gateway-Cascade/23.03",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                if int(getattr(response, "status", 200)) in range(200, 300):
+                    return {"ok": True, "message": "Gateway B state updated", "url": candidate}
+                last_error = RuntimeError(f"HTTP {getattr(response, 'status', '?')}")
+        except (OSError, urllib.error.URLError, urllib.error.HTTPError) as exc:
+            last_error = exc
+    return {"ok": False, "message": str(last_error or "Gateway B state update failed")}
 
 
 def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
