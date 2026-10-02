@@ -1036,7 +1036,16 @@ def create_app() -> Flask:
     @app.post("/cascade/mode")
     def cascade_mode():
         try:
-            raw_priority = str(request.form.get("priority") or "")
+            raw_channels = str(request.form.get("channels_order") or "").strip()
+            selected = [
+                item.strip()
+                for item in raw_channels.replace("\n", ",").split(",")
+                if item.strip()
+            ]
+            if selected:
+                set_cascade_selected_channels(selected)
+
+            raw_priority = str(request.form.get("priority") or raw_channels)
             priority = [
                 item.strip()
                 for item in raw_priority.replace("\n", ",").split(",")
@@ -1048,9 +1057,9 @@ def create_app() -> Flask:
                 priority=priority or None,
             )
             push_cascade_peer_state(result)
-            flash("Режим Каскада сохранён.", "success")
+            flash("Настройки Cascade сохранены.", "success")
         except CascadeError as exc:
-            flash(f"Режим Каскада не сохранён: {exc}", "error")
+            flash(f"Настройки Cascade не сохранены: {exc}", "error")
         return redirect(url_for("cascade"))
 
     @app.post("/cascade/test")
