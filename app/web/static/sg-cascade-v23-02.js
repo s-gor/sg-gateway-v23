@@ -199,3 +199,146 @@
   });
   refresh();
 })();
+
+
+(() => {
+  const form = document.querySelector("[data-cascade-unified-form]");
+  if (!(form instanceof HTMLFormElement)) return;
+
+  const cards = () => Array.from(form.querySelectorAll("[data-cascade-unified-card]"));
+  const inputs = () => Array.from(form.querySelectorAll("[data-cascade-unified-input]"));
+  const orderInput = form.querySelector("[data-cascade-unified-order]");
+  const priorityInput = form.querySelector("[data-cascade-unified-priority]");
+  const counter = document.querySelector("[data-cascade-unified-count]");
+  const summary = form.querySelector("[data-cascade-unified-summary]");
+  const submit = form.querySelector("[data-cascade-unified-submit]");
+  const manualWrap = form.querySelector("[data-cascade-manual-wrap]");
+  const manualSelect = form.querySelector("[data-cascade-manual-select]");
+  const modeInputs = Array.from(form.querySelectorAll('input[name="mode"]'));
+
+  let selectionOrder = (form.dataset.selectionOrder || "")
+    .split(",")
+    .map(value => value.trim())
+    .filter(Boolean);
+
+  const inputById = id => inputs().find(input => input.value === id);
+  const cardById = id => cards().find(card => card.dataset.channelId === id);
+  const titleById = id => cardById(id)?.dataset.channelTitle || id;
+
+  const syncManual = () => {
+    if (!(manualSelect instanceof HTMLSelectElement)) return;
+    const current = manualSelect.value;
+    manualSelect.innerHTML = '<option value="">—</option>';
+    selectionOrder.forEach(id => {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = titleById(id);
+      option.selected = id === current;
+      manualSelect.appendChild(option);
+    });
+    if (current && !selectionOrder.includes(current)) manualSelect.value = "";
+  };
+
+  const syncMode = () => {
+    const selectedMode = modeInputs.find(input => input.checked)?.value || "auto";
+    modeInputs.forEach(input => {
+      input.closest("label")?.classList.toggle("is-active", input.checked);
+    });
+    if (manualWrap instanceof HTMLElement) {
+      manualWrap.classList.toggle("is-visible", selectedMode === "manual");
+    }
+  };
+
+  const refresh = () => {
+    const checkedIds = inputs().filter(input => input.checked).map(input => input.value);
+    selectionOrder = selectionOrder.filter(id => checkedIds.includes(id));
+    checkedIds.forEach(id => {
+      if (!selectionOrder.includes(id)) selectionOrder.push(id);
+    });
+
+    const selectedCount = selectionOrder.length;
+
+    inputs().forEach(input => {
+      const permanent = input.dataset.permanentDisabled === "1";
+      input.disabled = permanent || (!input.checked && selectedCount >= 4);
+    });
+
+    cards().forEach(card => {
+      const input = card.querySelector("[data-cascade-unified-input]");
+      const state = card.querySelector("[data-cascade-unified-state]");
+      const id = card.dataset.channelId || "";
+      if (!(input instanceof HTMLInputElement) || !(state instanceof HTMLElement)) return;
+
+      const rank = selectionOrder.indexOf(id);
+      card.classList.toggle("is-selected", rank >= 0);
+      card.classList.toggle(
+        "is-cap-blocked",
+        rank < 0 &&
+          selectedCount >= 4 &&
+          !card.classList.contains("is-locked") &&
+          !card.classList.contains("is-reserved")
+      );
+
+      if (rank >= 0) {
+        state.innerHTML = "<b>" + String(rank + 1) + "</b>";
+      } else if (card.classList.contains("is-reserved")) {
+        state.textContent = "РЕЗЕРВ";
+      } else if (card.classList.contains("is-locked")) {
+        state.textContent = card.dataset.lockLabel || "НЕДОСТУПЕН";
+      } else if (selectedCount >= 4) {
+        state.textContent = "ЛИМИТ 4";
+      } else {
+        state.textContent = "ДОСТУПЕН";
+      }
+
+      const up = card.querySelector('[data-unified-move="up"]');
+      const down = card.querySelector('[data-unified-move="down"]');
+      if (up instanceof HTMLButtonElement) up.disabled = rank <= 0;
+      if (down instanceof HTMLButtonElement) down.disabled = rank < 0 || rank >= selectedCount - 1;
+    });
+
+    const ordered = selectionOrder.join(",");
+    if (orderInput instanceof HTMLInputElement) orderInput.value = ordered;
+    if (priorityInput instanceof HTMLInputElement) priorityInput.value = ordered;
+    if (counter) counter.textContent = "Выбрано " + selectedCount + "/4";
+    if (summary) {
+      summary.textContent = selectedCount
+        ? selectionOrder.map((id, index) => (index + 1) + ". " + titleById(id)).join(" · ")
+        : "—";
+    }
+    if (submit instanceof HTMLButtonElement) submit.disabled = selectedCount !== 4;
+
+    syncManual();
+    syncMode();
+  };
+
+  inputs().forEach(input => {
+    if (input.disabled) input.dataset.permanentDisabled = "1";
+    input.addEventListener("change", () => {
+      if (input.checked) {
+        if (!selectionOrder.includes(input.value)) selectionOrder.push(input.value);
+      } else {
+        selectionOrder = selectionOrder.filter(id => id !== input.value);
+      }
+      refresh();
+    });
+  });
+
+  form.addEventListener("click", event => {
+    const button = event.target instanceof Element ? event.target.closest("[data-unified-move]") : null;
+    if (!(button instanceof HTMLButtonElement)) return;
+    const card = button.closest("[data-cascade-unified-card]");
+    const id = card?.dataset.channelId || "";
+    const index = selectionOrder.indexOf(id);
+    if (index < 0) return;
+
+    const direction = button.dataset.unifiedMove || "";
+    const target = direction === "up" ? index - 1 : index + 1;
+    if (target < 0 || target >= selectionOrder.length) return;
+    [selectionOrder[index], selectionOrder[target]] = [selectionOrder[target], selectionOrder[index]];
+    refresh();
+  });
+
+  modeInputs.forEach(input => input.addEventListener("change", refresh));
+  refresh();
+})();
