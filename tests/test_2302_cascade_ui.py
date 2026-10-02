@@ -22,7 +22,7 @@ def test_cascade_page_uses_sg_ui_shell_and_real_state():
     assert "Выберите роль этого SG-Gateway в каскаде" in source
     assert "Gateway A · сервер клиентов" in source
     assert "Gateway B · выходной сервер" in source
-    assert "GATEWAY A · CASCADE" in source
+    assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in source
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in source
     assert "cascade.channels" in source
     assert "cascade_server.channels" in source
@@ -95,11 +95,11 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "for channel in cascade.channels" in template
     assert "for channel in cascade_server.channels" in template
     assert "Проверить все каналы" in template
-    assert "Выбор, приоритет и режим переключения сохраняются одной кнопкой." in template
+    assert "Выберите 4 канала из 10" in template
     assert "Создать / скачать config" in template
     assert "КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10" in template
     assert "cascade.ready_count < 1" in template
-    assert "GATEWAY A · CASCADE" in template
+    assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in template
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
     assert "Название выходного сервера" not in template
     assert "data-config-preview" in template
@@ -110,7 +110,7 @@ def test_cascade_uses_unified_four_of_ten_visual_priority():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
 
-    assert "cs-unified-grid" in template
+    assert "cs-story-selector-grid" in template
     assert "data-cascade-unified-form" in template
     assert "data-cascade-unified-input" in template
     assert "data-cascade-unified-order" in template
@@ -139,7 +139,7 @@ def test_cascade_roles_have_distinct_user_interfaces():
     assert "{% if not cascade_role %}" in template
     assert "{% elif cascade_role == 'client' %}" in template
     assert "{% elif cascade_role == 'exit' %}" in template
-    assert "GATEWAY A · CASCADE" in template
+    assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in template
     assert "Авто / Приоритет / Вручную на Gateway B не используются." in template
     assert "Gateway B принимает трафик от Gateway A" in template
     assert 'data-cascade-role="{{ cascade_role }}"' in template
@@ -210,13 +210,13 @@ def test_gateway_a_channels_and_mode_share_one_control():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert 'id="cascade-mode"' in template
     assert "data-cascade-unified-form" in template
-    assert "cs-unified-mode" in template
+    assert "cs-story-selector-mode" in template
 
 
 def test_gateway_a_setup_precedes_unified_control():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     setup = template.index("Импортировать Gateway B")
-    unified = template.index("GATEWAY A · CASCADE")
+    unified = template.index("КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ")
     assert setup < unified
 
 
@@ -224,11 +224,11 @@ def test_manual_channel_picker_is_compact_inside_unified_toolbar():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert "cs-unified-manual" in template
+    assert "cs-story-selector-manual" in template
     assert 'select name="manual_channel"' in template
     assert "data-cascade-manual-wrap" in template
-    assert "cs-unified-manual.is-visible" in css
-    assert "cs-unified-toolbar" in css
+    assert "cs-story-selector-manual.is-visible" in css
+    assert "cs-story-selector-mode" in css
 
 
 def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2303():
@@ -294,7 +294,7 @@ def test_saved_cascade_mode_uses_compact_pills():
     assert 'name="mode" value="auto"' in template
     assert 'name="mode" value="priority"' in template
     assert 'name="mode" value="manual"' in template
-    assert "cs-unified-mode label.is-active" in css
+    assert "cs-story-selector-mode label.is-active" in css
 
 
 def test_manual_picker_is_shown_only_for_manual_mode():
@@ -317,14 +317,14 @@ def test_unified_control_has_no_large_mode_cards():
     assert "cs-mode-grid" not in template
     assert "cs-mode-choice" not in template
     assert "cs-priority-list" not in template
-    assert "cs-unified-toolbar" in css
+    assert "cs-story-selector-mode" in css
 
 
 def test_unified_channel_cards_are_compact():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-    assert "cs-unified-channel" in css
-    assert "min-height:126px" in css
-    assert "grid-template-columns:repeat(5,minmax(0,1fr))" in css
+    assert "cs-story-select-card" in css
+    assert "cs-story-selector-grid" in css
+    assert "grid-template-columns:repeat(2,minmax(0,1fr))" in css
 
 
 
@@ -366,7 +366,7 @@ def test_gateway_a_owns_four_selectable_protocol_slots_and_gateway_b_mirrors_the
     source = Path("app/main.py").read_text(encoding="utf-8")
     client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
-    assert "GATEWAY A · CASCADE" in client_part
+    assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in client_part
     assert "Выберите 4 канала из 10" in client_part
     assert "cascade_catalog" in client_part
     assert "cascade.available_channels" in client_part
