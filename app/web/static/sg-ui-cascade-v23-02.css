@@ -3706,3 +3706,39 @@ body.page-cascade .cs-select10-footer .cs-cascade-action:disabled{
   body.page-cascade .cs-select10-grid{grid-template-columns:1fr}
   body.page-cascade .cs-select10-footer{grid-template-columns:1fr}
 }
+
+
+/* 03 · Gateway A refreshes channel catalog directly from Gateway B. */
+body.page-cascade .cs-select10-head-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  flex-wrap:wrap
+}
+body.page-cascade .cs-select10-head-actions form{
+  margin:0
+}
+body.page-cascade .cs-select10-available{
+  min-height:38px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  padding:0 13px;
+  background:var(--sg-panel);
+  font-size:11px;
+  font-weight:800;
+  color:var(--sg-muted)
+}
+body.page-cascade .cs-refresh-channels{
+  min-height:38px;
+  height:38px;
+  padding:0 14px
+}
+@media(max-width:760px){
+  body.page-cascade .cs-select10-head-actions{
+    justify-content:flex-start
+  }
+}
