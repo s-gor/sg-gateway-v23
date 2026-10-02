@@ -3985,3 +3985,249 @@ body.page-cascade .cs-unified-footer .cs-cascade-action:disabled{
   body.page-cascade .cs-unified-toolbar .cs-refresh-channels{justify-self:start}
   body.page-cascade .cs-unified-footer{grid-template-columns:1fr}
 }
+
+
+/* 05 · Central story matrix is the only interactive Gateway A selector. */
+body.page-cascade .cs-story-selector{
+  grid-template-rows:auto auto auto minmax(0,1fr) auto auto!important;
+  gap:7px!important;
+  padding:12px!important
+}
+body.page-cascade .cs-story-selector-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-width:0
+}
+body.page-cascade .cs-story-selector-meta{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  font-size:9px;
+  color:var(--sg-muted)
+}
+body.page-cascade .cs-story-selector-meta span,
+body.page-cascade .cs-story-selector-meta b{
+  min-height:24px;
+  display:inline-flex;
+  align-items:center;
+  padding:0 8px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  background:var(--sg-panel-soft);
+  font-size:9px;
+  font-weight:800
+}
+body.page-cascade .cs-story-selector-mode{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex-wrap:wrap
+}
+body.page-cascade .cs-story-selector-mode>span{
+  margin-right:2px;
+  color:var(--sg-muted);
+  font-size:9px;
+  font-weight:800;
+  text-transform:uppercase
+}
+body.page-cascade .cs-story-selector-mode label{
+  min-height:25px;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:0 8px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  background:var(--sg-panel);
+  cursor:pointer;
+  color:var(--sg-muted);
+  font-size:9px;
+  font-weight:800
+}
+body.page-cascade .cs-story-selector-mode label.is-active{
+  border-color:color-mix(in srgb,var(--sg-green) 58%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 10%,var(--sg-panel));
+  color:var(--sg-green)
+}
+body.page-cascade .cs-story-selector-mode input{
+  width:10px;
+  height:10px;
+  margin:0;
+  accent-color:var(--sg-green)
+}
+body.page-cascade .cs-story-selector-manual{
+  display:none;
+  align-items:center;
+  gap:6px;
+  min-height:25px;
+  color:var(--sg-muted);
+  font-size:9px
+}
+body.page-cascade .cs-story-selector-manual.is-visible{
+  display:flex
+}
+body.page-cascade .cs-story-selector-manual select{
+  min-height:25px;
+  height:25px;
+  max-width:170px;
+  padding:0 24px 0 8px;
+  font-size:9px
+}
+body.page-cascade .cs-story-selector-grid{
+  gap:6px 7px!important
+}
+body.page-cascade .cs-story-selector-grid .cs-story-select-card{
+  position:relative;
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  grid-template-rows:minmax(0,1fr) auto!important;
+  gap:0!important;
+  padding:0!important;
+  overflow:hidden;
+  cursor:pointer
+}
+body.page-cascade .cs-story-select-main{
+  min-width:0;
+  display:grid;
+  grid-template-columns:25px minmax(0,1fr) auto;
+  gap:6px;
+  align-items:center;
+  padding:0 7px;
+  cursor:pointer
+}
+body.page-cascade .cs-story-select-main input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none
+}
+body.page-cascade .cs-story-select-main>span:first-of-type{
+  color:var(--sg-green);
+  font-size:9.5px;
+  font-weight:850
+}
+body.page-cascade .cs-story-select-main>strong{
+  min-width:0;
+  overflow:hidden;
+  color:var(--sg-text);
+  font-size:10px;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-story-select-state{
+  min-width:0;
+  color:var(--sg-muted);
+  font-size:7.5px;
+  font-weight:800;
+  white-space:nowrap
+}
+body.page-cascade .cs-story-select-state b{
+  width:20px;
+  height:20px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:var(--sg-green);
+  color:#fff;
+  font-size:10px
+}
+body.page-cascade .cs-story-rank-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:4px;
+  padding:0 6px 4px;
+  opacity:0;
+  pointer-events:none
+}
+body.page-cascade .cs-story-rank-actions button{
+  width:25px;
+  height:20px;
+  min-width:25px;
+  min-height:20px;
+  padding:0;
+  border:1px solid var(--sg-line-soft);
+  border-radius:6px;
+  background:var(--sg-panel-soft);
+  color:var(--sg-muted);
+  font-size:10px;
+  font-weight:800;
+  cursor:pointer
+}
+body.page-cascade .cs-story-select-card.is-selected{
+  border-color:color-mix(in srgb,var(--sg-green) 62%,var(--sg-line-soft))!important;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sg-green) 78%,transparent)
+}
+body.page-cascade .cs-story-select-card.is-selected .cs-story-rank-actions{
+  opacity:1;
+  pointer-events:auto
+}
+body.page-cascade .cs-story-select-card.is-selected .cs-story-select-state{
+  color:var(--sg-green)
+}
+body.page-cascade .cs-story-select-card.is-cap-blocked{
+  opacity:.58
+}
+body.page-cascade .cs-story-select-card.is-locked,
+body.page-cascade .cs-story-select-card.is-reserved{
+  cursor:not-allowed;
+  opacity:.48
+}
+body.page-cascade .cs-story-rank-actions button:disabled{
+  opacity:.28;
+  cursor:default
+}
+body.page-cascade .cs-story-selector-foot{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px
+}
+body.page-cascade .cs-story-selector-foot .button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:28px!important;
+  height:28px!important;
+  padding:0 8px!important;
+  border-radius:8px!important;
+  font-size:9px!important;
+  font-weight:750!important
+}
+body.page-cascade .cs-story-save:disabled{
+  opacity:.42;
+  cursor:not-allowed
+}
+body.page-cascade .cs-story-priority-summary{
+  min-width:0;
+  overflow:hidden;
+  color:var(--sg-muted);
+  font-size:8px;
+  line-height:1.25;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-story-selector-empty{
+  display:grid;
+  place-items:center;
+  min-height:0;
+  color:var(--sg-muted);
+  font-size:10px
+}
+@media(max-width:1280px){
+  body.page-cascade .cs-story-selector{
+    padding:10px!important
+  }
+  body.page-cascade .cs-story-selector-meta{
+    gap:4px
+  }
+}
+@media(max-width:1050px){
+  body.page-cascade .cs-story-selector-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:repeat(5,minmax(42px,1fr))!important;
+    grid-auto-flow:column!important
+  }
+}
