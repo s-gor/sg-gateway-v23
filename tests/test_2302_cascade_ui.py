@@ -22,7 +22,7 @@ def test_cascade_page_uses_sg_ui_shell_and_real_state():
     assert "Выберите роль этого SG-Gateway в каскаде" in source
     assert "Gateway A · сервер клиентов" in source
     assert "Gateway B · выходной сервер" in source
-    assert "GATEWAY A · ВЫБОР КАНАЛОВ" in source
+    assert "GATEWAY A · CASCADE" in source
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in source
     assert "cascade.channels" in source
     assert "cascade_server.channels" in source
@@ -99,7 +99,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "Создать / скачать config" in template
     assert "КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10" in template
     assert "cascade.ready_count < 1" in template
-    assert "GATEWAY A · ВЫБОР КАНАЛОВ" in template
+    assert "GATEWAY A · CASCADE" in template
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
     assert "Название выходного сервера" not in template
     assert "data-config-preview" in template
@@ -206,20 +206,18 @@ def test_cascade_channel_card_markup_matches_connections_profile_cards():
 
 
 
-def test_gateway_a_channels_are_before_mode_controls():
+def test_gateway_a_channels_and_mode_share_one_control():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    channels = template.index("GATEWAY A · ВЫБОР КАНАЛОВ")
-    mode = template.index('id="cascade-mode"')
-    assert channels < mode
+    assert 'id="cascade-mode"' in template
+    assert "data-cascade-unified-form" in template
+    assert "cs-unified-mode" in template
 
 
-
-def test_gateway_a_setup_channels_mode_order():
+def test_gateway_a_setup_precedes_unified_control():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     setup = template.index("Импортировать Gateway B")
-    channels = template.index("GATEWAY A · ВЫБОР КАНАЛОВ")
-    mode = template.index('id="cascade-mode"')
-    assert setup < channels < mode
+    unified = template.index("GATEWAY A · CASCADE")
+    assert setup < unified
 
 
 def test_manual_channel_picker_is_compact_inside_unified_toolbar():
