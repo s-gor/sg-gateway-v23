@@ -1031,7 +1031,11 @@ def create_app() -> Flask:
     @app.post("/cascade/role/clear")
     def cascade_role_clear():
         try:
-            clear_cascade_role()
+            cascade_state = cascade_overview()
+            if cascade_state.get("configured"):
+                remove_cascade()
+            else:
+                clear_cascade_role()
             flash("Роль Cascade сброшена. Выберите роль сервера заново.", "success")
         except CascadeError as exc:
             flash(f"Роль Cascade не сброшена: {exc}", "error")
