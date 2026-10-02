@@ -934,10 +934,16 @@ def create_app() -> Flask:
         authorization = str(request.headers.get("Authorization") or "")
         token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
         try:
+            forwarded = str(request.headers.get("X-Real-IP") or "").strip()
+            if not forwarded:
+                forwarded = str(request.headers.get("X-Forwarded-For") or "").split(",", 1)[0].strip()
+            if not forwarded:
+                direct = str(request.remote_addr or "").strip()
+                forwarded = "" if direct in {"127.0.0.1", "::1"} else direct
             payload = accept_cascade_peer_state(
                 request.get_json(silent=True),
                 token,
-                remote_address=str(request.remote_addr or "").strip(),
+                remote_address=forwarded,
             )
         except PermissionError:
             return jsonify({"ok": False, "error": "unauthorized"}), 401
