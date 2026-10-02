@@ -417,3 +417,93 @@
   modeInputs.forEach(input => input.addEventListener("change", syncMode));
   render();
 })();
+
+(() => {
+  const page = document.querySelector("[data-cascade-role='exit']");
+  if (!(page instanceof HTMLElement)) return;
+
+  const statePill = document.querySelector("[data-cascade-live-state]");
+  const activePill = document.querySelector("[data-cascade-live-active]");
+  const nameOut = document.querySelector("[data-cascade-live-name]");
+  const ipOut = document.querySelector("[data-cascade-live-ip]");
+  const activeOut = document.querySelector("[data-cascade-live-active-title]");
+  const ageOut = document.querySelector("[data-cascade-live-age]");
+  const nodeName = document.querySelector("[data-cascade-live-node-name]");
+  const nodeDetail = document.querySelector("[data-cascade-live-node-detail]");
+
+  const render = data => {
+    const connected = Boolean(data?.connected);
+    const stateReceived = Boolean(data?.state_received);
+    const activeId = String(data?.active_channel || "");
+    const activeTitle = connected ? String(data?.active_title || "") : "";
+    const name = String(data?.gateway_a || "Gateway A");
+    const ip = String(data?.gateway_a_address || "");
+    const age = Number.isFinite(Number(data?.age_seconds)) ? Number(data.age_seconds) : null;
+
+    if (statePill) {
+      statePill.textContent = "Gateway A · " + (connected ? "подключён" : (stateReceived ? "нет связи" : "ожидание"));
+      statePill.classList.toggle("is-on", connected);
+    }
+    if (activePill) {
+      activePill.textContent = "Активный · " + (activeTitle || "—");
+      activePill.classList.toggle("is-on", Boolean(activeTitle));
+    }
+    if (nameOut) nameOut.textContent = name;
+    if (ipOut) ipOut.textContent = ip || "—";
+    if (activeOut) activeOut.textContent = activeTitle || "—";
+    if (ageOut) ageOut.textContent = age === null ? "—" : age + " сек назад";
+    if (nodeName) nodeName.textContent = name;
+    if (nodeDetail) {
+      nodeDetail.textContent = connected
+        ? "подключён · IP " + (ip || "—") + " · " + (activeTitle || "канал не определён")
+        : (stateReceived ? "нет связи · IP " + (ip || "—") : "входной сервер · ожидание");
+    }
+
+    document.querySelectorAll("[data-cascade-peer-card]").forEach(card => {
+      if (!(card instanceof HTMLElement)) return;
+      const id = card.dataset.cascadePeerCard || "";
+      const ready = card.dataset.cascadePeerReady === "1";
+      const isActive = connected && id === activeId;
+      card.classList.toggle("state-active", isActive);
+      card.classList.toggle("state-ready", !isActive && ready);
+      card.classList.toggle("state-unchecked", !isActive && !ready);
+      const status = card.querySelector("[data-cascade-peer-card-status]");
+      if (status) {
+        status.textContent = isActive ? "Активный" : (ready ? "Готов" : "Выбран");
+        status.classList.toggle("active", isActive || ready);
+      }
+    });
+
+    document.querySelectorAll("[data-cascade-live-channel]").forEach(row => {
+      if (!(row instanceof HTMLElement)) return;
+      const id = row.dataset.cascadeLiveChannel || "";
+      const ready = row.dataset.cascadeLiveReady === "1";
+      const isActive = connected && id === activeId;
+      row.classList.toggle("is-active", isActive);
+      row.classList.toggle("is-ready", !isActive && ready);
+      const status = row.querySelector("[data-cascade-live-channel-status]");
+      if (status) {
+        const dot = status.querySelector("i");
+        status.textContent = isActive ? "АКТИВЕН" : (row.dataset.cascadeLiveBaseStatus || "НЕ ГОТОВ");
+        if (dot) status.prepend(dot);
+      }
+    });
+  };
+
+  const refresh = async () => {
+    try {
+      const response = await fetch("/cascade/peer-live", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {"Accept": "application/json"}
+      });
+      if (!response.ok) return;
+      render(await response.json());
+    } catch (_) {}
+  };
+
+  refresh();
+  window.setInterval(refresh, 5000);
+})();
+
