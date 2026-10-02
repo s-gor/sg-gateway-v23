@@ -4168,8 +4168,16 @@ body.page-cascade .cs-story-select-card.is-selected .cs-story-rank-actions{
 body.page-cascade .cs-story-select-card.is-selected .cs-story-select-state{
   color:var(--sg-green)
 }
-body.page-cascade .cs-story-select-card.is-cap-blocked{
-  opacity:.58
+body.page-cascade .cs-story-select-card.is-replace-ready{
+  border-color:color-mix(in srgb,var(--sg-green) 24%,var(--sg-line-soft));
+  cursor:pointer
+}
+body.page-cascade .cs-story-select-card.is-replace-ready:hover{
+  border-color:color-mix(in srgb,var(--sg-green) 58%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 6%,var(--sg-panel))
+}
+body.page-cascade .cs-story-select-card.is-replace-ready .cs-story-select-state{
+  color:color-mix(in srgb,var(--sg-green) 74%,var(--sg-muted))
 }
 body.page-cascade .cs-story-select-card.is-locked,
 body.page-cascade .cs-story-select-card.is-reserved{
