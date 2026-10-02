@@ -362,7 +362,13 @@
               <h3>Выберите 4 канала из 10</h3>
               <p>Выберите четыре доступных профиля. Их порядок выбора станет начальным приоритетом Cascade.</p>
             </div>
-            <div class="cs-select10-counter" data-cascade-select-count>Выбрано {{ cascade.selected_channels|length }}/4</div>
+            <div class="cs-select10-head-actions">
+              <span class="cs-select10-available">Доступно {{ cascade.available_channels|length }}/9</span>
+              <div class="cs-select10-counter" data-cascade-select-count>Выбрано {{ cascade.selected_channels|length }}/4</div>
+              <form method="post" action="{{ url_for('cascade_refresh_channels') }}">
+                <button class="button cs-refresh-channels" type="submit">Обновить с Gateway B</button>
+              </form>
+            </div>
           </header>
 
           <form class="cs-select10-form" method="post" action="{{ url_for('cascade_service_channels') }}" data-cascade-select-form data-selection-order="{{ cascade.selected_channels | join(',') }}">
