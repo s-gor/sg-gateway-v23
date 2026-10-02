@@ -92,10 +92,14 @@ def _clean_channel_list(value: object, *, limit: int | None = None) -> list[str]
     return result
 
 
-def accept_peer_state(document: object, bearer_token: str) -> dict:
+def peer_token_valid(bearer_token: str) -> bool:
     expected = ensure_peer_token()
     supplied = str(bearer_token or "").strip()
-    if not supplied or not hmac.compare_digest(supplied, expected):
+    return bool(supplied and hmac.compare_digest(supplied, expected))
+
+
+def accept_peer_state(document: object, bearer_token: str) -> dict:
+    if not peer_token_valid(bearer_token):
         raise PermissionError("invalid Cascade peer token")
     if not isinstance(document, dict):
         raise ValueError("Cascade peer state must be an object")
@@ -203,3 +207,40 @@ def push_peer_state(cascade_state: dict, *, timeout: float = 3.0) -> dict:
     except (OSError, urllib.error.URLError, urllib.error.HTTPError) as exc:
         return {"ok": False, "message": str(exc)}
     return {"ok": True, "message": "Gateway B state updated"}
+
+
+def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
+    if not isinstance(control, dict):
+        raise ValueError("peer control is not configured")
+    url = str(control.get("url") or "").strip()
+    token = str(control.get("token") or "").strip()
+    if not url or not token:
+        raise ValueError("peer control is incomplete")
+    if url.endswith("/cascade/peer-state"):
+        url = url[:-len("/cascade/peer-state")] + "/cascade/peer-bundle"
+    else:
+        url = url.rstrip("/") + "/cascade/peer-bundle"
+    request = urllib.request.Request(
+        url,
+        method="GET",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "SG-Gateway-Cascade/23.03",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            status = int(getattr(response, "status", 200))
+            if status not in range(200, 300):
+                raise ValueError(f"Gateway B returned HTTP {status}")
+            raw = response.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError, urllib.error.URLError, urllib.error.HTTPError) as exc:
+        raise ValueError(f"Gateway B channel refresh failed: {exc}") from exc
+    try:
+        document = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Gateway B returned invalid Cascade bundle") from exc
+    if not isinstance(document, dict):
+        raise ValueError("Gateway B returned invalid Cascade bundle")
+    return document
