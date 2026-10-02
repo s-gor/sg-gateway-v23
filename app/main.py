@@ -934,7 +934,11 @@ def create_app() -> Flask:
         authorization = str(request.headers.get("Authorization") or "")
         token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
         try:
-            payload = accept_cascade_peer_state(request.get_json(silent=True), token)
+            payload = accept_cascade_peer_state(
+                request.get_json(silent=True),
+                token,
+                remote_address=str(request.remote_addr or "").strip(),
+            )
         except PermissionError:
             return jsonify({"ok": False, "error": "unauthorized"}), 401
         except ValueError as exc:
