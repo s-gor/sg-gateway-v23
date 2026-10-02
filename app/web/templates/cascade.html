@@ -595,27 +595,27 @@
               <p>Gateway B ничего не выбирает. Здесь зеркально показаны четыре канала Gateway A, их приоритет и текущий активный маршрут.</p>
             </div>
             <div class="cs-channel-summary">
-              <span class="cs-summary-pill {{ 'is-on' if cascade_peer.connected else '' }}">Gateway A · {{ 'подключён' if cascade_peer.connected else ('нет связи' if cascade_peer.state_received else 'ожидание') }}</span>
-              <span class="cs-summary-pill {{ 'is-on' if cascade_peer.connected and cascade_peer.active_title else '' }}">Активный · {{ cascade_peer.active_title if cascade_peer.connected else '—' }}</span>
+              <span class="cs-summary-pill {{ 'is-on' if cascade_peer.connected else '' }}" data-cascade-live-state>Gateway A · {{ 'подключён' if cascade_peer.connected else ('нет связи' if cascade_peer.state_received else 'ожидание') }}</span>
+              <span class="cs-summary-pill {{ 'is-on' if cascade_peer.connected and cascade_peer.active_title else '' }}" data-cascade-live-active>Активный · {{ cascade_peer.active_title if cascade_peer.connected else '—' }}</span>
             </div>
           </header>
 
           {% if cascade_peer.channels %}
           <div class="xps2-choice-grid cs-channel-grid cs-peer-channel-grid">
             {% for channel in cascade_peer.channels %}
-            <article class="xps2-choice cs-channel {{ 'state-active' if channel.active else ('state-ready' if channel.ready else 'state-unchecked') }}">
+            <article class="xps2-choice cs-channel {{ 'state-active' if channel.active else ('state-ready' if channel.ready else 'state-unchecked') }}" data-cascade-peer-card="{{ channel.id }}" data-cascade-peer-ready="{{ '1' if channel.ready else '0' }}">
               <span class="xps2-choice-topline">{{ '%02d' | format(channel.rank) }} · ПРИОРИТЕТ</span>
               <strong>{{ channel.title }}</strong>
               <p>{% if channel.active %}По этому каналу Gateway A сейчас отправляет трафик.{% elif channel.ready %}Gateway A сообщил: канал готов как резервный.{% else %}Выбран Gateway A; ожидается подтверждение готовности.{% endif %}</p>
-              <span class="xps2-choice-status {{ 'active' if channel.active or channel.ready else '' }}">{{ 'Активный' if channel.active else ('Готов' if channel.ready else 'Выбран') }}</span>
+              <span class="xps2-choice-status {{ 'active' if channel.active or channel.ready else '' }}" data-cascade-peer-card-status>{{ 'Активный' if channel.active else ('Готов' if channel.ready else 'Выбран') }}</span>
             </article>
             {% endfor %}
           </div>
           <div class="cs-peer-meta">
-            <span><b>Gateway A</b> {{ cascade_peer.gateway_a }}</span>
-            <span><b>IP A</b> {{ cascade_peer.gateway_a_address or '—' }}</span>
-            <span><b>Активный канал</b> {{ cascade_peer.active_title if cascade_peer.connected else '—' }}</span>
-            <span><b>Последняя связь</b> {% if cascade_peer.age_seconds is not none %}{{ cascade_peer.age_seconds }} сек назад{% else %}—{% endif %}</span>
+            <span><b>Gateway A</b> <i data-cascade-live-name>{{ cascade_peer.gateway_a }}</i></span>
+            <span><b>IP A</b> <i data-cascade-live-ip>{{ cascade_peer.gateway_a_address or '—' }}</i></span>
+            <span><b>Активный канал</b> <i data-cascade-live-active-title>{{ cascade_peer.active_title if cascade_peer.connected else '—' }}</i></span>
+            <span><b>Последняя связь</b> <i data-cascade-live-age>{% if cascade_peer.age_seconds is not none %}{{ cascade_peer.age_seconds }} сек назад{% else %}—{% endif %}</i></span>
           </div>
           {% else %}
           <div class="cnv1-endpoint-card sg-ljd-nested sg-ui-nested">
@@ -676,8 +676,8 @@
                   <path class="cs-rack-feet" d="M34 140v5M86 140v5"></path>
                 </svg>
               </div>
-              <strong>{{ cascade_peer.gateway_a or 'Gateway A' }}</strong>
-              <small>
+              <strong data-cascade-live-node-name>{{ cascade_peer.gateway_a or 'Gateway A' }}</strong>
+              <small data-cascade-live-node-detail>
                 {% if cascade_peer.connected %}
                   подключён<br>
                   IP {{ cascade_peer.gateway_a_address or '—' }}<br>
@@ -703,10 +703,14 @@
                   {% endif %}
                 {% endfor %}
                 {% set is_live_channel = cascade_peer.connected and cascade_peer.active_channel == profile[0] %}
-                <div class="cs-story-channel {{ 'is-active' if is_live_channel else ('is-ready' if row.ready else ('is-reserved' if profile[3] == 'reserve' else ('is-locked' if not row.found else ''))) }}">
+                {% set base_status = 'ГОТОВ' if row.ready else ('РЕЗЕРВ' if profile[3] == 'reserve' else ('НУЖЕН TLS' if not row.found and profile[3] == 'tls' else 'НЕ ГОТОВ')) %}
+                <div class="cs-story-channel {{ 'is-active' if is_live_channel else ('is-ready' if row.ready else ('is-reserved' if profile[3] == 'reserve' else ('is-locked' if not row.found else ''))) }}"
+                     data-cascade-live-channel="{{ profile[0] }}"
+                     data-cascade-live-ready="{{ '1' if row.ready else '0' }}"
+                     data-cascade-live-base-status="{{ base_status }}">
                   <span>{{ '%02d' | format(loop.index) }}</span>
                   <strong>{{ profile[1] }}</strong>
-                  <b><i></i>{% if is_live_channel %}АКТИВЕН{% elif row.ready %}ГОТОВ{% elif profile[3] == 'reserve' %}РЕЗЕРВ{% elif not row.found and profile[3] == 'tls' %}НУЖЕН TLS{% else %}НЕ ГОТОВ{% endif %}</b>
+                  <b data-cascade-live-channel-status><i></i>{% if is_live_channel %}АКТИВЕН{% else %}{{ base_status }}{% endif %}</b>
                 </div>
                 {% endfor %}
               </div>
