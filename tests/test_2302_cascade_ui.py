@@ -292,7 +292,7 @@ def test_saved_cascade_mode_uses_compact_pills():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert "cs-story-selector-mode" in template
+    assert "cs-commandbar-mode" in template
     assert 'name="mode" value="auto"' in template
     assert 'name="mode" value="priority"' in template
     assert 'name="mode" value="manual"' in template
@@ -319,7 +319,7 @@ def test_unified_control_has_no_large_mode_cards():
     assert "cs-mode-grid" not in template
     assert "cs-mode-choice" not in template
     assert "cs-priority-list" not in template
-    assert "cs-story-selector-mode" in css
+    assert "cs-commandbar-mode" in css
 
 
 def test_unified_channel_cards_are_compact():
