@@ -49,11 +49,14 @@
       <span class="cs-role-chip">
         {{ 'Gateway A · сервер клиентов' if cascade_role == 'client' else 'Gateway B · выходной сервер' }}
       </span>
-      {% if not cascade.configured %}
-      <form method="post" action="{{ url_for('cascade_role_clear') }}">
+      <form method="post" action="{{ url_for('cascade_role_clear') }}"
+            {% if cascade.configured %}
+            data-sg-confirm="Смена роли удалит текущую настройку Cascade. Продолжить?"
+            data-sg-confirm-title="Изменить роль Cascade"
+            data-sg-confirm-button="Продолжить"
+            {% endif %}>
         <button class="button cs-cascade-action" type="submit">Изменить роль</button>
       </form>
-      {% endif %}
     </div>
     {% endif %}
   </header>
@@ -510,15 +513,6 @@
       </section>
 
       <div class="xps2-panel sg-ui-section">
-        <div class="xps2-top-actions cs-exit-top-actions">
-          <form method="post" action="{{ url_for('cascade_role_clear') }}"
-                data-sg-confirm="Изменить роль этого сервера? Служебный клиент Gateway B останется, но интерфейс Cascade вернётся к выбору роли."
-                data-sg-confirm-title="Изменить роль Cascade"
-                data-sg-confirm-button="Изменить">
-            <button class="button cs-cascade-action" type="submit">Изменить роль</button>
-          </form>
-        </div>
-
         <section class="xps2-parameters sg-ljd-nested sg-ui-nested sg-ui-rail">
           <header class="xps2-section-head cs-a11-setup-note">
             <div>
