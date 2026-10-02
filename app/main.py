@@ -61,6 +61,7 @@ from app.cascade.runtime import (
     disable as disable_cascade,
     enable as enable_cascade,
     import_bundle as import_cascade_bundle,
+    refresh_from_bundle as refresh_cascade_from_bundle,
     overview as cascade_overview,
     remove as remove_cascade,
     set_mode as set_cascade_mode,
@@ -72,7 +73,9 @@ from app.cascade.runtime import (
 )
 from app.cascade.peer_state import (
     accept_peer_state as accept_cascade_peer_state,
+    fetch_peer_bundle as fetch_cascade_peer_bundle,
     peer_state_overview as cascade_peer_state_overview,
+    peer_token_valid as cascade_peer_token_valid,
     push_peer_state as push_cascade_peer_state,
 )
 from app.config import load_config
@@ -913,6 +916,19 @@ def create_app() -> Flask:
             flash(f"Каналы Cascade не сохранены: {exc}", "error")
         return redirect(url_for("cascade"))
 
+    @app.get("/cascade/peer-bundle")
+    def cascade_peer_bundle():
+        authorization = str(request.headers.get("Authorization") or "")
+        token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+        if not cascade_peer_token_valid(token):
+            return jsonify({"ok": False, "error": "unauthorized"}), 401
+        try:
+            bundle = ensure_cascade_service_bundle()
+            document = json.loads(dumps_cascade_bundle(bundle))
+        except CascadeBundleError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 409
+        return jsonify(document)
+
     @app.post("/cascade/peer-state")
     def cascade_peer_state():
         authorization = str(request.headers.get("Authorization") or "")
@@ -940,6 +956,20 @@ def create_app() -> Flask:
                 "Content-Disposition": "attachment; filename=sg-cascade-bundle.json"
             },
         )
+
+    @app.post("/cascade/refresh-channels")
+    def cascade_refresh_channels():
+        try:
+            current = cascade_overview()
+            document = fetch_cascade_peer_bundle(current.get("peer_control") or {})
+            result = refresh_cascade_from_bundle(document)
+            flash(
+                f"Gateway A: список каналов обновлён с Gateway B. Доступно: {len(result.get('available_channels') or [])}/9.",
+                "success",
+            )
+        except (ValueError, CascadeError) as exc:
+            flash(f"Каналы Gateway B не обновлены: {exc}", "error")
+        return redirect(url_for("cascade"))
 
     @app.post("/cascade/import")
     def cascade_import():
