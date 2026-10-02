@@ -949,11 +949,15 @@ def create_app() -> Flask:
         except CascadeBundleError as exc:
             flash(f"Cascade bundle не создан: {exc}", "error")
             return redirect(url_for("cascade"))
+        created_at = str(bundle.get("created_at") or "")
+        compact = re.sub(r"[^0-9]", "", created_at)[:12]
+        stamp = f"{compact[:8]}-{compact[8:12]}" if len(compact) == 12 else time.strftime("%Y%m%d-%H%M")
+        filename = f"sg-cascade-bundle-{stamp}.json"
         return Response(
             document,
             mimetype="application/json",
             headers={
-                "Content-Disposition": "attachment; filename=sg-cascade-bundle.json"
+                "Content-Disposition": f"attachment; filename={filename}"
             },
         )
 
