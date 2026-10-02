@@ -2,7 +2,7 @@ name: Refresh Mihomo client status checksums
 
 on:
   push:
-    branches: [ci/2303-06-bundle-timestamp-health]
+    branches: [ci/2303-07-cascade-channel-picker-ux]
     paths:
       - .github/workflows/refresh-mihomo-client-status.yml
 
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ci/2303-06-bundle-timestamp-health
+          ref: ci/2303-07-cascade-channel-picker-ux
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
@@ -59,7 +59,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add SOURCE-SHA256SUMS
           git commit -m "build: refresh RUN integrity"
-          git push origin HEAD:ci/2303-06-bundle-timestamp-health
+          git push origin HEAD:ci/2303-07-cascade-channel-picker-ux
 
 # refresh-02-selector-tests-20261001
 
