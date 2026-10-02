@@ -1,11 +1,11 @@
 name: SG-Gateway 23.01 CI
-# SG_GATEWAY_RUN_05_CASCADE_CENTRAL_SELECTOR_FINAL_GREEN
+# SG_GATEWAY_RUN_06_BUNDLE_TIMESTAMP_HEALTH
 
 on:
   pull_request:
     branches: [main, checkpoint/2301-ui-stable-aaa9493]
   push:
-    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector]
+    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector, ci/2303-06-bundle-timestamp-health]
   workflow_dispatch:
 
 permissions:
