@@ -23,7 +23,7 @@ def test_gateway_b_exposes_bearer_peer_bundle_and_gateway_a_refreshes_it():
     assert "def refresh_from_bundle(" in runtime
     assert 'payload["channels"] = channels' in runtime
     assert "Обновить B" in template
-    assert "Доступно {{ cascade.available_channels|length }}/9" in template
+    assert "Доступно <b>{{ cascade.available_channels|length }}/9</b>" in template
 
 
 def test_refresh_preserves_four_selected_when_still_available_and_adds_new_profiles():
