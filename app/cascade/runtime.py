@@ -333,6 +333,74 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
     return overview()
 
 
+def refresh_from_bundle(document: object) -> dict:
+    try:
+        parsed = validate_bundle(document)
+    except CascadeBundleError as exc:
+        raise CascadeError(str(exc)) from exc
+
+    payload = _read_state()
+    if str(payload.get("role") or "").strip().lower() != "client":
+        raise CascadeError("Обновление каналов доступно только на Gateway A")
+
+    previous = _channel_map(payload)
+    rows = {str(item["id"]): dict(item) for item in parsed["channels"]}
+    channels: dict[str, dict] = {}
+    for channel_id, title, kind, engine in CHANNEL_SPECS:
+        row = rows.get(channel_id)
+        if row is None:
+            continue
+        new_payload = str(row.get("payload") or "")
+        old = previous.get(channel_id) if isinstance(previous.get(channel_id), dict) else {}
+        same_payload = bool(old) and str(old.get("payload") or "") == new_payload
+        channels[channel_id] = {
+            "id": channel_id,
+            "title": title,
+            "kind": kind,
+            "engine": engine,
+            "payload": new_payload,
+            "status": str(old.get("status") or "unchecked") if same_payload else "unchecked",
+            "ready": bool(old.get("ready")) if same_payload else False,
+            "routable": True,
+            "last_test": dict(old.get("last_test") or {}) if same_payload and isinstance(old.get("last_test"), dict) else {},
+        }
+
+    available = list(channels)
+    selected = [item for item in _selected_channel_ids(payload) if item in channels]
+    for item in list(parsed.get("selected_channels") or []):
+        token = str(item or "").strip()
+        if token in channels and token not in selected:
+            selected.append(token)
+        if len(selected) >= 4:
+            break
+    for token in available:
+        if token not in selected:
+            selected.append(token)
+        if len(selected) >= 4:
+            break
+    selected = selected[:4]
+
+    payload["channels"] = channels
+    payload["selected_channels"] = selected
+    priority = [item for item in list(payload.get("priority") or []) if item in selected]
+    priority.extend(item for item in selected if item not in priority)
+    payload["priority"] = priority
+    if str(payload.get("manual_channel") or "") not in selected:
+        payload["manual_channel"] = ""
+        if str(payload.get("mode") or "auto") == "manual":
+            payload["mode"] = "priority"
+    payload["active_channel"] = ""
+    payload["bundle_created_at"] = str(parsed.get("created_at") or "")
+    payload["bundle_complete"] = bool(parsed.get("complete"))
+    payload["peer_name"] = str(parsed.get("exit_name") or payload.get("peer_name") or payload.get("name") or "Gateway B")
+    payload["peer_address"] = str(parsed.get("exit_address") or payload.get("peer_address") or "")
+    payload["peer_country_code"] = str(parsed.get("exit_country_code") or payload.get("peer_country_code") or "unknown")
+    payload["peer_control"] = dict(parsed.get("peer_control") or payload.get("peer_control") or {})
+    payload["updated_at"] = _utc_now()
+    _atomic_write_json(state_path(), payload, 0o600)
+    return overview()
+
+
 def set_selected_channels(channel_ids: list[str]) -> dict:
     payload = _read_state()
     channels = _channel_map(payload)
