@@ -280,6 +280,8 @@
       .sort((a, b) => Number(a.dataset.catalogIndex || 0) - Number(b.dataset.catalogIndex || 0))
       .forEach(card => {
         card.classList.remove("is-selected", "is-drag-over");
+        const rank = card.querySelector("[data-cascade-rank]");
+        if (rank) rank.textContent = String(Number(card.dataset.catalogIndex || 0) + 1).padStart(2, "0");
         availableList.appendChild(card);
       });
 
