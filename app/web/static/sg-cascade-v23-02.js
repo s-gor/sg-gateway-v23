@@ -260,7 +260,7 @@
 
     inputs().forEach(input => {
       const permanent = input.dataset.permanentDisabled === "1";
-      input.disabled = permanent || (!input.checked && selectedCount >= 4);
+      input.disabled = permanent;
     });
 
     cards().forEach(card => {
@@ -272,7 +272,7 @@
       const rank = selectionOrder.indexOf(id);
       card.classList.toggle("is-selected", rank >= 0);
       card.classList.toggle(
-        "is-cap-blocked",
+        "is-replace-ready",
         rank < 0 &&
           selectedCount >= 4 &&
           !card.classList.contains("is-locked") &&
@@ -286,7 +286,7 @@
       } else if (card.classList.contains("is-locked")) {
         state.textContent = card.dataset.lockLabel || "НЕДОСТУПЕН";
       } else if (selectedCount >= 4) {
-        state.textContent = "ЛИМИТ 4";
+        state.textContent = "ЗАМЕНИТ №4";
       } else {
         state.textContent = "ДОСТУПЕН";
       }
@@ -316,7 +316,15 @@
     if (input.disabled) input.dataset.permanentDisabled = "1";
     input.addEventListener("change", () => {
       if (input.checked) {
-        if (!selectionOrder.includes(input.value)) selectionOrder.push(input.value);
+        if (!selectionOrder.includes(input.value)) {
+          if (selectionOrder.length >= 4) {
+            const replacedId = selectionOrder[selectionOrder.length - 1];
+            const replacedInput = inputById(replacedId);
+            if (replacedInput instanceof HTMLInputElement) replacedInput.checked = false;
+            selectionOrder = selectionOrder.slice(0, 3);
+          }
+          selectionOrder.push(input.value);
+        }
       } else {
         selectionOrder = selectionOrder.filter(id => id !== input.value);
       }
