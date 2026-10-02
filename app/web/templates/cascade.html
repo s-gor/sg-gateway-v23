@@ -595,8 +595,8 @@
               <p>Gateway B ничего не выбирает. Здесь зеркально показаны четыре канала Gateway A, их приоритет и текущий активный маршрут.</p>
             </div>
             <div class="cs-channel-summary">
-              <span class="cs-summary-pill {{ 'is-on' if cascade_peer.connected else '' }}">Gateway A · {{ 'состояние получено' if cascade_peer.connected else 'ожидание' }}</span>
-              <span class="cs-summary-pill">Активный · {{ cascade_peer.active_title or '—' }}</span>
+              <span class="cs-summary-pill {{ 'is-on' if cascade_peer.connected else '' }}">Gateway A · {{ 'подключён' if cascade_peer.connected else ('нет связи' if cascade_peer.state_received else 'ожидание') }}</span>
+              <span class="cs-summary-pill {{ 'is-on' if cascade_peer.connected and cascade_peer.active_title else '' }}">Активный · {{ cascade_peer.active_title if cascade_peer.connected else '—' }}</span>
             </div>
           </header>
 
@@ -613,8 +613,9 @@
           </div>
           <div class="cs-peer-meta">
             <span><b>Gateway A</b> {{ cascade_peer.gateway_a }}</span>
-            {% if cascade_peer.gateway_a_address %}<span><b>IP</b> {{ cascade_peer.gateway_a_address }}</span>{% endif %}
-            <span><b>Последнее состояние</b> {{ cascade_peer.received_at or '—' }}</span>
+            <span><b>IP A</b> {{ cascade_peer.gateway_a_address or '—' }}</span>
+            <span><b>Активный канал</b> {{ cascade_peer.active_title if cascade_peer.connected else '—' }}</span>
+            <span><b>Последняя связь</b> {% if cascade_peer.age_seconds is not none %}{{ cascade_peer.age_seconds }} сек назад{% else %}—{% endif %}</span>
           </div>
           {% else %}
           <div class="cnv1-endpoint-card sg-ljd-nested sg-ui-nested">
@@ -675,8 +676,19 @@
                   <path class="cs-rack-feet" d="M34 140v5M86 140v5"></path>
                 </svg>
               </div>
-              <strong>Gateway A</strong>
-              <small>входной сервер</small>
+              <strong>{{ cascade_peer.gateway_a or 'Gateway A' }}</strong>
+              <small>
+                {% if cascade_peer.connected %}
+                  подключён<br>
+                  IP {{ cascade_peer.gateway_a_address or '—' }}<br>
+                  {{ cascade_peer.active_title or 'канал не определён' }}
+                {% elif cascade_peer.state_received %}
+                  нет связи<br>
+                  IP {{ cascade_peer.gateway_a_address or '—' }}
+                {% else %}
+                  входной сервер<br>ожидание
+                {% endif %}
+              </small>
             </article>
 
             <div class="cs-story-channels cs-ten-channel-shell">
@@ -690,10 +702,11 @@
                     {% set row.ready = channel.ready %}
                   {% endif %}
                 {% endfor %}
-                <div class="cs-story-channel {{ 'is-ready' if row.ready else ('is-reserved' if profile[3] == 'reserve' else ('is-locked' if not row.found else '')) }}">
+                {% set is_live_channel = cascade_peer.connected and cascade_peer.active_channel == profile[0] %}
+                <div class="cs-story-channel {{ 'is-active' if is_live_channel else ('is-ready' if row.ready else ('is-reserved' if profile[3] == 'reserve' else ('is-locked' if not row.found else ''))) }}">
                   <span>{{ '%02d' | format(loop.index) }}</span>
                   <strong>{{ profile[1] }}</strong>
-                  <b><i></i>{% if row.ready %}ГОТОВ{% elif profile[3] == 'reserve' %}РЕЗЕРВ{% elif not row.found and profile[3] == 'tls' %}НУЖЕН TLS{% else %}НЕ ГОТОВ{% endif %}</b>
+                  <b><i></i>{% if is_live_channel %}АКТИВЕН{% elif row.ready %}ГОТОВ{% elif profile[3] == 'reserve' %}РЕЗЕРВ{% elif not row.found and profile[3] == 'tls' %}НУЖЕН TLS{% else %}НЕ ГОТОВ{% endif %}</b>
                 </div>
                 {% endfor %}
               </div>
