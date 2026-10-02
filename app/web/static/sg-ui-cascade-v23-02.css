@@ -4250,3 +4250,108 @@ body.page-cascade .cs-story-selector-title small{
   font-size:8.5px;
   line-height:1.2
 }
+
+
+/* 08 · Lift Cascade state pills into the Gateway A header and normalize control height. */
+body.page-cascade .cs-client-story-head{
+  align-items:center;
+  min-height:52px
+}
+body.page-cascade .cs-client-story-head-copy{
+  display:grid!important;
+  gap:5px
+}
+body.page-cascade .cs-client-story-head-pills{
+  display:flex!important;
+  grid-auto-flow:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px!important;
+  flex-wrap:wrap
+}
+body.page-cascade .cs-story-head-pill{
+  min-height:34px;
+  height:34px;
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:0 13px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  background:var(--sg-panel-soft);
+  color:var(--sg-muted);
+  font-size:10px;
+  font-weight:800;
+  line-height:1;
+  white-space:nowrap
+}
+body.page-cascade .cs-story-head-pill b{
+  color:var(--sg-text);
+  font-size:10px;
+  font-weight:900
+}
+body.page-cascade .cs-story-head-pill.is-available{
+  border-color:color-mix(in srgb,var(--sg-green) 30%,var(--sg-line-soft))
+}
+body.page-cascade .cs-story-head-pill.is-selected{
+  border-color:color-mix(in srgb,var(--sg-green) 52%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 8%,var(--sg-panel))
+}
+body.page-cascade .cs-client-story-head-pills .cs-route-state{
+  min-height:34px;
+  height:34px;
+  padding:0 13px
+}
+body.page-cascade .cs-story-selector{
+  grid-template-rows:auto auto minmax(0,1fr) auto auto!important;
+  gap:9px!important;
+  padding:14px!important
+}
+body.page-cascade .cs-story-selector-head{
+  align-items:flex-start;
+  margin-bottom:1px
+}
+body.page-cascade .cs-story-selector-title{
+  gap:4px
+}
+body.page-cascade .cs-story-selector-title small{
+  max-width:420px;
+  font-size:9.5px;
+  line-height:1.35
+}
+body.page-cascade .cs-story-selector-meta{
+  display:none!important
+}
+body.page-cascade .cs-story-selector-mode{
+  gap:7px
+}
+body.page-cascade .cs-story-selector-mode>span{
+  margin-right:3px;
+  font-size:9.5px
+}
+body.page-cascade .cs-story-selector-mode label{
+  min-height:32px;
+  height:32px;
+  padding:0 12px;
+  gap:6px;
+  font-size:9.5px
+}
+body.page-cascade .cs-story-selector-mode input{
+  width:12px;
+  height:12px
+}
+body.page-cascade .cs-story-selector-foot .button{
+  min-height:32px!important;
+  height:32px!important;
+  font-size:9.5px!important
+}
+@media(max-width:1050px){
+  body.page-cascade .cs-client-story-head{
+    align-items:flex-start
+  }
+  body.page-cascade .cs-client-story-head-pills{
+    justify-content:flex-start
+  }
+}
