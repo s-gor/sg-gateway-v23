@@ -2017,6 +2017,21 @@ body.page-cascade .cs-story-channel.is-ready{
   border-color:color-mix(in srgb,var(--sg-green) 32%,var(--sg-line-soft));
   box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sg-green) 78%,transparent)
 }
+body.page-cascade .cs-story-channel.is-active{
+  border-color:color-mix(in srgb,var(--sg-green) 68%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 10%,var(--sg-panel));
+  box-shadow:
+    inset 4px 0 0 var(--sg-green),
+    0 0 16px color-mix(in srgb,var(--sg-green) 18%,transparent)
+}
+body.page-cascade .cs-story-channel.is-active>span,
+body.page-cascade .cs-story-channel.is-active>b{
+  color:var(--sg-green)
+}
+body.page-cascade .cs-story-channel.is-active>b i{
+  background:var(--sg-green);
+  box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 58%,transparent)
+}
 body.page-cascade .cs-story-channel.is-ready>b{
   color:var(--sg-green)
 }
