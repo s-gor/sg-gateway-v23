@@ -235,14 +235,20 @@
           </div>
 
           <div class="cs-setup-visual cs-client-story-panel" aria-label="Схема Gateway A">
-              <div class="cs-setup-visual-head">
-                <div>
+              <div class="cs-setup-visual-head cs-client-story-head">
+                <div class="cs-client-story-head-copy">
                   <div class="cnv1-card-kicker">СЕРВЕР КЛИЕНТОВ · GATEWAY A</div>
                   <strong>Клиенты → Gateway A → 4 канала → Gateway B</strong>
                 </div>
-                <span class="cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
-                  {{ 'Включён' if cascade.enabled else ('Config готов' if cascade.configured else 'Ожидание') }}
-                </span>
+                <div class="cs-client-story-head-pills">
+                  {% if cascade.configured %}
+                  <span class="cs-story-head-pill is-available">Доступно <b>{{ cascade.available_channels|length }}/9</b></span>
+                  <span class="cs-story-head-pill is-selected" data-cascade-unified-count>Выбрано <b>{{ cascade.selected_channels|length }}/4</b></span>
+                  {% endif %}
+                  <span class="cs-story-head-pill cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
+                    {{ 'Cascade включён' if cascade.enabled else ('Config готов' if cascade.configured else 'Ожидание') }}
+                  </span>
+                </div>
               </div>
 
               <div class="cs-client-story-flow">
@@ -308,10 +314,6 @@
                     <div class="cs-story-selector-title">
                       <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ</div>
                       <small>Выберите 4 канала. При 4/4 новый канал заменит №4.</small>
-                    </div>
-                    <div class="cs-story-selector-meta">
-                      <span>Доступно {{ cascade.available_channels|length }}/9</span>
-                      <b data-cascade-unified-count>Выбрано {{ cascade.selected_channels|length }}/4</b>
                     </div>
                   </div>
 
