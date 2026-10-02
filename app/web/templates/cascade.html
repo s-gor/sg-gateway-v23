@@ -404,7 +404,7 @@
                           <input type="checkbox" name="channels" value="{{ profile[0] }}"
                                  {% if not row.available or profile[3] == 'reserve' %}disabled{% endif %}
                                  data-cascade-unified-input>
-                          <span class="cs-dnd-index">{{ '%02d' | format(loop.index) }}</span>
+                          <span class="cs-dnd-rank" data-cascade-rank>{{ '%02d' | format(loop.index) }}</span>
                           <strong>{{ profile[1] }}</strong>
                           {% if profile[3] == 'reserve' %}
                           <span class="cs-dnd-note">РЕЗЕРВ</span>
