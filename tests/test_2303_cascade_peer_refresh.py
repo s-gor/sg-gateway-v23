@@ -22,7 +22,7 @@ def test_gateway_b_exposes_bearer_peer_bundle_and_gateway_a_refreshes_it():
     assert 'candidates.append("https://"' in peer
     assert "def refresh_from_bundle(" in runtime
     assert 'payload["channels"] = channels' in runtime
-    assert "Обновить с Gateway B" in template
+    assert "Обновить B" in template
     assert "Доступно {{ cascade.available_channels|length }}/9" in template
 
 
