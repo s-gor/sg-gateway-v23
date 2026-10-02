@@ -10,7 +10,7 @@ def test_gateway_a_owns_four_channel_selection_and_gateway_b_only_mirrors_it():
     template = (ROOT / "app/web/templates/cascade.html").read_text(encoding="utf-8")
     client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
-    assert "GATEWAY A · CASCADE" in client_part
+    assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in client_part
     assert "Выберите 4 канала из 10" in client_part
     assert ">Сохранить</button>" in client_part
     assert "ВЫБОР GATEWAY A" in exit_part
