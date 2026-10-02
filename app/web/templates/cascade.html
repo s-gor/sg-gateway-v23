@@ -240,16 +240,44 @@
                   <div class="cnv1-card-kicker">СЕРВЕР КЛИЕНТОВ · GATEWAY A</div>
                   <strong>Клиенты → Gateway A → 4 канала → Gateway B</strong>
                 </div>
-                <div class="cs-client-story-head-pills">
-                  {% if cascade.configured %}
+                <span class="cs-story-head-pill cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
+                  {{ 'Cascade включён' if cascade.enabled else ('Config готов' if cascade.configured else 'Ожидание') }}
+                </span>
+              </div>
+
+              {% if cascade.configured %}
+              <div class="cs-cascade-commandbar">
+                <div class="cs-commandbar-copy">
+                  <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ</div>
+                  <small>Перетащите 4 канала в «Выбрано». Порядок сверху вниз = приоритет.</small>
+                </div>
+                <div class="cs-commandbar-mode">
+                  <span>Режим</span>
+                  <label class="{{ 'is-active' if cascade.mode == 'auto' else '' }}">
+                    <input form="cascade-mode" type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}>Авто
+                  </label>
+                  <label class="{{ 'is-active' if cascade.mode == 'priority' else '' }}">
+                    <input form="cascade-mode" type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}>Приоритет
+                  </label>
+                  <label class="{{ 'is-active' if cascade.mode == 'manual' else '' }}">
+                    <input form="cascade-mode" type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}>Вручную
+                  </label>
+                  <label class="cs-commandbar-manual {{ 'is-visible' if cascade.mode == 'manual' else '' }}" data-cascade-manual-wrap>
+                    <span>Канал</span>
+                    <select form="cascade-mode" name="manual_channel" data-cascade-manual-select>
+                      <option value="">—</option>
+                      {% for channel_id in cascade.selected_channels %}
+                      <option value="{{ channel_id }}" {% if cascade.manual_channel == channel_id %}selected{% endif %}>{{ priority_names.get(channel_id, channel_id) }}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                </div>
+                <div class="cs-commandbar-pills">
                   <span class="cs-story-head-pill is-available">Доступно <b>{{ cascade.available_channels|length }}/9</b></span>
                   <span class="cs-story-head-pill is-selected" data-cascade-unified-count>Выбрано <b>{{ cascade.selected_channels|length }}/4</b></span>
-                  {% endif %}
-                  <span class="cs-story-head-pill cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
-                    {{ 'Cascade включён' if cascade.enabled else ('Config готов' if cascade.configured else 'Ожидание') }}
-                  </span>
                 </div>
               </div>
+              {% endif %}
 
               <div class="cs-client-story-flow">
                 <div class="cs-client-waves" aria-hidden="true">
@@ -301,7 +329,7 @@
                 </article>
 
                 {% if cascade.configured %}
-                <form class="cs-client-story-channels cs-ten-channel-shell cs-story-selector"
+                <form class="cs-client-story-channels cs-ten-channel-shell cs-story-selector cs-dnd-selector"
                       id="cascade-mode"
                       method="post"
                       action="{{ url_for('cascade_mode') }}"
@@ -310,83 +338,91 @@
                   <input type="hidden" name="channels_order" value="{{ cascade.priority | join(',') }}" data-cascade-unified-order>
                   <input type="hidden" name="priority" value="{{ cascade.priority | join(',') }}" data-cascade-unified-priority>
 
-                  <div class="cs-story-selector-head">
-                    <div class="cs-story-selector-title">
-                      <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ</div>
-                      <small>Выберите 4 канала. При 4/4 новый канал заменит №4.</small>
-                    </div>
-                  </div>
-
-                  <div class="cs-story-selector-mode">
-                    <span>Режим</span>
-                    <label class="{{ 'is-active' if cascade.mode == 'auto' else '' }}">
-                      <input type="radio" name="mode" value="auto" {% if cascade.mode == 'auto' %}checked{% endif %}>Авто
-                    </label>
-                    <label class="{{ 'is-active' if cascade.mode == 'priority' else '' }}">
-                      <input type="radio" name="mode" value="priority" {% if cascade.mode == 'priority' %}checked{% endif %}>Приоритет
-                    </label>
-                    <label class="{{ 'is-active' if cascade.mode == 'manual' else '' }}">
-                      <input type="radio" name="mode" value="manual" {% if cascade.mode == 'manual' %}checked{% endif %}>Вручную
-                    </label>
-                  </div>
-
-                  <label class="cs-story-selector-manual {{ 'is-visible' if cascade.mode == 'manual' else '' }}" data-cascade-manual-wrap>
-                    <span>Канал</span>
-                    <select name="manual_channel" data-cascade-manual-select>
-                      <option value="">—</option>
-                      {% for channel_id in cascade.selected_channels %}
-                      <option value="{{ channel_id }}" {% if cascade.manual_channel == channel_id %}selected{% endif %}>{{ priority_names.get(channel_id, channel_id) }}</option>
-                      {% endfor %}
-                    </select>
-                  </label>
-
-                  <div class="cs-ten-channel-grid cs-story-selector-grid">
-                    {% for profile in cascade_catalog %}
-                    {% set row = namespace(available=false, selected=false, ready=false, active=false) %}
-                    {% for option in cascade.available_channels %}
-                      {% if option.id == profile[0] %}{% set row.available = true %}{% endif %}
-                    {% endfor %}
-                    {% if profile[0] in cascade.selected_channels %}{% set row.selected = true %}{% endif %}
-                    {% for channel in cascade.channels %}
-                      {% if channel.id == profile[0] %}
-                        {% set row.ready = channel.ready %}
-                        {% set row.active = channel.active %}
-                      {% endif %}
-                    {% endfor %}
-
-                    <article class="cs-client-story-channel cs-story-select-card {{ 'is-selected' if row.selected else '' }} {{ 'is-active' if row.active else ('is-ready' if row.ready else ('is-available' if row.available else ('is-reserved' if profile[3] == 'reserve' else 'is-locked'))) }}"
-                             data-cascade-unified-card
-                             data-channel-id="{{ profile[0] }}"
-                             data-channel-title="{{ profile[1] }}"
-                             data-lock-label="{{ 'РЕЗЕРВ' if profile[3] == 'reserve' else ('НУЖЕН TLS' if not row.available and profile[3] == 'tls' else ('НЕТ CONFIG' if not row.available else '')) }}">
-                      <label class="cs-story-select-main">
-                        <input type="checkbox"
-                               name="channels"
-                               value="{{ profile[0] }}"
-                               {% if row.selected %}checked{% endif %}
-                               {% if not row.available or profile[3] == 'reserve' %}disabled{% endif %}
-                               data-cascade-unified-input>
-                        <span>{{ '%02d' | format(loop.index) }}</span>
-                        <strong>{{ profile[1] }}</strong>
-                        <span class="cs-story-select-state" data-cascade-unified-state>
-                          {% if row.selected %}<em>•</em>
-                          {% elif row.active %}АКТИВНЫЙ
-                          {% elif row.ready %}ГОТОВ
-                          {% elif profile[3] == 'reserve' %}РЕЗЕРВ
-                          {% elif row.available %}ДОСТУПЕН
-                          {% elif profile[3] == 'tls' %}НУЖЕН TLS
-                          {% else %}НЕТ CONFIG{% endif %}
-                        </span>
-                      </label>
-                      <div class="cs-story-rank-actions">
-                        <button type="button" data-unified-move="up" title="Выше">↑</button>
-                        <button type="button" data-unified-move="down" title="Ниже">↓</button>
+                  <div class="cs-dnd-columns">
+                    <section class="cs-dnd-zone cs-dnd-selected-zone" data-cascade-selected-zone>
+                      <div class="cs-dnd-zone-head">
+                        <strong>ВЫБРАНО</strong>
+                        <span data-cascade-selected-zone-count>{{ cascade.selected_channels|length }}/4</span>
                       </div>
-                    </article>
-                    {% endfor %}
+                      <div class="cs-dnd-list" data-cascade-selected-list>
+                        {% for profile in cascade_catalog %}
+                        {% set row = namespace(available=false, selected=false, ready=false, active=false) %}
+                        {% for option in cascade.available_channels %}
+                          {% if option.id == profile[0] %}{% set row.available = true %}{% endif %}
+                        {% endfor %}
+                        {% if profile[0] in cascade.selected_channels %}{% set row.selected = true %}{% endif %}
+                        {% for channel in cascade.channels %}
+                          {% if channel.id == profile[0] %}
+                            {% set row.ready = channel.ready %}
+                            {% set row.active = channel.active %}
+                          {% endif %}
+                        {% endfor %}
+                        {% if row.selected %}
+                        <article class="cs-dnd-card is-selected {{ 'is-active' if row.active else ('is-ready' if row.ready else '') }}"
+                                 draggable="true"
+                                 data-cascade-unified-card
+                                 data-channel-id="{{ profile[0] }}"
+                                 data-channel-title="{{ profile[1] }}"
+                                 data-catalog-index="{{ loop.index0 }}"
+                                 data-available="1">
+                          <input type="checkbox" name="channels" value="{{ profile[0] }}" checked data-cascade-unified-input>
+                          <span class="cs-dnd-rank" data-cascade-rank></span>
+                          <strong>{{ profile[1] }}</strong>
+                          <span class="cs-dnd-grip" aria-hidden="true">⋮⋮</span>
+                        </article>
+                        {% endif %}
+                        {% endfor %}
+                      </div>
+                    </section>
+
+                    <section class="cs-dnd-zone cs-dnd-available-zone" data-cascade-available-zone>
+                      <div class="cs-dnd-zone-head">
+                        <strong>ДОСТУПНО</strong>
+                        <span>{{ cascade.available_channels|length }}</span>
+                      </div>
+                      <div class="cs-dnd-list" data-cascade-available-list>
+                        {% for profile in cascade_catalog %}
+                        {% set row = namespace(available=false, selected=false, ready=false, active=false) %}
+                        {% for option in cascade.available_channels %}
+                          {% if option.id == profile[0] %}{% set row.available = true %}{% endif %}
+                        {% endfor %}
+                        {% if profile[0] in cascade.selected_channels %}{% set row.selected = true %}{% endif %}
+                        {% for channel in cascade.channels %}
+                          {% if channel.id == profile[0] %}
+                            {% set row.ready = channel.ready %}
+                            {% set row.active = channel.active %}
+                          {% endif %}
+                        {% endfor %}
+                        {% if not row.selected %}
+                        <article class="cs-dnd-card {{ 'is-ready' if row.ready else ('is-reserved' if profile[3] == 'reserve' else ('is-locked' if not row.available else 'is-available')) }}"
+                                 {% if row.available and profile[3] != 'reserve' %}draggable="true"{% endif %}
+                                 data-cascade-unified-card
+                                 data-channel-id="{{ profile[0] }}"
+                                 data-channel-title="{{ profile[1] }}"
+                                 data-catalog-index="{{ loop.index0 }}"
+                                 data-available="{{ '1' if row.available and profile[3] != 'reserve' else '0' }}">
+                          <input type="checkbox" name="channels" value="{{ profile[0] }}"
+                                 {% if not row.available or profile[3] == 'reserve' %}disabled{% endif %}
+                                 data-cascade-unified-input>
+                          <span class="cs-dnd-index">{{ '%02d' | format(loop.index) }}</span>
+                          <strong>{{ profile[1] }}</strong>
+                          {% if profile[3] == 'reserve' %}
+                          <span class="cs-dnd-note">РЕЗЕРВ</span>
+                          {% elif not row.available and profile[3] == 'tls' %}
+                          <span class="cs-dnd-note">НУЖЕН TLS</span>
+                          {% elif not row.available %}
+                          <span class="cs-dnd-note">НЕТ CONFIG</span>
+                          {% else %}
+                          <span class="cs-dnd-grip" aria-hidden="true">⋮⋮</span>
+                          {% endif %}
+                        </article>
+                        {% endif %}
+                        {% endfor %}
+                      </div>
+                    </section>
                   </div>
 
-                  <div class="cs-story-selector-foot">
+                  <div class="cs-story-selector-foot cs-dnd-actions">
                     <button class="button cs-story-refresh"
                             type="submit"
                             formaction="{{ url_for('cascade_refresh_channels') }}"
@@ -396,11 +432,6 @@
                             type="submit"
                             data-cascade-unified-submit
                             {% if cascade.selected_channels|length != 4 %}disabled{% endif %}>Сохранить</button>
-                  </div>
-                  <div class="cs-story-priority-summary" data-cascade-unified-summary>
-                    {% if cascade.priority %}
-                      {% for channel_id in cascade.priority %}{{ loop.index }}. {{ priority_names.get(channel_id, channel_id) }}{{ ' · ' if not loop.last else '' }}{% endfor %}
-                    {% else %}—{% endif %}
                   </div>
                 </form>
                 {% else %}
