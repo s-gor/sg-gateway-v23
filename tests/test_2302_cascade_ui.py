@@ -125,7 +125,8 @@ def test_cascade_uses_unified_four_of_ten_visual_priority():
 def test_cascade_channel_summary_replaces_large_state_panel():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "cs-channel-summary" in template
-    assert "Выбрано {{ cascade.selected_channels|length }}/4" in template
+    assert "cs-client-story-head-pills" in template
+    assert "Выбрано <b>{{ cascade.selected_channels|length }}/4</b>" in template
     assert "Готово · {{ cascade_server.ready_count }}/10" in template
     assert '<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>' not in template
 
