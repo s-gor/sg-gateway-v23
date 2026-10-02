@@ -290,7 +290,7 @@ def test_saved_cascade_mode_uses_compact_pills():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert "cs-unified-mode" in template
+    assert "cs-story-selector-mode" in template
     assert 'name="mode" value="auto"' in template
     assert 'name="mode" value="priority"' in template
     assert 'name="mode" value="manual"' in template
