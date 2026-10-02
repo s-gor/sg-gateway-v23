@@ -869,6 +869,10 @@ def create_app() -> Flask:
             cascade_remote_verified=remote_verified,
         )
 
+    @app.get("/cascade/peer-live")
+    def cascade_peer_live():
+        return jsonify(cascade_peer_state_overview())
+
     @app.post("/cascade/save")
     def cascade_save():
         raw = str(request.form.get("outbound_json") or "").strip()
