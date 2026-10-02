@@ -4355,3 +4355,304 @@ body.page-cascade .cs-story-selector-foot .button{
     justify-content:flex-start
   }
 }
+
+
+/* 09 · Cascade drag-and-drop picker. */
+body.page-cascade .cs-setup-visual{
+  grid-template-rows:auto auto 1fr
+}
+body.page-cascade .cs-client-story-head-pills{
+  display:none!important
+}
+body.page-cascade .cs-cascade-commandbar{
+  min-height:76px;
+  display:grid;
+  grid-template-columns:minmax(280px,1.25fr) auto auto;
+  align-items:center;
+  gap:18px;
+  padding:14px 18px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:16px;
+  background:color-mix(in srgb,var(--sg-panel) 92%,var(--sg-panel-soft));
+  box-shadow:0 8px 24px color-mix(in srgb,var(--sg-shadow) 45%,transparent)
+}
+body.page-cascade .cs-commandbar-copy{
+  min-width:0;
+  display:grid;
+  gap:5px
+}
+body.page-cascade .cs-commandbar-copy .cnv1-card-kicker{
+  font-size:12px;
+  letter-spacing:.12em
+}
+body.page-cascade .cs-commandbar-copy small{
+  color:var(--sg-muted);
+  font-size:10.5px;
+  line-height:1.35
+}
+body.page-cascade .cs-commandbar-mode{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:wrap
+}
+body.page-cascade .cs-commandbar-mode>span{
+  color:var(--sg-muted);
+  font-size:9.5px;
+  font-weight:850;
+  text-transform:uppercase
+}
+body.page-cascade .cs-commandbar-mode label:not(.cs-commandbar-manual){
+  min-height:34px;
+  height:34px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:0 12px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  background:var(--sg-panel);
+  color:var(--sg-muted);
+  font-size:9.5px;
+  font-weight:800;
+  cursor:pointer
+}
+body.page-cascade .cs-commandbar-mode label.is-active:not(.cs-commandbar-manual){
+  border-color:color-mix(in srgb,var(--sg-green) 58%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 10%,var(--sg-panel));
+  color:var(--sg-green)
+}
+body.page-cascade .cs-commandbar-mode input[type="radio"]{
+  width:12px;
+  height:12px;
+  margin:0;
+  accent-color:var(--sg-green)
+}
+body.page-cascade .cs-commandbar-manual{
+  display:none;
+  align-items:center;
+  gap:6px;
+  color:var(--sg-muted);
+  font-size:9px
+}
+body.page-cascade .cs-commandbar-manual.is-visible{
+  display:flex
+}
+body.page-cascade .cs-commandbar-manual select{
+  min-height:34px;
+  height:34px;
+  max-width:180px;
+  padding:0 28px 0 10px;
+  font-size:9.5px
+}
+body.page-cascade .cs-commandbar-pills{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px
+}
+body.page-cascade .cs-commandbar-pills .cs-story-head-pill{
+  min-height:36px;
+  height:36px;
+  padding:0 14px;
+  font-size:10px
+}
+body.page-cascade .cs-dnd-selector{
+  grid-template-rows:minmax(0,1fr) auto!important;
+  gap:10px!important;
+  padding:12px!important
+}
+body.page-cascade .cs-dnd-columns{
+  min-height:0;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px
+}
+body.page-cascade .cs-dnd-zone{
+  min-width:0;
+  min-height:0;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  gap:7px;
+  padding:9px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:13px;
+  background:color-mix(in srgb,var(--sg-panel) 86%,var(--sg-panel-soft));
+  transition:border-color .16s ease,background .16s ease,box-shadow .16s ease
+}
+body.page-cascade .cs-dnd-zone.is-drop-active{
+  border-color:color-mix(in srgb,var(--sg-green) 68%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 6%,var(--sg-panel));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-green) 18%,transparent)
+}
+body.page-cascade .cs-dnd-zone-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:24px;
+  padding:0 2px
+}
+body.page-cascade .cs-dnd-zone-head strong{
+  color:var(--sg-text);
+  font-size:9.5px;
+  font-weight:900;
+  letter-spacing:.08em
+}
+body.page-cascade .cs-dnd-zone-head span{
+  min-width:34px;
+  min-height:22px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 7px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  color:var(--sg-muted);
+  font-size:8.5px;
+  font-weight:850
+}
+body.page-cascade .cs-dnd-selected-zone .cs-dnd-zone-head span{
+  color:var(--sg-green);
+  border-color:color-mix(in srgb,var(--sg-green) 44%,var(--sg-line-soft))
+}
+body.page-cascade .cs-dnd-list{
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px
+}
+body.page-cascade .cs-dnd-card{
+  min-width:0;
+  min-height:42px;
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:0 9px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:10px;
+  background:var(--sg-panel);
+  color:var(--sg-text);
+  cursor:grab;
+  user-select:none;
+  transition:transform .12s ease,border-color .15s ease,background .15s ease,opacity .15s ease,box-shadow .15s ease
+}
+body.page-cascade .cs-dnd-card:active{
+  cursor:grabbing
+}
+body.page-cascade .cs-dnd-card:hover:not(.is-locked):not(.is-reserved){
+  border-color:color-mix(in srgb,var(--sg-green) 40%,var(--sg-line-soft));
+  transform:translateY(-1px)
+}
+body.page-cascade .cs-dnd-card.is-selected{
+  border-color:color-mix(in srgb,var(--sg-green) 58%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 6%,var(--sg-panel));
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sg-green) 78%,transparent)
+}
+body.page-cascade .cs-dnd-card.is-dragging{
+  opacity:.38;
+  transform:scale(.985)
+}
+body.page-cascade .cs-dnd-card.is-drag-over{
+  border-color:var(--sg-green);
+  box-shadow:0 -3px 0 color-mix(in srgb,var(--sg-green) 72%,transparent)
+}
+body.page-cascade .cs-dnd-card input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none
+}
+body.page-cascade .cs-dnd-rank{
+  width:26px;
+  height:26px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:var(--sg-green);
+  color:#fff;
+  font-size:11px;
+  font-weight:900
+}
+body.page-cascade .cs-dnd-index{
+  color:var(--sg-green);
+  font-size:9px;
+  font-weight:900
+}
+body.page-cascade .cs-dnd-card strong{
+  min-width:0;
+  overflow:hidden;
+  color:var(--sg-text);
+  font-size:10.5px;
+  font-weight:800;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-dnd-grip{
+  color:var(--sg-muted);
+  font-size:14px;
+  font-weight:900;
+  letter-spacing:-3px;
+  opacity:.7
+}
+body.page-cascade .cs-dnd-note{
+  color:var(--sg-muted);
+  font-size:7.5px;
+  font-weight:800;
+  white-space:nowrap
+}
+body.page-cascade .cs-dnd-card.is-locked,
+body.page-cascade .cs-dnd-card.is-reserved{
+  cursor:not-allowed;
+  opacity:.46;
+  border-style:dashed
+}
+body.page-cascade .cs-dnd-actions{
+  grid-template-columns:1fr 1fr;
+  gap:10px
+}
+body.page-cascade .cs-dnd-actions .button{
+  min-height:36px!important;
+  height:36px!important;
+  font-size:10px!important
+}
+body.page-cascade .cs-dnd-actions .cs-story-save:not(:disabled){
+  border-color:color-mix(in srgb,var(--sg-green) 58%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 12%,var(--sg-panel))
+}
+body.page-cascade .cs-story-priority-summary,
+body.page-cascade .cs-story-rank-actions,
+body.page-cascade .cs-story-selector-head,
+body.page-cascade .cs-story-selector-mode,
+body.page-cascade .cs-story-selector-manual{
+  display:none!important
+}
+@media(max-width:1300px){
+  body.page-cascade .cs-cascade-commandbar{
+    grid-template-columns:1fr auto;
+    gap:10px 14px
+  }
+  body.page-cascade .cs-commandbar-mode{
+    grid-column:1/2
+  }
+  body.page-cascade .cs-commandbar-pills{
+    grid-column:2/3;
+    grid-row:1/3
+  }
+}
+@media(max-width:1050px){
+  body.page-cascade .cs-cascade-commandbar{
+    grid-template-columns:1fr;
+    align-items:start
+  }
+  body.page-cascade .cs-commandbar-mode,
+  body.page-cascade .cs-commandbar-pills{
+    grid-column:1;
+    grid-row:auto;
+    justify-content:flex-start
+  }
+  body.page-cascade .cs-dnd-columns{
+    grid-template-columns:1fr
+  }
+}
