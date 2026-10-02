@@ -363,7 +363,7 @@
                                data-cascade-unified-input>
                         <span>{{ '%02d' | format(loop.index) }}</span>
                         <strong>{{ profile[1] }}</strong>
-                        <b data-cascade-unified-state>
+                        <span class="cs-story-select-state" data-cascade-unified-state>
                           {% if row.selected %}<em>•</em>
                           {% elif row.active %}АКТИВНЫЙ
                           {% elif row.ready %}ГОТОВ
@@ -371,7 +371,7 @@
                           {% elif row.available %}ДОСТУПЕН
                           {% elif profile[3] == 'tls' %}НУЖЕН TLS
                           {% else %}НЕТ CONFIG{% endif %}
-                        </b>
+                        </span>
                       </label>
                       <div class="cs-story-rank-actions">
                         <button type="button" data-unified-move="up" title="Выше">↑</button>
