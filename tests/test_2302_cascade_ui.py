@@ -95,7 +95,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "for channel in cascade.channels" in template
     assert "for channel in cascade_server.channels" in template
     assert "Проверить все каналы" in template
-    assert "Выберите 4 канала из 10" in template
+    assert "Выберите 4 канала. При 4/4 новый канал заменит №4." in template
     assert "Создать / скачать config" in template
     assert "КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10" in template
     assert "cascade.ready_count < 1" in template
@@ -367,7 +367,7 @@ def test_gateway_a_owns_four_selectable_protocol_slots_and_gateway_b_mirrors_the
     client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
     assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in client_part
-    assert "Выберите 4 канала из 10" in client_part
+    assert "Выберите 4 канала. При 4/4 новый канал заменит №4." in client_part
     assert "cascade_catalog" in client_part
     assert "cascade.available_channels" in client_part
     assert 'name="channels"' in client_part
@@ -487,7 +487,9 @@ def test_gateway_a_selector_is_single_unified_four_of_ten_flow():
     assert "data-cascade-unified-order" in template
     assert "data-cascade-unified-priority" in template
     assert "selectionOrder" in js
-    assert "selectedCount >= 4" in js
+    assert "selectionOrder.length >= 4" in js
+    assert "selectionOrder = selectionOrder.slice(0, 3)" in js
+    assert 'state.textContent = "ЗАМЕНИТ №4"' in js
     assert "submit.disabled = selectedCount !== 4" in js
 
 
