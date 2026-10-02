@@ -220,23 +220,35 @@ def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
         url = url[:-len("/cascade/peer-state")] + "/cascade/peer-bundle"
     else:
         url = url.rstrip("/") + "/cascade/peer-bundle"
-    request = urllib.request.Request(
-        url,
-        method="GET",
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/json",
-            "User-Agent": "SG-Gateway-Cascade/23.03",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            status = int(getattr(response, "status", 200))
-            if status not in range(200, 300):
-                raise ValueError(f"Gateway B returned HTTP {status}")
-            raw = response.read().decode("utf-8")
-    except (OSError, UnicodeDecodeError, urllib.error.URLError, urllib.error.HTTPError) as exc:
-        raise ValueError(f"Gateway B channel refresh failed: {exc}") from exc
+    candidates = [url]
+    if url.startswith("http://"):
+        candidates.append("https://" + url[len("http://"):])
+    elif url.startswith("https://"):
+        candidates.append("http://" + url[len("https://"):])
+
+    raw = ""
+    last_error: Exception | None = None
+    for candidate in candidates:
+        request = urllib.request.Request(
+            candidate,
+            method="GET",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/json",
+                "User-Agent": "SG-Gateway-Cascade/23.03",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                status = int(getattr(response, "status", 200))
+                if status not in range(200, 300):
+                    raise ValueError(f"Gateway B returned HTTP {status}")
+                raw = response.read().decode("utf-8")
+                break
+        except (OSError, UnicodeDecodeError, urllib.error.URLError, urllib.error.HTTPError, ValueError) as exc:
+            last_error = exc
+    if not raw:
+        raise ValueError(f"Gateway B channel refresh failed: {last_error or 'no response'}")
     try:
         document = json.loads(raw)
     except json.JSONDecodeError as exc:
