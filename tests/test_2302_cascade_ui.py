@@ -139,7 +139,7 @@ def test_cascade_roles_have_distinct_user_interfaces():
     assert "{% if not cascade_role %}" in template
     assert "{% elif cascade_role == 'client' %}" in template
     assert "{% elif cascade_role == 'exit' %}" in template
-    assert "Этот блок относится только к Gateway A." in template
+    assert "GATEWAY A · CASCADE" in template
     assert "Авто / Приоритет / Вручную на Gateway B не используются." in template
     assert "Gateway B принимает трафик от Gateway A" in template
     assert 'data-cascade-role="{{ cascade_role }}"' in template
