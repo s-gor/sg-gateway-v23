@@ -308,10 +308,27 @@ def _run_awg(channel: dict) -> None:
             _run(["sysctl", "-w", f"net.ipv4.ip_forward={old_forward}"], check=False)
 
 
+
+
+
+def _start_peer_heartbeat() -> None:
+    env = dict(os.environ)
+    env["SG_GATEWAY_CASCADE_PARENT_PID"] = str(os.getpid())
+    subprocess.Popen(
+        [sys.executable, "-m", "app.cascade.peer_heartbeat"],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=False,
+    )
+
+
 def main() -> int:
     try:
         state = _state()
         channel = _active_channel(state)
+        _start_peer_heartbeat()
         channel_id = str(channel.get("id") or "")
         if channel_id in {"reality_tcp", "xhttp_reality", "xhttp_tls", "hysteria2"}:
             _exec_xray(channel)
