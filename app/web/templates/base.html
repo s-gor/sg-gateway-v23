@@ -182,9 +182,9 @@
 
         <div class="sg-version-label">{{ app_version[-5:] }}</div>
 
-        <div class="sg-health-pill {{ 'ok' if panel_health == 'ok' else 'warning' }}">
+        <div class="sg-health-pill {{ 'warning' if panel_health == 'error' else 'ok' }}">
           <span class="sg-health-dot"></span>
-          <span>{{ 'СИСТЕМА В НОРМЕ' if panel_health == 'ok' else 'ТРЕБУЕТ ВНИМАНИЯ' }}</span>
+          <span>{{ 'ТРЕБУЕТ ВНИМАНИЯ' if panel_health == 'error' else 'СИСТЕМА В НОРМЕ' }}</span>
         </div>
 
         <button class="sg-icon-button" id="sg-theme-toggle" type="button"
