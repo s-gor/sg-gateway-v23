@@ -205,25 +205,34 @@
   const form = document.querySelector("[data-cascade-unified-form]");
   if (!(form instanceof HTMLFormElement)) return;
 
+  const selectedList = form.querySelector("[data-cascade-selected-list]");
+  const availableList = form.querySelector("[data-cascade-available-list]");
+  const selectedZone = form.querySelector("[data-cascade-selected-zone]");
+  const availableZone = form.querySelector("[data-cascade-available-zone]");
+  if (!(selectedList instanceof HTMLElement) || !(availableList instanceof HTMLElement)) return;
+
   const cards = () => Array.from(form.querySelectorAll("[data-cascade-unified-card]"));
   const inputs = () => Array.from(form.querySelectorAll("[data-cascade-unified-input]"));
   const orderInput = form.querySelector("[data-cascade-unified-order]");
   const priorityInput = form.querySelector("[data-cascade-unified-priority]");
   const counter = document.querySelector("[data-cascade-unified-count]");
-  const summary = form.querySelector("[data-cascade-unified-summary]");
+  const selectedZoneCount = form.querySelector("[data-cascade-selected-zone-count]");
   const submit = form.querySelector("[data-cascade-unified-submit]");
-  const manualWrap = form.querySelector("[data-cascade-manual-wrap]");
-  const manualSelect = form.querySelector("[data-cascade-manual-select]");
-  const modeInputs = Array.from(form.querySelectorAll('input[name="mode"]'));
+  const manualWrap = document.querySelector("[data-cascade-manual-wrap]");
+  const manualSelect = document.querySelector("[data-cascade-manual-select]");
+  const modeInputs = Array.from(document.querySelectorAll('input[form="cascade-mode"][name="mode"]'));
 
   let selectionOrder = (form.dataset.selectionOrder || "")
     .split(",")
     .map(value => value.trim())
     .filter(Boolean);
+  let draggingId = "";
+  let suppressClickUntil = 0;
 
   const inputById = id => inputs().find(input => input.value === id);
   const cardById = id => cards().find(card => card.dataset.channelId === id);
   const titleById = id => cardById(id)?.dataset.channelTitle || id;
+  const isSelectable = card => card instanceof HTMLElement && card.dataset.available === "1";
 
   const syncManual = () => {
     if (!(manualSelect instanceof HTMLSelectElement)) return;
@@ -241,112 +250,168 @@
 
   const syncMode = () => {
     const selectedMode = modeInputs.find(input => input.checked)?.value || "auto";
-    modeInputs.forEach(input => {
-      input.closest("label")?.classList.toggle("is-active", input.checked);
-    });
+    modeInputs.forEach(input => input.closest("label")?.classList.toggle("is-active", input.checked));
     if (manualWrap instanceof HTMLElement) {
       manualWrap.classList.toggle("is-visible", selectedMode === "manual");
     }
   };
 
-  const refresh = () => {
-    const checkedIds = inputs().filter(input => input.checked).map(input => input.value);
-    selectionOrder = selectionOrder.filter(id => checkedIds.includes(id));
-    checkedIds.forEach(id => {
-      if (!selectionOrder.includes(id)) selectionOrder.push(id);
-    });
-
-    const selectedCount = selectionOrder.length;
+  const render = () => {
+    const known = new Set(cards().map(card => card.dataset.channelId || ""));
+    selectionOrder = selectionOrder.filter(id => known.has(id)).slice(0, 4);
 
     inputs().forEach(input => {
-      const permanent = input.dataset.permanentDisabled === "1";
-      input.disabled = permanent;
+      const selected = selectionOrder.includes(input.value);
+      input.checked = selected;
     });
 
-    cards().forEach(card => {
-      const input = card.querySelector("[data-cascade-unified-input]");
-      const state = card.querySelector("[data-cascade-unified-state]");
-      const id = card.dataset.channelId || "";
-      if (!(input instanceof HTMLInputElement) || !(state instanceof HTMLElement)) return;
-
-      const rank = selectionOrder.indexOf(id);
-      card.classList.toggle("is-selected", rank >= 0);
-      card.classList.toggle(
-        "is-replace-ready",
-        rank < 0 &&
-          selectedCount >= 4 &&
-          !card.classList.contains("is-locked") &&
-          !card.classList.contains("is-reserved")
-      );
-
-      if (rank >= 0) {
-        state.innerHTML = "<b>" + String(rank + 1) + "</b>";
-      } else if (card.classList.contains("is-reserved")) {
-        state.textContent = "РЕЗЕРВ";
-      } else if (card.classList.contains("is-locked")) {
-        state.textContent = card.dataset.lockLabel || "НЕДОСТУПЕН";
-      } else if (selectedCount >= 4) {
-        state.textContent = "ЗАМЕНИТ №4";
-      } else {
-        state.textContent = "ДОСТУПЕН";
-      }
-
-      const up = card.querySelector('[data-unified-move="up"]');
-      const down = card.querySelector('[data-unified-move="down"]');
-      if (up instanceof HTMLButtonElement) up.disabled = rank <= 0;
-      if (down instanceof HTMLButtonElement) down.disabled = rank < 0 || rank >= selectedCount - 1;
+    selectionOrder.forEach((id, index) => {
+      const card = cardById(id);
+      if (!(card instanceof HTMLElement)) return;
+      card.classList.add("is-selected");
+      card.classList.remove("is-drag-over");
+      const rank = card.querySelector("[data-cascade-rank]");
+      if (rank) rank.textContent = String(index + 1);
+      selectedList.appendChild(card);
     });
 
-    const ordered = selectionOrder.join(",");
-    if (orderInput instanceof HTMLInputElement) orderInput.value = ordered;
-    if (priorityInput instanceof HTMLInputElement) priorityInput.value = ordered;
-    if (counter) counter.textContent = "Выбрано " + selectedCount + "/4";
-    if (summary) {
-      summary.textContent = selectedCount
-        ? selectionOrder.map((id, index) => (index + 1) + ". " + titleById(id)).join(" · ")
-        : "—";
-    }
-    if (submit instanceof HTMLButtonElement) submit.disabled = selectedCount !== 4;
+    cards()
+      .filter(card => !selectionOrder.includes(card.dataset.channelId || ""))
+      .sort((a, b) => Number(a.dataset.catalogIndex || 0) - Number(b.dataset.catalogIndex || 0))
+      .forEach(card => {
+        card.classList.remove("is-selected", "is-drag-over");
+        availableList.appendChild(card);
+      });
+
+    const count = selectionOrder.length;
+    if (counter) counter.innerHTML = "Выбрано <b>" + count + "/4</b>";
+    if (selectedZoneCount) selectedZoneCount.textContent = count + "/4";
+    if (orderInput instanceof HTMLInputElement) orderInput.value = selectionOrder.join(",");
+    if (priorityInput instanceof HTMLInputElement) priorityInput.value = selectionOrder.join(",");
+    if (submit instanceof HTMLButtonElement) submit.disabled = count !== 4;
 
     syncManual();
     syncMode();
   };
 
-  inputs().forEach(input => {
-    if (input.disabled) input.dataset.permanentDisabled = "1";
-    input.addEventListener("change", () => {
-      if (input.checked) {
-        if (!selectionOrder.includes(input.value)) {
-          if (selectionOrder.length >= 4) {
-            const replacedId = selectionOrder[selectionOrder.length - 1];
-            const replacedInput = inputById(replacedId);
-            if (replacedInput instanceof HTMLInputElement) replacedInput.checked = false;
-            selectionOrder = selectionOrder.slice(0, 3);
-          }
-          selectionOrder.push(input.value);
-        }
-      } else {
-        selectionOrder = selectionOrder.filter(id => id !== input.value);
+  const selectedDropIndex = event => {
+    const targetCard = event.target instanceof Element ? event.target.closest("[data-cascade-unified-card]") : null;
+    if (targetCard instanceof HTMLElement && selectedList.contains(targetCard)) {
+      const id = targetCard.dataset.channelId || "";
+      const index = selectionOrder.indexOf(id);
+      if (index >= 0) {
+        const rect = targetCard.getBoundingClientRect();
+        return event.clientY > rect.top + rect.height / 2 ? index + 1 : index;
       }
-      refresh();
+    }
+    return selectionOrder.length;
+  };
+
+  const moveToSelected = (id, index) => {
+    const card = cardById(id);
+    if (!isSelectable(card)) return;
+    const existing = selectionOrder.indexOf(id);
+    if (existing >= 0) {
+      selectionOrder.splice(existing, 1);
+      if (existing < index) index -= 1;
+      index = Math.max(0, Math.min(index, selectionOrder.length));
+      selectionOrder.splice(index, 0, id);
+      render();
+      return;
+    }
+
+    index = Math.max(0, Math.min(index, selectionOrder.length));
+    if (selectionOrder.length >= 4) {
+      const replaceIndex = Math.min(index, 3);
+      selectionOrder.splice(replaceIndex, 1, id);
+    } else {
+      selectionOrder.splice(index, 0, id);
+    }
+    render();
+  };
+
+  const moveToAvailable = id => {
+    if (!selectionOrder.includes(id)) return;
+    selectionOrder = selectionOrder.filter(item => item !== id);
+    render();
+  };
+
+  cards().forEach(card => {
+    if (!isSelectable(card)) return;
+    card.addEventListener("dragstart", event => {
+      draggingId = card.dataset.channelId || "";
+      card.classList.add("is-dragging");
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", draggingId);
+      }
+    });
+    card.addEventListener("dragend", () => {
+      card.classList.remove("is-dragging");
+      cards().forEach(item => item.classList.remove("is-drag-over"));
+      draggingId = "";
+    });
+    card.addEventListener("click", event => {
+      if (Date.now() < suppressClickUntil) return;
+      if (event.target instanceof Element && event.target.closest("button,select,input,label")) return;
+      const id = card.dataset.channelId || "";
+      if (!id) return;
+      if (selectionOrder.includes(id)) {
+        moveToAvailable(id);
+      } else if (selectionOrder.length < 4) {
+        moveToSelected(id, selectionOrder.length);
+      } else {
+        moveToSelected(id, 3);
+      }
     });
   });
 
-  form.addEventListener("click", event => {
-    const button = event.target instanceof Element ? event.target.closest("[data-unified-move]") : null;
-    if (!(button instanceof HTMLButtonElement)) return;
-    const card = button.closest("[data-cascade-unified-card]");
-    const id = card?.dataset.channelId || "";
-    const index = selectionOrder.indexOf(id);
-    if (index < 0) return;
+  if (selectedZone instanceof HTMLElement) {
+    selectedZone.addEventListener("dragover", event => {
+      if (!draggingId) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      const target = event.target instanceof Element ? event.target.closest("[data-cascade-unified-card]") : null;
+      cards().forEach(item => item.classList.remove("is-drag-over"));
+      if (target instanceof HTMLElement && selectedList.contains(target)) target.classList.add("is-drag-over");
+      selectedZone.classList.add("is-drop-active");
+    });
+    selectedZone.addEventListener("dragleave", event => {
+      if (event.relatedTarget instanceof Node && selectedZone.contains(event.relatedTarget)) return;
+      selectedZone.classList.remove("is-drop-active");
+    });
+    selectedZone.addEventListener("drop", event => {
+      event.preventDefault();
+      const id = draggingId || event.dataTransfer?.getData("text/plain") || "";
+      selectedZone.classList.remove("is-drop-active");
+      cards().forEach(item => item.classList.remove("is-drag-over"));
+      if (!id) return;
+      moveToSelected(id, selectedDropIndex(event));
+      suppressClickUntil = Date.now() + 250;
+    });
+  }
 
-    const direction = button.dataset.unifiedMove || "";
-    const target = direction === "up" ? index - 1 : index + 1;
-    if (target < 0 || target >= selectionOrder.length) return;
-    [selectionOrder[index], selectionOrder[target]] = [selectionOrder[target], selectionOrder[index]];
-    refresh();
-  });
+  if (availableZone instanceof HTMLElement) {
+    availableZone.addEventListener("dragover", event => {
+      if (!draggingId || !selectionOrder.includes(draggingId)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      availableZone.classList.add("is-drop-active");
+    });
+    availableZone.addEventListener("dragleave", event => {
+      if (event.relatedTarget instanceof Node && availableZone.contains(event.relatedTarget)) return;
+      availableZone.classList.remove("is-drop-active");
+    });
+    availableZone.addEventListener("drop", event => {
+      event.preventDefault();
+      const id = draggingId || event.dataTransfer?.getData("text/plain") || "";
+      availableZone.classList.remove("is-drop-active");
+      if (!id) return;
+      moveToAvailable(id);
+      suppressClickUntil = Date.now() + 250;
+    });
+  }
 
-  modeInputs.forEach(input => input.addEventListener("change", refresh));
-  refresh();
+  modeInputs.forEach(input => input.addEventListener("change", syncMode));
+  render();
 })();
