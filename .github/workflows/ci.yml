@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main, checkpoint/2301-ui-stable-aaa9493]
   push:
-    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector, ci/2303-06-bundle-timestamp-health, ci/2303-07-cascade-channel-picker-ux, ci/2303-08-cascade-header-pills, ci/2303-09-cascade-dragdrop-picker, ci/2303-10-cascade-role-change, ci/2303-11-cascade-live-b, ci/2303-12-nginx-heartbeat-fix, ci/2303-13-cascade-routing-pause, ci/2303-14-preserve-client-identity-update, ci/2303-15-nginx-servername-geofiles-runtime, ci/2303-16-full-permissions-contract]
+    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector, ci/2303-06-bundle-timestamp-health, ci/2303-07-cascade-channel-picker-ux, ci/2303-08-cascade-header-pills, ci/2303-09-cascade-dragdrop-picker, ci/2303-10-cascade-role-change, ci/2303-11-cascade-live-b, ci/2303-12-nginx-heartbeat-fix, ci/2303-13-cascade-routing-pause, ci/2303-14-preserve-client-identity-update, ci/2303-15-nginx-servername-geofiles-runtime, ci/2303-16-full-permissions-contract, ci/2303-17-finalmask-cascade-peer-fix]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +49,9 @@ jobs:
 
       - name: Print RUN 16 changed-source hashes
         run: sha256sum install.sh deploy/systemd/sg-gateway.service hostd/systemd/sg-hostd.service deploy/update-from-github-02207.sh tests/test_2303_run16_full_permissions.py tests/test_sg_gateway_021_geofiles_family_transition_fix4.py tests/test_2302_cascade_awg_netns_install.py tests/test_hostd_client_runtime_sandbox_02207.py tests/test_naiveproxy_hostd_unit_migration_02207.py tests/test_naiveproxy_integration_02207.py tests/test_operation_jobs_hostd_sandbox_02207.py tests/test_update_02207_hostd_writable_paths_contract.py tests/test_naiveproxy_update_light_source_02207.py
+
+      - name: Print RUN 17 changed-source hashes
+        run: sha256sum app/xray/salamander.py app/xray/profiles.py app/cascade/bundle.py app/cascade/peer_state.py app/main.py tests/test_2303_run17_finalmask_cascade_peer.py
 
       - name: Verify source integrity
         run: |
@@ -101,6 +104,9 @@ jobs:
 
       - name: Verify RUN 16 FULL permissions contract
         run: python -m pytest -q tests/test_2303_run16_full_permissions.py
+
+      - name: Verify RUN 17 FinalMask and Cascade peer regressions
+        run: python -m pytest -q tests/test_2303_run17_finalmask_cascade_peer.py
 
       - name: Run full 23.01 test suite
         run: python -m pytest -q tests
