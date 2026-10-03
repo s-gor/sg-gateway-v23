@@ -85,13 +85,20 @@ ensure_stream_include(){ python3 - "$NGINX_MAIN" <<'PY'
 from pathlib import Path
 import re
 import sys
-p=Path(sys.argv[1]); b=p.read_text(encoding='utf-8')
 
-# Ubuntu/Nginx may ship a 32-byte server_names hash bucket. Long panel
-# domains can exceed it during Certbot's nginx -t. Normalize to one 128
-# directive inside http{}; remove stale/duplicate values first.
-lines=b.splitlines()
-lines=[line for line in lines if not re.match(r'^\s*server_names_hash_bucket_size\s+\d+\s*;\s*pattern=re.compile(r'(?m)^\s*include\s+/etc/nginx/stream-conf\.d/(?:\*\.conf|sg-gateway-443\.conf);\s*$')
+p=Path(sys.argv[1])
+b=p.read_text(encoding='utf-8')
+
+# Normalize server_names_hash_bucket_size to exactly one 128 directive in http{}.
+# This prevents long panel domains from failing Certbot's nginx -t.
+server_hash=re.compile(r'(?m)^\s*server_names_hash_bucket_size\s+\d+\s*;\s*$')
+b=server_hash.sub('', b)
+if 'http {' in b:
+ pos=b.index('http {')+len('http {')
+ b=b[:pos]+'\n    server_names_hash_bucket_size 128;'+b[pos:]
+
+direct='    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;'
+pattern=re.compile(r'(?m)^\s*include\s+/etc/nginx/stream-conf\.d/(?:\*\.conf|sg-gateway-443\.conf);\s*$')
 existing=pattern.findall(b)
 if "map_hash_bucket_size 128;" not in b and "stream {" in b:
  pos=b.index("stream {")+len("stream {"); b=b[:pos]+"\n    map_hash_bucket_size 128;"+b[pos:]
