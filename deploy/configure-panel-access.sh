@@ -102,7 +102,7 @@ if len(existing)>1:
 elif not existing:
  if 'stream {' in b:
   pos=b.index('stream {')+len('stream {'); b=b[:pos]+'\n'+direct+b[pos:]
- else: b=b.rstrip()+'\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n'+direct+'\n}\n'
+ else: b=b.rstrip()+'\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n    map_hash_bucket_size 128;\n'+direct+'\n}\n'
 p.write_text(b,encoding='utf-8',newline='\n')
 PY
 }
