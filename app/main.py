@@ -927,7 +927,7 @@ def create_app() -> Flask:
         if not cascade_peer_token_valid(token):
             return jsonify({"ok": False, "error": "unauthorized"}), 401
         try:
-            bundle = ensure_cascade_service_bundle()
+            bundle = ensure_cascade_service_bundle(refresh_runtime=False)
             document = json.loads(dumps_cascade_bundle(bundle))
         except CascadeBundleError as exc:
             return jsonify({"ok": False, "error": str(exc)}), 409
