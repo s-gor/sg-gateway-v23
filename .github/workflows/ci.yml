@@ -111,8 +111,19 @@ jobs:
           bash ./build-run.sh
           ls -lh SG-Gateway-*-FULL.run SG-Gateway-*-FULL-SHA256.txt SG-Gateway-*-FULL-TRANSFER.zip
 
+      - name: Export RUN 12 compiled Cascade patch
+        run: |
+          echo 'RUN12_PYC312_BEGIN'
+          base64 -w0 build/SG-Gateway-0.1.0-023.03-SOURCE/.sg-pyc/3.12/app/cascade/peer_state.pyc
+          echo
+          echo 'RUN12_PYC312_END'
+          echo 'RUN12_PYC314_BEGIN'
+          base64 -w0 build/SG-Gateway-0.1.0-023.03-SOURCE/.sg-pyc/3.14/app/cascade/peer_state.pyc
+          echo
+          echo 'RUN12_PYC314_END'
+
       - name: Upload release package artifact
-        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: sg-gateway-23.03-release
