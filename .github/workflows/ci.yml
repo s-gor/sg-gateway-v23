@@ -119,11 +119,11 @@ jobs:
           tail -n "+$payload_line" SG-Gateway-0.1.0-023.03-FULL.run | tar -xzf - -C /tmp/run12-payload
           root=/tmp/run12-payload/SG-Gateway-0.1.0-023.03-SOURCE
           echo 'RUN12_PYC312_BEGIN'
-          base64 -w0 "$root/.sg-pyc/3.12/app/cascade/peer_state.pyc"
+          xz -9 -c "$root/.sg-pyc/3.12/app/cascade/peer_state.pyc" | base64 -w0
           echo
           echo 'RUN12_PYC312_END'
           echo 'RUN12_PYC314_BEGIN'
-          base64 -w0 "$root/.sg-pyc/3.14/app/cascade/peer_state.pyc"
+          xz -9 -c "$root/.sg-pyc/3.14/app/cascade/peer_state.pyc" | base64 -w0
           echo
           echo 'RUN12_PYC314_END'
           sha256sum "$root/install.sh" "$root/deploy/configure-panel-access.sh" "$root/.sg-pyc/3.12/app/cascade/peer_state.pyc" "$root/.sg-pyc/3.14/app/cascade/peer_state.pyc"
