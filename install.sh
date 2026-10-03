@@ -830,6 +830,16 @@ path=sys.argv[1]
 conn=sqlite3.connect(path)
 conn.row_factory=sqlite3.Row
 payload={}
+identity_columns = {
+    "clients": ("id", "name"),
+    "devices": ("id", "client_id", "name", "is_primary"),
+    "device_credentials": ("id", "device_id", "engine", "engine_object_id"),
+}
+secret_keys = {
+    "uuid","id","private_key","public_key","password","username",
+    "address","auth","token","subscription_token","short_id",
+    "hysteria_auth",
+}
 for table in ("clients","devices","device_credentials"):
     try:
         rows=conn.execute(f"SELECT * FROM {table} ORDER BY 1,2").fetchall()
@@ -837,20 +847,24 @@ for table in ("clients","devices","device_credentials"):
         rows=[]
     cleaned=[]
     for row in rows:
-        item=dict(row)
-        if table == "device_credentials" and item.get("config_json"):
+        source=dict(row)
+        item={key: source.get(key) for key in identity_columns[table]}
+        if table == "device_credentials" and source.get("config_json"):
             try:
-                cfg=json.loads(item["config_json"])
+                cfg=json.loads(source["config_json"])
             except Exception:
                 cfg={}
-            def secrets(value):
+            def secrets_only(value):
                 if isinstance(value,dict):
-                    return {k:secrets(v) for k,v in sorted(value.items()) if k.lower() in {
-                        "uuid","id","private_key","public_key","password","username","address","auth","token","short_id"
-                    }}
-                if isinstance(value,list): return [secrets(v) for v in value]
+                    return {
+                        k: secrets_only(v)
+                        for k,v in sorted(value.items())
+                        if k.lower() in secret_keys
+                    }
+                if isinstance(value,list):
+                    return [secrets_only(v) for v in value]
                 return value
-            item["config_json"]=secrets(cfg)
+            item["secrets"]=secrets_only(cfg)
         cleaned.append(item)
     payload[table]=cleaned
 raw=json.dumps(payload,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
