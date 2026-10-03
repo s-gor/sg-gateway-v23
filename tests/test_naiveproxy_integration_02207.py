@@ -29,10 +29,10 @@ def test_hostd_sync_is_database_driven_and_secret_safe():
     assert "state.json.previous" in source
 
 
-def test_hostd_unit_allows_only_naiveproxy_write_paths():
+def test_hostd_unit_does_not_restrict_naiveproxy_write_paths():
     source = (Path(__file__).parents[1] / "hostd" / "systemd" / "sg-hostd.service").read_text()
-    assert "/etc/sg-gateway/naiveproxy" in source
-    assert "-/var/lib/sg-gateway" in source
+    assert "ProtectSystem=false" in source
+    assert "ReadWritePaths=" not in source
 
 
 def test_hostd_copies_certbot_key_for_unprivileged_caddy():
