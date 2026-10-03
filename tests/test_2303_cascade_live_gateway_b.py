@@ -85,3 +85,23 @@ def test_live_gateway_b_ui_contract():
     assert '@app.get("/cascade/peer-live")' in main
     assert 'fetch("/cascade/peer-live"' in javascript
     assert 'window.setInterval(refresh, 5000)' in javascript
+
+
+def test_peer_control_https_uses_certificate_domain(monkeypatch):
+    class Config:
+        public_address = "34.59.130.35"
+        host = "0.0.0.0"
+        public_port = 63443
+
+    monkeypatch.setattr(peer_state, "load_config", lambda: Config())
+    monkeypatch.setattr(
+        __import__("app.security.tls", fromlist=["overview"]),
+        "overview",
+        lambda: {"https_ready": True, "domain": "dc1.casacam.net"},
+    )
+    monkeypatch.setattr(peer_state, "ensure_peer_token", lambda: "token")
+
+    descriptor = peer_state.peer_control_descriptor()
+
+    assert descriptor["url"] == "https://dc1.casacam.net:63443/cascade/peer-state"
+    assert "34.59.130.35" not in descriptor["url"]
