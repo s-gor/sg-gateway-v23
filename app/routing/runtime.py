@@ -235,10 +235,15 @@ def sanitize_managed_fragment(fragment: dict | None) -> dict:
             raise RoutingRuntimeError(
                 f"Routing rule {index}: разрешены только direct4, direct6, warp4, warp6, cascade4, cascade6 и block"
             )
-        try:
-            validate_outbound_tag(tag)
-        except RoutingRuntimeError as exc:
-            raise RoutingRuntimeError(f"Routing rule {index}: {exc}") from exc
+        # Cascade rules are valid configuration even when the second
+        # SG-Gateway is temporarily unavailable. Runtime will pause only the
+        # unavailable Cascade family to blackhole instead of rejecting the
+        # whole Routing fragment or client apply transaction.
+        if tag not in {"cascade4", "cascade6"}:
+            try:
+                validate_outbound_tag(tag)
+            except RoutingRuntimeError as exc:
+                raise RoutingRuntimeError(f"Routing rule {index}: {exc}") from exc
         item = dict(raw)
         item["type"] = "field"
         item["outboundTag"] = tag
@@ -264,6 +269,28 @@ def sanitize_managed_fragment(fragment: dict | None) -> dict:
     return result
 
 
+def pause_unavailable_cascade_rules(fragment: dict) -> dict:
+    """Return a fail-closed runtime view without changing persisted rules."""
+    paused = json.loads(json.dumps(fragment))
+    try:
+        caps = routing_capabilities()
+    except Exception:
+        caps = {"cascade4": False, "cascade6": False}
+    routing = paused.get("routing") if isinstance(paused, dict) else None
+    rules = routing.get("rules") if isinstance(routing, dict) else None
+    if not isinstance(rules, list):
+        return paused
+    for item in rules:
+        if not isinstance(item, dict):
+            continue
+        tag = str(item.get("outboundTag") or "").strip().lower()
+        if tag == "cascade4" and not bool(caps.get("cascade4")):
+            item["outboundTag"] = "block"
+        elif tag == "cascade6" and not bool(caps.get("cascade6")):
+            item["outboundTag"] = "block"
+    return paused
+
+
 def load_managed_fragment() -> dict:
     value = _read_json(managed_routing_path())
     routing = value.get("routing") if isinstance(value, dict) else None
@@ -280,34 +307,11 @@ def load_managed_fragment() -> dict:
             # failures remain fail-closed and are never silently bypassed.
             return default_routing()
 
-        # Cascade rules stay persisted exactly as the user configured them.
-        # When Cascade is switched off, only the runtime view is paused:
-        # matching traffic is sent to the blackhole outbound instead of being
-        # silently leaked through a direct path. Re-enabling Cascade restores
-        # the original cascade4/cascade6 rules automatically.
-        try:
-            from app.cascade.runtime import enabled as cascade_is_enabled
-
-            cascade_active = bool(cascade_is_enabled())
-        except Exception:
-            cascade_active = False
-        if not cascade_active:
-            paused = json.loads(json.dumps(value))
-            paused_routing = paused.get("routing") if isinstance(paused, dict) else None
-            paused_rules = (
-                paused_routing.get("rules")
-                if isinstance(paused_routing, dict)
-                else None
-            )
-            if isinstance(paused_rules, list):
-                for item in paused_rules:
-                    if not isinstance(item, dict):
-                        continue
-                    tag = str(item.get("outboundTag") or "").strip().lower()
-                    if tag in {"cascade4", "cascade6"}:
-                        item["outboundTag"] = "block"
-                value = paused
-    return sanitize_managed_fragment(value)
+    persisted = sanitize_managed_fragment(value)
+    # Persisted Cascade rules remain untouched. The runtime view pauses each
+    # unavailable family independently to blackhole. As soon as that family is
+    # ready again, rebuilding Xray restores the original Cascade action.
+    return pause_unavailable_cascade_rules(persisted)
 
 
 def extract_geo_references(payload: object) -> tuple[set[str], set[str]]:
@@ -478,9 +482,14 @@ def build_full_config(
         outbounds if isinstance(outbounds, list) else []
     )
 
-    fragment = sanitize_managed_fragment(
-        routing_fragment if routing_fragment is not None else load_managed_fragment()
-    )
+    if routing_fragment is None:
+        fragment = load_managed_fragment()
+    else:
+        # Keep the caller's persisted fragment intact, but use a fail-closed
+        # runtime view when Cascade is not yet ready.
+        fragment = pause_unavailable_cascade_rules(
+            sanitize_managed_fragment(routing_fragment)
+        )
     config["routing"] = fragment["routing"]
     return config
 
