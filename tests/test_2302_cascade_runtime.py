@@ -107,27 +107,31 @@ def test_routing_build_adds_cascade4_only_when_ready(monkeypatch, tmp_path):
     assert gate["streamSettings"]["sockopt"]["dialerProxy"] == "cascade-core"
 
 
-def test_cascade6_rule_is_rejected_when_family_not_ready(monkeypatch, tmp_path):
+def test_cascade6_rule_is_preserved_and_paused_when_family_not_ready(monkeypatch, tmp_path):
     _env(monkeypatch, tmp_path)
     cascade.configure(_outbound(), ipv4_ready=True, ipv6_ready=False)
     _mark_tested(tmp_path, ipv4=True, ipv6=False, enabled=True)
-    with pytest.raises(runtime.RoutingRuntimeError, match="Cascade.*IPv6"):
-        runtime.sanitize_managed_fragment(
-            {"routing": {"rules": [{"type": "field", "network": "tcp", "outboundTag": "cascade6"}]}}
-        )
+    fragment = runtime.sanitize_managed_fragment(
+        {"routing": {"rules": [{"type": "field", "network": "tcp", "outboundTag": "cascade6"}]}}
+    )
+    assert fragment["routing"]["rules"][0]["outboundTag"] == "cascade6"
+    paused = runtime.pause_unavailable_cascade_rules(fragment)
+    assert paused["routing"]["rules"][0]["outboundTag"] == "block"
 
 
-def test_disabled_cascade_rule_is_rejected(monkeypatch, tmp_path):
+def test_disabled_cascade_rule_is_preserved_and_paused(monkeypatch, tmp_path):
     _env(monkeypatch, tmp_path)
     monkeypatch.setattr(cascade, "_refresh_xray_runtime", lambda: None)
     monkeypatch.setattr(cascade, "_refresh_ingress_runtime", lambda: None)
     cascade.configure(_outbound(), ipv4_ready=True)
     _mark_tested(tmp_path, ipv4=True, enabled=True)
     cascade.disable()
-    with pytest.raises(runtime.RoutingRuntimeError, match="Cascade"):
-        runtime.sanitize_managed_fragment(
-            {"routing": {"rules": [{"type": "field", "network": "tcp", "outboundTag": "cascade4"}]}}
-        )
+    fragment = runtime.sanitize_managed_fragment(
+        {"routing": {"rules": [{"type": "field", "network": "tcp", "outboundTag": "cascade4"}]}}
+    )
+    assert fragment["routing"]["rules"][0]["outboundTag"] == "cascade4"
+    paused = runtime.pause_unavailable_cascade_rules(fragment)
+    assert paused["routing"]["rules"][0]["outboundTag"] == "block"
 
 
 def test_cascade_xray_refresh_uses_hostd_from_web_process(monkeypatch):
