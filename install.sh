@@ -837,8 +837,7 @@ identity_columns = {
 }
 secret_keys = {
     "uuid","id","private_key","public_key","password","username",
-    "address","auth","token","subscription_token","short_id",
-    "hysteria_auth",
+    "address","auth","token","short_id","hysteria_auth",
 }
 for table in ("clients","devices","device_credentials"):
     try:
