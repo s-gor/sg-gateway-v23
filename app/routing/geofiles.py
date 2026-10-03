@@ -167,10 +167,14 @@ def _asset_dir() -> Path:
     return Path(os.getenv("SG_GATEWAY_XRAY_ASSET_DIR", "/usr/local/share/xray"))
 
 
+GEOFILES_LOCK_PATH: Path | None = None
+
+
 def _lock_path() -> Path:
-    # Keep the lock in the GeoFiles state tree. /run may be read-only inside
-    # hardened systemd namespaces (ProtectSystem=strict), while DATA_DIR is
-    # explicitly writable for both the panel and sg-hostd.
+    # Compatibility override for tests/older integrations; production defaults
+    # to the writable GeoFiles state tree instead of /run.
+    if GEOFILES_LOCK_PATH is not None:
+        return Path(GEOFILES_LOCK_PATH)
     return _state_root() / ".geofiles.lock"
 
 
