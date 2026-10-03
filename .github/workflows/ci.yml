@@ -1,11 +1,11 @@
 name: SG-Gateway 23.01 CI
-# SG_GATEWAY_RUN_12_NGINX_HEARTBEAT_FIX
+# SG_GATEWAY_RUN_13_CASCADE_ROUTING_PAUSE
 
 on:
   pull_request:
     branches: [main, checkpoint/2301-ui-stable-aaa9493]
   push:
-    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector, ci/2303-06-bundle-timestamp-health, ci/2303-07-cascade-channel-picker-ux, ci/2303-08-cascade-header-pills, ci/2303-09-cascade-dragdrop-picker, ci/2303-10-cascade-role-change, ci/2303-11-cascade-live-b, ci/2303-12-nginx-heartbeat-fix]
+    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector, ci/2303-06-bundle-timestamp-health, ci/2303-07-cascade-channel-picker-ux, ci/2303-08-cascade-header-pills, ci/2303-09-cascade-dragdrop-picker, ci/2303-10-cascade-role-change, ci/2303-11-cascade-live-b, ci/2303-12-nginx-heartbeat-fix, ci/2303-13-cascade-routing-pause]
   workflow_dispatch:
 
 permissions:
@@ -44,8 +44,8 @@ jobs:
       - name: Verify all-protocol Single Edge contract
         run: python -m pytest -q tests/test_2301_single_edge_all_protocol_443.py
 
-      - name: Print RUN 12 changed-source hashes
-        run: sha256sum app/cascade/peer_state.py install.sh deploy/configure-panel-access.sh tests/test_2303_cascade_live_gateway_b.py tests/test_2301_single_edge_tls_hub.py
+      - name: Print RUN 13 changed-source hashes
+        run: sha256sum app/routing/runtime.py tests/test_cascade_routing_sync.py
 
       - name: Verify source integrity
         run: |
@@ -111,22 +111,22 @@ jobs:
           bash ./build-run.sh
           ls -lh SG-Gateway-*-FULL.run SG-Gateway-*-FULL-SHA256.txt SG-Gateway-*-FULL-TRANSFER.zip
 
-      - name: Export RUN 12 compiled Cascade patch
+      - name: Export RUN 13 compiled Routing patch
         run: |
-          rm -rf /tmp/run12-payload
-          mkdir -p /tmp/run12-payload
+          rm -rf /tmp/run13-payload
+          mkdir -p /tmp/run13-payload
           payload_line="$(awk '$0 == "__SG_GATEWAY_BINARY_PAYLOAD_V1__" { print NR + 1; exit }' SG-Gateway-0.1.0-023.03-FULL.run)"
-          tail -n "+$payload_line" SG-Gateway-0.1.0-023.03-FULL.run | tar -xzf - -C /tmp/run12-payload
-          root=/tmp/run12-payload/SG-Gateway-0.1.0-023.03-SOURCE
-          echo 'RUN12_PYC312_BEGIN'
-          xz -9 -c "$root/.sg-pyc/3.12/app/cascade/peer_state.pyc" | base64 -w0
+          tail -n "+$payload_line" SG-Gateway-0.1.0-023.03-FULL.run | tar -xzf - -C /tmp/run13-payload
+          root=/tmp/run13-payload/SG-Gateway-0.1.0-023.03-SOURCE
+          echo 'RUN13_ROUTING_PYC312_BEGIN'
+          xz -9 -c "$root/.sg-pyc/3.12/app/routing/runtime.pyc" | base64 -w0
           echo
-          echo 'RUN12_PYC312_END'
-          echo 'RUN12_PYC314_BEGIN'
-          xz -9 -c "$root/.sg-pyc/3.14/app/cascade/peer_state.pyc" | base64 -w0
+          echo 'RUN13_ROUTING_PYC312_END'
+          echo 'RUN13_ROUTING_PYC314_BEGIN'
+          xz -9 -c "$root/.sg-pyc/3.14/app/routing/runtime.pyc" | base64 -w0
           echo
-          echo 'RUN12_PYC314_END'
-          sha256sum "$root/install.sh" "$root/deploy/configure-panel-access.sh" "$root/.sg-pyc/3.12/app/cascade/peer_state.pyc" "$root/.sg-pyc/3.14/app/cascade/peer_state.pyc"
+          echo 'RUN13_ROUTING_PYC314_END'
+          sha256sum "$root/install.sh" "$root/deploy/configure-panel-access.sh" "$root/.sg-pyc/3.12/app/routing/runtime.pyc" "$root/.sg-pyc/3.14/app/routing/runtime.pyc"
 
       - name: Upload release package artifact
         continue-on-error: true
