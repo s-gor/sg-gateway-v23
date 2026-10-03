@@ -179,8 +179,7 @@ def _cleanup_installer_temp() -> tuple[int, int]:
     for root in (Path("/tmp"), Path("/var/tmp")):
         if not root.is_dir():
             continue
-        for pattern in ("sg-gateway-*", "tmp.*"):
-            paths.extend(root.glob(pattern))
+        paths.extend(root.glob("sg-gateway-*"))
     return _cleanup_paths_older_than(paths, TMP_MIN_AGE_SECONDS)
 
 
