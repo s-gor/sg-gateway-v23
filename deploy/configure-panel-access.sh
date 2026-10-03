@@ -89,6 +89,8 @@ p=Path(sys.argv[1]); b=p.read_text(encoding='utf-8')
 direct='    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;'
 pattern=re.compile(r'(?m)^\s*include\s+/etc/nginx/stream-conf\.d/(?:\*\.conf|sg-gateway-443\.conf);\s*$')
 existing=pattern.findall(b)
+if "map_hash_bucket_size 128;" not in b and "stream {" in b:
+ pos=b.index("stream {")+len("stream {"); b=b[:pos]+"\n    map_hash_bucket_size 128;"+b[pos:]
 if len(existing)>1:
  kept=False; lines=[]
  for line in b.splitlines():
