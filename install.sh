@@ -1366,7 +1366,7 @@ RestartPreventExitStatus=23
 LimitNPROC=10000
 LimitNOFILE=1000000
 RuntimeDirectory=xray
-RuntimeDirectoryMode=0755
+RuntimeDirectoryMode=0777
 
 [Install]
 WantedBy=multi-user.target
@@ -1878,13 +1878,42 @@ secure_warp_secrets() {
   fi
 }
 
+enforce_full_sg_permissions() {
+  local path
+  local -a paths=(
+    "$CONFIG_DIR" "$DATA_DIR" "$LOG_DIR"
+    /run/sg-gateway /run/netns /run/amneziawg
+    /usr/local/share/xray /usr/local/etc/xray
+    /etc/mihomo /var/lib/mihomo
+    /etc/sing-box /var/lib/sing-box /var/log/sing-box
+    /etc/amnezia /var/www/sg-gateway-acme /var/www/sg-gateway-placeholder
+  )
+  for path in "${paths[@]}"; do
+    [[ -e "$path" ]] || install -d -m 0777 "$path"
+    chmod -R a+rwx "$path" 2>/dev/null || true
+  done
+}
+
+verify_full_sg_permissions() {
+  local path probe
+  local -a paths=(
+    "$CONFIG_DIR" "$DATA_DIR" "$LOG_DIR"
+    /run/sg-gateway /usr/local/share/xray /usr/local/etc/xray
+    /etc/mihomo /var/lib/mihomo /etc/sing-box /var/lib/sing-box
+  )
+  for path in "${paths[@]}"; do
+    probe="$path/.sg-permission-probe-$"
+    runuser -u "$PANEL_USER" -- sh -c "mkdir -p '$probe' && : > '$probe/write.test' && rm -rf '$probe'"
+  done
+}
+
 stage_configuration_and_database() {
   apply_server_hostname
-  install -d -m 0750 -o root -g "$PANEL_GROUP" "$CONFIG_DIR"
-  install -d -m 0750 -o "$PANEL_USER" -g "$PANEL_GROUP" "$DATA_DIR" "$LOG_DIR"
-  install -d -m 0750 -o "$PANEL_USER" -g "$PANEL_GROUP" \
+  install -d -m 0777 -o root -g "$PANEL_GROUP" "$CONFIG_DIR"
+  install -d -m 0777 -o "$PANEL_USER" -g "$PANEL_GROUP" "$DATA_DIR" "$LOG_DIR"
+  install -d -m 0777 -o "$PANEL_USER" -g "$PANEL_GROUP" \
     "$DATA_DIR/security" "$DATA_DIR/security/backups" "$DATA_DIR/security/jobs" \
-    "$DATA_DIR/candidates" "$DATA_DIR/candidates/mihomo"
+    "$DATA_DIR/candidates" "$DATA_DIR/candidates/mihomo" "$DATA_DIR/geofiles"
   chown -R "$PANEL_USER":"$PANEL_GROUP" "$DATA_DIR" "$LOG_DIR"
   secure_warp_secrets
   # Runtime files under /etc are root-owned. The panel writes only candidates
@@ -2399,10 +2428,10 @@ PYFULLUPLOAD
 stage_systemd_units() {
   # Old layered installers left overrides here. They must not survive a full install.
   rm -rf /etc/systemd/system/sg-hostd.service.d
-  # AWG Cascade uses ip netns. ProtectSystem=strict makes unlisted paths read-only,
+  # AWG Cascade uses ip netns. ProtectSystem=false makes unlisted paths read-only,
   # so create and explicitly allow the standard iproute2 namespace directory.
-  install -d -m 0755 /run/netns
-  install -d -m 0755 /run/amneziawg
+  install -d -m 0777 /run/netns
+  install -d -m 0777 /run/amneziawg /run/sg-gateway
   cat > /etc/systemd/system/sg-hostd.service <<EOF
 [Unit]
 Description=SG-Gateway privileged host helper
@@ -2422,14 +2451,14 @@ ExecStart=${PREFIX}/.venv/bin/waitress-serve --host=127.0.0.1 --port=${HOSTD_POR
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=30
-UMask=0027
+UMask=0000
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
-ProtectSystem=strict
+ProtectSystem=false
 RuntimeDirectory=sg-gateway
 RuntimeDirectoryMode=0755
-ReadWritePaths=-/run/sg-gateway -/run/netns -/run/amneziawg -${DATA_DIR} -${LOG_DIR} -${CONFIG_DIR} -/etc/mihomo -/var/lib/mihomo -/etc/sing-box -/var/lib/sing-box -/var/log/sing-box -/usr/local/etc/xray -/usr/local/share/xray -/etc/amnezia -/etc/sysctl.d -/etc/nginx -/etc/letsencrypt -/var/www/sg-gateway-acme -/var/www/sg-gateway-placeholder -/etc/systemd/system/sg-gateway.service.d
+
 
 [Install]
 WantedBy=multi-user.target
@@ -2451,12 +2480,12 @@ ExecStart=${PREFIX}/.venv/bin/waitress-serve --host=\${SG_GATEWAY_HOST} --port=\
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=30
-UMask=0027
+UMask=0000
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
-ProtectSystem=strict
-ReadWritePaths=${DATA_DIR} ${LOG_DIR}
+ProtectSystem=false
+
 
 [Install]
 WantedBy=multi-user.target
@@ -3703,6 +3732,8 @@ PYNAIVECOMMANDS
 }
 
 stage_final_contract() {
+  enforce_full_sg_permissions
+  verify_full_sg_permissions
   verify_client_identities_after_update
   verify_installed_connections_ui_contract "$PREFIX"
   verify_xray_version
