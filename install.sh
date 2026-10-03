@@ -2474,6 +2474,13 @@ include_pattern = re.compile(
 
 # The accepted live nginx.conf already includes sg-gateway-443.conf directly.
 # Adding a wildcard too would load the same file twice and duplicate port 443.
+# Ubuntu 26 / Nginx 1.28 may default stream map_hash_bucket_size to 32,
+# which is too small for our Single Edge SNI/ALPN map keys.
+if "map_hash_bucket_size 128;" not in body:
+    if "stream {" in body:
+        pos = body.index("stream {") + len("stream {")
+        body = body[:pos] + "\n    map_hash_bucket_size 128;" + body[pos:]
+
 existing = include_pattern.findall(body)
 if len(existing) > 1:
     kept = False
