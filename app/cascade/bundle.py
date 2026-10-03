@@ -243,18 +243,19 @@ def _exit_identity() -> dict:
     }
 
 
-def ensure_service_bundle() -> dict:
+def ensure_service_bundle(*, refresh_runtime: bool = True) -> dict:
     client = _service_client()
     device = get_primary_device(client.id)
     if device is None:
         raise CascadeBundleError("У служебного клиента Каскада нет основного устройства")
 
-    try:
-        apply_clients_runtime()
-    except ClientWorkflowError as exc:
-        raise CascadeBundleError(str(exc)) from exc
+    if refresh_runtime:
+        try:
+            apply_clients_runtime()
+        except ClientWorkflowError as exc:
+            raise CascadeBundleError(str(exc)) from exc
 
-    # Re-read after runtime apply so deployment statuses are current.
+    # Re-read after optional runtime apply so deployment statuses are current.
     client = get_client(client.id) or client
     device = get_primary_device(client.id) or device
     specs = _active_channel_specs()
