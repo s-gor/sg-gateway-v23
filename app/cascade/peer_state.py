@@ -69,13 +69,21 @@ def peer_control_descriptor() -> dict:
         return {"url": "", "token": ensure_peer_token()}
     port = int(config.public_port)
     suffix = "" if port in {80, 443} else f":{port}"
+    scheme = "http"
+    endpoint_host = address
     try:
         from app.security.tls import overview as tls_overview
-        scheme = "https" if bool(tls_overview().get("https_ready")) else "http"
+
+        tls = tls_overview()
+        if bool(tls.get("https_ready")):
+            scheme = "https"
+            # HTTPS must use the certificate name, never the raw public IP.
+            # The IP is still carried separately as Gateway-B identity.
+            endpoint_host = str(tls.get("domain") or "").strip() or address
     except Exception:
         scheme = "https" if port == 443 else "http"
     return {
-        "url": f"{scheme}://{address}{suffix}/cascade/peer-state",
+        "url": f"{scheme}://{endpoint_host}{suffix}/cascade/peer-state",
         "token": ensure_peer_token(),
     }
 
