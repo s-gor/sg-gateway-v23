@@ -266,15 +266,8 @@ def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
         url = url[:-len("/cascade/peer-state")] + "/cascade/peer-bundle"
     else:
         url = url.rstrip("/") + "/cascade/peer-bundle"
-    candidates = [url]
-    if url.startswith("http://"):
-        candidates.append("https://" + url[len("http://"):])
-    elif url.startswith("https://"):
-        candidates.append("http://" + url[len("https://"):])
 
-    raw = ""
-    last_error: Exception | None = None
-    for candidate in candidates:
+    def request_once(candidate: str) -> str:
         request = urllib.request.Request(
             candidate,
             method="GET",
@@ -287,14 +280,52 @@ def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 status = int(getattr(response, "status", 200))
+                raw = response.read().decode("utf-8")
                 if status not in range(200, 300):
                     raise ValueError(f"Gateway B returned HTTP {status}")
-                raw = response.read().decode("utf-8")
-                break
-        except (OSError, UnicodeDecodeError, urllib.error.URLError, urllib.error.HTTPError, ValueError) as exc:
-            last_error = exc
+                return raw
+        except urllib.error.HTTPError as exc:
+            try:
+                detail = exc.read().decode("utf-8", errors="replace").strip()
+            except Exception:
+                detail = ""
+            if detail:
+                try:
+                    payload = json.loads(detail)
+                    if isinstance(payload, dict):
+                        detail = str(payload.get("error") or payload.get("message") or detail).strip()
+                except json.JSONDecodeError:
+                    pass
+            suffix = f": {detail}" if detail else ""
+            raise ValueError(f"Gateway B returned HTTP {exc.code}{suffix}") from exc
+
+    raw = ""
+    try:
+        raw = request_once(url)
+    except ValueError:
+        # An HTTP response is authoritative. Never hide a real 4xx/5xx from
+        # Gateway B behind a second request using the wrong scheme.
+        raise
+    except (OSError, UnicodeDecodeError, urllib.error.URLError) as first_error:
+        # Scheme fallback is reserved for transport/scheme mismatches only.
+        alternate = ""
+        if url.startswith("http://"):
+            alternate = "https://" + url[len("http://"):]
+        elif url.startswith("https://"):
+            alternate = "http://" + url[len("https://"):]
+        if not alternate:
+            raise ValueError(f"Gateway B channel refresh failed: {first_error}") from first_error
+        try:
+            raw = request_once(alternate)
+        except ValueError:
+            raise
+        except (OSError, UnicodeDecodeError, urllib.error.URLError) as second_error:
+            raise ValueError(
+                f"Gateway B channel refresh failed: {second_error}"
+            ) from second_error
+
     if not raw:
-        raise ValueError(f"Gateway B channel refresh failed: {last_error or 'no response'}")
+        raise ValueError("Gateway B channel refresh failed: empty response")
     try:
         document = json.loads(raw)
     except json.JSONDecodeError as exc:
