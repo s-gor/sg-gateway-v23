@@ -213,3 +213,74 @@ def test_disk_cleanup_ui_is_moved_from_system_to_maintenance() -> None:
     assert "autoremove" not in cleanup_source
     assert "command=(str(PYTHON)" not in cleanup_source
     assert 'if sys.argv[1] == "disk_cleanup"' in runner_source
+
+
+def test_disk_cleanup_keeps_only_two_newest_rollback_backups(monkeypatch, tmp_path: Path) -> None:
+    root = tmp_path / "backups"
+    root.mkdir()
+    created = []
+    now = time.time()
+    for index in range(4):
+        path = root / f"backup-{index}"
+        path.mkdir()
+        (path / "managed-paths.tar").write_bytes(b"x" * (index + 1))
+        stamp = now - index * 100
+        os.utime(path, (stamp, stamp))
+        created.append(path)
+
+    monkeypatch.setattr(disk_cleanup, "BACKUP_ROOT", root)
+    removed, removed_bytes = disk_cleanup._cleanup_old_backups(keep=2)
+
+    assert removed == 2
+    assert removed_bytes > 0
+    assert created[0].exists()
+    assert created[1].exists()
+    assert not created[2].exists()
+    assert not created[3].exists()
+
+
+def test_disk_cleanup_removes_superseded_run_artifacts_but_keeps_newest(monkeypatch, tmp_path: Path) -> None:
+    old_run = tmp_path / "16-SG-Gateway-old.run"
+    new_run = tmp_path / "17-SG-Gateway-new.run"
+    old_zip = tmp_path / "16-SG-Gateway-old-TRANSFER.zip"
+    new_zip = tmp_path / "17-SG-Gateway-new-TRANSFER.zip"
+    for path in (old_run, new_run, old_zip, new_zip):
+        path.write_bytes(b"x" * 32)
+
+    now = time.time()
+    os.utime(old_run, (now - 100, now - 100))
+    os.utime(old_zip, (now - 100, now - 100))
+    os.utime(new_run, (now, now))
+    os.utime(new_zip, (now, now))
+
+    monkeypatch.setattr(disk_cleanup, "_installer_artifact_roots", lambda: [tmp_path])
+    removed, removed_bytes = disk_cleanup._cleanup_old_installer_artifacts()
+
+    assert removed == 2
+    assert removed_bytes == 64
+    assert not old_run.exists()
+    assert not old_zip.exists()
+    assert new_run.exists()
+    assert new_zip.exists()
+
+
+def test_disk_cleanup_does_not_touch_non_sg_tmp(monkeypatch, tmp_path: Path) -> None:
+    install_tmp = tmp_path / "install-tmp"
+    install_tmp.mkdir()
+    sg_tmp = install_tmp / "sg-gateway-old"
+    sg_tmp.mkdir()
+    unrelated = tmp_path / "tmp.unrelated"
+    unrelated.mkdir()
+
+    old = time.time() - disk_cleanup.TMP_MIN_AGE_SECONDS - 10
+    os.utime(sg_tmp, (old, old))
+    os.utime(unrelated, (old, old))
+
+    monkeypatch.setattr(disk_cleanup, "INSTALL_TMP_ROOT", install_tmp)
+    monkeypatch.setattr(disk_cleanup, "TMP_MIN_AGE_SECONDS", 1)
+
+    removed, _ = disk_cleanup._cleanup_installer_temp()
+
+    assert removed == 1
+    assert not sg_tmp.exists()
+    assert unrelated.exists()
