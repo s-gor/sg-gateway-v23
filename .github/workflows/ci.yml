@@ -112,7 +112,7 @@ jobs:
         run: python -m pytest -q tests/test_2303_run17_finalmask_cascade_peer.py
 
       - name: Verify RUN 18 disk cleanup regressions
-        run: python -m pytest -q tests/test_sg_gateway_v22_disk_cleanup.py
+        run: PYTHONPATH=hostd python -m pytest -q tests/test_sg_gateway_v22_disk_cleanup.py
 
       - name: Run full 23.01 test suite
         run: python -m pytest -q tests
