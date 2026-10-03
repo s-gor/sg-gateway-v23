@@ -277,6 +277,7 @@ def test_disk_cleanup_does_not_touch_non_sg_tmp(monkeypatch, tmp_path: Path) -> 
     os.utime(unrelated, (old, old))
 
     monkeypatch.setattr(disk_cleanup, "INSTALL_TMP_ROOT", install_tmp)
+    monkeypatch.setattr(disk_cleanup, "TMP_ROOTS", (tmp_path / "system-tmp",))
     monkeypatch.setattr(disk_cleanup, "TMP_MIN_AGE_SECONDS", 1)
 
     removed, _ = disk_cleanup._cleanup_installer_temp()
