@@ -47,6 +47,9 @@ jobs:
       - name: Print RUN 15 changed-source hashes
         run: sha256sum install.sh deploy/configure-panel-access.sh app/routing/geofiles.py tests/test_2303_run15_nginx_geofiles.py
 
+      - name: Print RUN 16 changed-source hashes
+        run: sha256sum install.sh deploy/systemd/sg-gateway.service hostd/systemd/sg-hostd.service tests/test_2303_run16_full_permissions.py
+
       - name: Verify source integrity
         run: |
           python - <<'PY'
