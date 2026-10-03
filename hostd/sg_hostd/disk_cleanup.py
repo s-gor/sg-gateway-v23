@@ -21,6 +21,7 @@ INSTALL_TMP_ROOT = Path(
 STALE_JOB_DAYS = 2
 BACKUP_KEEP_COUNT = 2
 TMP_MIN_AGE_SECONDS = 6 * 3600
+TMP_ROOTS = (Path("/tmp"), Path("/var/tmp"))
 
 
 def _format_bytes(value: int) -> str:
@@ -176,7 +177,7 @@ def _cleanup_installer_temp() -> tuple[int, int]:
     paths: list[Path] = []
     if INSTALL_TMP_ROOT.is_dir():
         paths.extend(INSTALL_TMP_ROOT.iterdir())
-    for root in (Path("/tmp"), Path("/var/tmp")):
+    for root in TMP_ROOTS:
         if not root.is_dir():
             continue
         paths.extend(root.glob("sg-gateway-*"))
