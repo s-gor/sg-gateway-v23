@@ -2480,6 +2480,19 @@ import sys
 
 path = Path(sys.argv[1])
 body = path.read_text(encoding="utf-8")
+
+# Normalize the HTTP server-name hash before any Certbot/nginx -t path.
+# Long domains can overflow Ubuntu/Nginx's default 32-byte bucket.
+lines = body.splitlines()
+lines = [
+    line for line in lines
+    if not re.match(r"^\s*server_names_hash_bucket_size\s+\d+\s*;\s*$", line)
+]
+body = "\n".join(lines) + ("\n" if body.endswith("\n") else "")
+if "http {" in body:
+    pos = body.index("http {") + len("http {")
+    body = body[:pos] + "\n    server_names_hash_bucket_size 128;" + body[pos:]
+
 direct = "    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;"
 include_pattern = re.compile(
     r"(?m)^\s*include\s+/etc/nginx/stream-conf\.d/(?:\*\.conf|sg-gateway-443\.conf);\s*$"
