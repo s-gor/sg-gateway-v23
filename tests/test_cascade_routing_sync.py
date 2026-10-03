@@ -197,3 +197,101 @@ def test_existing_config_infers_gateway_a_role(tmp_path, monkeypatch):
     )
 
     assert cascade_runtime.overview()["role"] == "client"
+
+
+def test_enabled_cascade_with_unready_ipv4_is_paused_not_rejected(tmp_path, monkeypatch):
+    cascade_state = tmp_path / "cascade.json"
+    routing_state = tmp_path / "routing.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(cascade_state))
+    monkeypatch.setenv("SG_GATEWAY_ROUTING_MANAGED_PATH", str(routing_state))
+
+    cascade_state.write_text(
+        json.dumps(
+            {
+                "enabled": True,
+                "outbound": _valid_cascade_outbound(),
+                "families": {"ipv4": False, "ipv6": False},
+            }
+        ),
+        encoding="utf-8",
+    )
+    managed = {
+        "routing": {
+            "domainStrategy": "IPIfNonMatch",
+            "rules": [
+                {"type": "field", "network": "tcp,udp", "outboundTag": "cascade4"},
+            ],
+        }
+    }
+    routing_state.write_text(json.dumps(managed), encoding="utf-8")
+
+    runtime = routing_runtime.load_managed_fragment()
+    assert runtime["routing"]["rules"][0]["outboundTag"] == "block"
+
+    persisted = json.loads(routing_state.read_text(encoding="utf-8"))
+    assert persisted["routing"]["rules"][0]["outboundTag"] == "cascade4"
+
+
+def test_direct_fragment_build_pauses_unready_cascade_without_validation_error(tmp_path, monkeypatch):
+    cascade_state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(cascade_state))
+    cascade_state.write_text(
+        json.dumps(
+            {
+                "enabled": True,
+                "outbound": _valid_cascade_outbound(),
+                "families": {"ipv4": False, "ipv6": False},
+            }
+        ),
+        encoding="utf-8",
+    )
+    fragment = {
+        "routing": {
+            "domainStrategy": "IPIfNonMatch",
+            "rules": [
+                {"type": "field", "network": "tcp,udp", "outboundTag": "cascade4"},
+            ],
+        }
+    }
+
+    sanitized = routing_runtime.sanitize_managed_fragment(fragment)
+    assert sanitized["routing"]["rules"][0]["outboundTag"] == "cascade4"
+
+    config = routing_runtime.build_full_config(
+        fragment,
+        base_config={"inbounds": [], "outbounds": []},
+    )
+    assert config["routing"]["rules"][0]["outboundTag"] == "block"
+    assert all(item.get("tag") != "cascade4" for item in config["outbounds"])
+
+
+def test_cascade_family_pause_is_independent(tmp_path, monkeypatch):
+    cascade_state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(cascade_state))
+    cascade_state.write_text(
+        json.dumps(
+            {
+                "enabled": True,
+                "outbound": _valid_cascade_outbound(),
+                "families": {"ipv4": True, "ipv6": False},
+            }
+        ),
+        encoding="utf-8",
+    )
+    fragment = routing_runtime.sanitize_managed_fragment(
+        {
+            "routing": {
+                "domainStrategy": "IPIfNonMatch",
+                "rules": [
+                    {"type": "field", "domain": ["domain:v4.example"], "outboundTag": "cascade4"},
+                    {"type": "field", "domain": ["domain:v6.example"], "outboundTag": "cascade6"},
+                ],
+            }
+        }
+    )
+
+    runtime = routing_runtime.pause_unavailable_cascade_rules(fragment)
+    assert [item["outboundTag"] for item in runtime["routing"]["rules"]] == [
+        "cascade4",
+        "block",
+    ]
