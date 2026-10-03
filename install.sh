@@ -2498,7 +2498,7 @@ elif not existing:
         pos = body.index("stream {") + len("stream {")
         body = body[:pos] + "\n" + direct + body[pos:]
     else:
-        body = body.rstrip() + "\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n" + direct + "\n}\n"
+        body = body.rstrip() + "\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n    map_hash_bucket_size 128;\n" + direct + "\n}\n"
 
 path.write_text(body, encoding="utf-8", newline="\n")
 PYNGINXMAIN
