@@ -1,11 +1,11 @@
 name: SG-Gateway 23.01 CI
-# SG_GATEWAY_RUN_14_PRESERVE_CLIENT_IDENTITY
+# SG_GATEWAY_RUN_15_NGINX_SERVERNAME_GEOFILES
 
 on:
   pull_request:
     branches: [main, checkpoint/2301-ui-stable-aaa9493]
   push:
-    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector, ci/2303-06-bundle-timestamp-health, ci/2303-07-cascade-channel-picker-ux, ci/2303-08-cascade-header-pills, ci/2303-09-cascade-dragdrop-picker, ci/2303-10-cascade-role-change, ci/2303-11-cascade-live-b, ci/2303-12-nginx-heartbeat-fix, ci/2303-13-cascade-routing-pause, ci/2303-14-preserve-client-identity-update]
+    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector, ci/2303-06-bundle-timestamp-health, ci/2303-07-cascade-channel-picker-ux, ci/2303-08-cascade-header-pills, ci/2303-09-cascade-dragdrop-picker, ci/2303-10-cascade-role-change, ci/2303-11-cascade-live-b, ci/2303-12-nginx-heartbeat-fix, ci/2303-13-cascade-routing-pause, ci/2303-14-preserve-client-identity-update, ci/2303-15-nginx-servername-geofiles-runtime]
   workflow_dispatch:
 
 permissions:
@@ -44,8 +44,8 @@ jobs:
       - name: Verify all-protocol Single Edge contract
         run: python -m pytest -q tests/test_2301_single_edge_all_protocol_443.py
 
-      - name: Print RUN 14 changed-source hashes
-        run: sha256sum install.sh app/db.py tests/test_2303_run14_update_identity.py
+      - name: Print RUN 15 changed-source hashes
+        run: sha256sum install.sh deploy/configure-panel-access.sh app/routing/geofiles.py tests/test_2303_run15_nginx_geofiles.py
 
       - name: Verify source integrity
         run: |
@@ -92,6 +92,9 @@ jobs:
 
       - name: Verify AnyTLS and NaiveProxy subscription regression
         run: python -m pytest -q tests/test_subscription_anytls_naive_regression.py
+
+      - name: Verify RUN 15 Nginx and GeoFiles regressions
+        run: python -m pytest -q tests/test_2303_run15_nginx_geofiles.py tests/test_sg_gateway_021_https_nginx_compat.py tests/test_sg_gateway_021_geofiles_family_transition_fix4.py
 
       - name: Run full 23.01 test suite
         run: python -m pytest -q tests
