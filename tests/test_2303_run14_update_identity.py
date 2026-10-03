@@ -130,4 +130,4 @@ def test_update_fingerprint_detects_real_secret_rotation(tmp_path: Path) -> None
     finally:
         con.close()
 
-    assert _fingerprint(database) != before\n
+    assert _fingerprint(database) != before
