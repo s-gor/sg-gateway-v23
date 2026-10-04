@@ -77,6 +77,10 @@ def test_live_gateway_b_ui_contract():
     assert "<b>Активный канал</b>" in template
     assert "АКТИВЕН" in template
     assert "cs-story-channel.is-active" in css
+    assert 'data-cascade-live-channel="awg31"]{--cs-active-accent:#38d6a3}' in css
+    assert 'data-cascade-live-channel="hysteria2"]{--cs-active-accent:#f472b6}' in css
+    assert 'data-cascade-live-channel="tuic"]{--cs-active-accent:#fb923c}' in css
+    assert "var(--cs-active-accent,var(--sg-green))" in css
     assert "_start_peer_heartbeat()" in sidecar
     assert "app.cascade.peer_heartbeat" in sidecar
     assert "HEARTBEAT_INTERVAL_SECONDS = 5.0" in heartbeat

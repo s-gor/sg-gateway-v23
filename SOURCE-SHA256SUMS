@@ -264,7 +264,7 @@ f46f0eadcaaeb8374c468b63d67ad88a1e3f03e34dcb126b6a131a7b09f523a0  app/web/static
 c8357820d2c1c6869570e9fe5b5d8220272f03fc688dde9edce276146f08cdcd  app/web/static/sg-technical-step2-v1.css
 794fc51b7bd13c62087abf0adbe806f21b672e8409030a63ce1631e8755255a3  app/web/static/sg-typography-v1.css
 038efaccc51d91960cd08c1b964feeff6c78718e1d202d2ae3620b62d3d992f8  app/web/static/sg-typography-v2.css
-4c2c7be3d66170aa3420dcefc6ad1246afa7eb159cf5e67265c233152a4dd57c  app/web/static/sg-ui-cascade-v23-02.css
+f03304cda20b220d9612b0ccbeb292e4a96506e98849c06284b4d60d00cf92cd  app/web/static/sg-ui-cascade-v23-02.css
 1b11bf898e1f43ba0f53a9507ca2787c06fff0ef3f3d4095c386b966aca0c7f7  app/web/static/sg-ui-clients-v22-08.css
 beba650d2092336956171238060348fc6355981987c37b1e6c2fdc940b287872  app/web/static/sg-ui-components-v22-08.css
 3364907dd0e604653610dbcff984183765250ca871fa2754018c2a2c1a528d09  app/web/static/sg-ui-connections-components-v22-08.css
@@ -829,7 +829,7 @@ f18592c499c893b1b87b15de9e707ce265585cf2536698975b6ede8156d14ada  vendor/cores/a
 f48703461a15476951ac4967cdad339d986f4b8096b4eb3ff0829a500502d697  vendor/cores/sing-box-1.13.14-linux-amd64.tar.gz
 d5119d9c9832572c6fda7b3c973334c4d2a3bc9346944e06e4708bdb7e14a58d  vendor/cores/wgcf-cli-linux-64.tar.zstd
 3c26336309edabdad135ce98d13dfef0530082938fd1811ed9cd76f5077e0ffd  app/cascade/peer_heartbeat.py
-078793cae3a9e146772e3989f69d65d9160df77d6d9048a9051ee3f85d9c3754  tests/test_2303_cascade_live_gateway_b.py
+1d1dd7d898a5c52f5fdee1691ed69bf080d3954e75fe47f5d03c11dd54131e01  tests/test_2303_cascade_live_gateway_b.py
 
 8a701cc4913b130d50a8d237c9cf2c3fd2fb7f3b7ec4984cf54cedde7f292f01  tests/test_2303_run14_update_identity.py
 72d83fba9258b14095023ee35f98bd187a0973ec40c1bae25a4acc520a03e9b9  tests/test_2303_run15_nginx_geofiles.py

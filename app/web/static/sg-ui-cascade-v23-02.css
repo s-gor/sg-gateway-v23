@@ -2017,20 +2017,32 @@ body.page-cascade .cs-story-channel.is-ready{
   border-color:color-mix(in srgb,var(--sg-green) 32%,var(--sg-line-soft));
   box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sg-green) 78%,transparent)
 }
+/* Active Cascade channel palette: only the live route gets a protocol color. */
+body.page-cascade [data-cascade-live-channel="reality_tcp"]{--cs-active-accent:#5aa9ff}
+body.page-cascade [data-cascade-live-channel="xhttp_reality"]{--cs-active-accent:#4cc9f0}
+body.page-cascade [data-cascade-live-channel="awg31"]{--cs-active-accent:#38d6a3}
+body.page-cascade [data-cascade-live-channel="mieru"]{--cs-active-accent:#a78bfa}
+body.page-cascade [data-cascade-live-channel="xhttp_tls"]{--cs-active-accent:#22d3ee}
+body.page-cascade [data-cascade-live-channel="hysteria2"]{--cs-active-accent:#f472b6}
+body.page-cascade [data-cascade-live-channel="anytls"]{--cs-active-accent:#f6c453}
+body.page-cascade [data-cascade-live-channel="tuic"]{--cs-active-accent:#fb923c}
+body.page-cascade [data-cascade-live-channel="naiveproxy"]{--cs-active-accent:#c084fc}
+body.page-cascade [data-cascade-live-channel="sgnet"]{--cs-active-accent:#60a5fa}
+
 body.page-cascade .cs-story-channel.is-active{
-  border-color:color-mix(in srgb,var(--sg-green) 68%,var(--sg-line-soft));
-  background:color-mix(in srgb,var(--sg-green) 10%,var(--sg-panel));
+  border-color:color-mix(in srgb,var(--cs-active-accent,var(--sg-green)) 72%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--cs-active-accent,var(--sg-green)) 12%,var(--sg-panel));
   box-shadow:
-    inset 4px 0 0 var(--sg-green),
-    0 0 16px color-mix(in srgb,var(--sg-green) 18%,transparent)
+    inset 4px 0 0 var(--cs-active-accent,var(--sg-green)),
+    0 0 18px color-mix(in srgb,var(--cs-active-accent,var(--sg-green)) 22%,transparent)
 }
 body.page-cascade .cs-story-channel.is-active>span,
 body.page-cascade .cs-story-channel.is-active>b{
-  color:var(--sg-green)
+  color:var(--cs-active-accent,var(--sg-green))
 }
 body.page-cascade .cs-story-channel.is-active>b i{
-  background:var(--sg-green);
-  box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 58%,transparent)
+  background:var(--cs-active-accent,var(--sg-green));
+  box-shadow:0 0 10px color-mix(in srgb,var(--cs-active-accent,var(--sg-green)) 62%,transparent)
 }
 body.page-cascade .cs-story-channel.is-ready>b{
   color:var(--sg-green)
