@@ -11,7 +11,8 @@ def test_gateway_a_owns_four_channel_selection_and_gateway_b_only_mirrors_it():
     client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
     assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in client_part
-    assert "Перетаскивайте профили между 12 позициями." in client_part\n    assert "data-cascade-grid-form" in client_part
+    assert "Перетаскивайте профили между 12 позициями." in client_part
+    assert "data-cascade-grid-form" in client_part
     assert ">Сохранить</button>" in client_part
     assert "ВЫБОР GATEWAY A" in exit_part
     assert "Gateway B ничего не выбирает" in exit_part
