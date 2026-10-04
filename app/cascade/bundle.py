@@ -59,7 +59,7 @@ ACCESS_TOKEN_BY_CHANNEL_ID = {
     "tuic": "tuic",
     "naiveproxy": "naiveproxy",
 }
-DEFAULT_SERVICE_CHANNEL_IDS = tuple(item[0] for item in BASE_CHANNEL_SPECS)
+DEFAULT_SERVICE_CHANNEL_IDS = ("awg31", "reality_tcp", "xhttp_reality", "mieru")
 
 
 def _selection_path():
