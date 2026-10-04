@@ -73,7 +73,7 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(_bundle())
     assert checked["complete"] is True
     assert len(checked["present"]) == 9
-    assert checked["selected_channels"] == ["reality_tcp", "xhttp_reality", "awg31", "mieru"]
+    assert checked["selected_channels"] == ["awg31", "reality_tcp", "xhttp_reality", "mieru"]
     assert len(checked["channels"]) == 9
 
     partial = _bundle()
@@ -131,7 +131,7 @@ def test_import_scopes_runtime_to_four_selected_channel_states(monkeypatch, tmp_
     assert result["ready_count"] == 0
     assert result["required_count"] == 4
     assert len(result["channels"]) == 4
-    assert result["selected_channels"] == ["reality_tcp", "xhttp_reality", "awg31", "mieru"]
+    assert result["selected_channels"] == ["awg31", "reality_tcp", "xhttp_reality", "mieru"]
     assert {item["status"] for item in result["channels"]} == {"unchecked"}
 
 
@@ -168,7 +168,7 @@ def test_auto_and_manual_select_real_channel(monkeypatch, tmp_path):
 
     enabled = runtime.enable()
     assert enabled["enabled"] is True
-    assert enabled["active_channel"] == "reality_tcp"
+    assert enabled["active_channel"] == "awg31"
     core = runtime.outbound()
     assert core["protocol"] == "socks"
     assert core["settings"]["servers"][0] == {"address": "127.0.0.1", "port": 10490}
