@@ -389,7 +389,9 @@ def refresh_from_bundle(document: object) -> dict:
         payload["manual_channel"] = ""
         if str(payload.get("mode") or "auto") == "manual":
             payload["mode"] = "priority"
-    payload["active_channel"] = ""
+    # Refreshing Gateway B must not erase a working route. Re-evaluate the
+    # active channel from the preserved ready state and current priority.
+    payload["active_channel"] = _choose_active_channel(payload)
     payload["bundle_created_at"] = str(parsed.get("created_at") or "")
     payload["bundle_complete"] = bool(parsed.get("complete"))
     payload["peer_name"] = str(parsed.get("exit_name") or payload.get("peer_name") or payload.get("name") or "Gateway B")
