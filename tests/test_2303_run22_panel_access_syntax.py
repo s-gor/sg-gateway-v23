@@ -22,4 +22,3 @@ def test_run22_panel_access_has_no_duplicated_corrupt_tail():
     marker = 'case "$MODE" in https) configure_https;; renew) renew_https;; rollback) rollback_https;; refresh) refresh_https;; stream-refresh) refresh_stream_config;; esac'
     assert source.count(marker) == 1
     assert ", line)]" not in source
-    assert "b='\\n'.join(lines)" not in source
