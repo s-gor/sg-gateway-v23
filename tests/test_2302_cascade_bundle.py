@@ -171,7 +171,7 @@ def test_auto_and_manual_select_real_channel(monkeypatch, tmp_path):
     assert enabled["active_channel"] == "awg31"
     core = runtime.outbound()
     assert core["protocol"] == "socks"
-    assert core["settings"]["servers"][0] == {"address": "127.0.0.1", "port": 10490}
+    assert core["settings"]["servers"][0] == {"address": "169.254.231.2", "port": 10490}
 
     manual = runtime.set_mode("manual", manual_channel="mieru")
     assert manual["active_channel"] == "mieru"
