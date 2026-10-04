@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+import importlib.util
 import json
+from pathlib import Path
 
 from app.cascade import adapters, channel_test, runtime
 from app.routing import runtime as routing_runtime
-from hostd.sg_hostd import naiveproxy_runtime
+
+_spec = importlib.util.spec_from_file_location(
+    "runtime21_naiveproxy",
+    Path("hostd/sg_hostd/naiveproxy_runtime.py"),
+)
+assert _spec is not None and _spec.loader is not None
+naiveproxy_runtime = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(naiveproxy_runtime)
 
 
 def test_anytls_outbound_has_no_removed_client_metadata():
