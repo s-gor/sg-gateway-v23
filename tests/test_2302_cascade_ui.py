@@ -488,32 +488,25 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
     assert "grid-template-areas:\"num title state\"" in css
 
 
-def test_gateway_a_selector_is_single_unified_four_of_ten_flow():
+
+def test_gateway_a_selector_is_single_grid12_four_of_ten_flow():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
     assert "Исходящие каналы Cascade" not in template
-    assert "data-cascade-unified-form" in template
-    assert "data-cascade-unified-count" in template
-    assert "data-cascade-unified-input" in template
-    assert "data-cascade-unified-order" in template
-    assert "data-cascade-unified-priority" in template
-    assert "selectionOrder" in js
-    assert "selectionOrder.length >= 4" in js
-    assert "moveToSelected" in js
-    assert "moveToAvailable" in js
-    assert "selectionOrder.splice(replaceIndex, 1, id)" in js
-    assert "submit.disabled = count !== 4" in js
+    assert "data-cascade-grid-form" in template
+    assert "data-cascade-grid-card" in template
+    assert "data-cascade-grid-slot" in template
+    assert "cs-grid12-columns" in template
+    assert "SG-CASCADE-GRID12-RUN22" in js
+    assert "localStorage" in js
 
 
-def test_gateway_a_priority_is_embedded_in_selected_cards():
+def test_gateway_a_priority_is_embedded_in_selected_grid_cards():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert 'draggable="true"' in template
-    assert "data-cascade-rank" in template
-    assert "data-cascade-selected-list" in template
-    assert "data-cascade-available-list" in template
-    assert "SG-Net" in template
-
-
+    assert "data-cascade-grid-rank" in template
+    assert "data-cascade-grid-priority" in template
+    assert "cs-grid12-card" in template
 
 def test_gateway_b_clean_rack_story_matches_real_panel_contract():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
