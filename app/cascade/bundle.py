@@ -365,7 +365,10 @@ def validate_bundle(document: object) -> dict:
             if token in supported and token in present and token not in selected:
                 selected.append(token)
     if len(selected) != SERVICE_CHANNEL_COUNT:
-        selected = [item for item in supported_order if item in present][:SERVICE_CHANNEL_COUNT]
+        preferred = list(DEFAULT_SERVICE_CHANNEL_IDS) + [
+            item for item in supported_order if item not in DEFAULT_SERVICE_CHANNEL_IDS
+        ]
+        selected = [item for item in preferred if item in present][:SERVICE_CHANNEL_COUNT]
     return {
         "format": BUNDLE_FORMAT,
         "created_at": str(document.get("created_at") or ""),
