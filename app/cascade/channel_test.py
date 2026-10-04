@@ -58,7 +58,6 @@ def singbox_outbound(channel: dict) -> dict:
             "server": parts.hostname,
             "server_port": int(parts.port),
             "password": password,
-            "client_metadata": "",
             "tls": tls,
         }
 
@@ -196,10 +195,15 @@ def test_singbox(channel: dict, timeout: int = 25) -> dict:
     with tempfile.TemporaryDirectory(prefix="sg-cascade-singbox-") as directory:
         path = Path(directory) / "config.json"
         path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        checked = subprocess.run([str(binary), "check", "-c", str(path)], capture_output=True, text=True, timeout=30, check=False)
+        environment = dict(os.environ)
+        cronet_dir = Path("/usr/local/lib/sing-box")
+        if cronet_dir.is_dir():
+            current = environment.get("LD_LIBRARY_PATH", "")
+            environment["LD_LIBRARY_PATH"] = str(cronet_dir) + ((":" + current) if current else "")
+        checked = subprocess.run([str(binary), "check", "-c", str(path)], capture_output=True, text=True, timeout=30, env=environment, check=False)
         if checked.returncode != 0:
             raise CascadeError((checked.stderr or checked.stdout or "sing-box check failed").strip())
-        process = subprocess.Popen([str(binary), "run", "-c", str(path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        process = subprocess.Popen([str(binary), "run", "-c", str(path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment)
         try:
             ready, detail = _wait_port(process, port)
             if not ready:
