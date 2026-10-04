@@ -105,12 +105,22 @@ def _hysteria2_outbound(uri: str) -> dict:
         "allowInsecure": _one(query, "insecure", default="0") in {"1", "true", "yes"},
     }
     hysteria: dict = {"version": 2, "auth": auth}
-    obfs = _one(query, "obfs")
+    stream = {
+        "network": "hysteria",
+        "security": "tls",
+        "tlsSettings": tls,
+        "hysteriaSettings": hysteria,
+    }
+    obfs = _one(query, "obfs").strip().lower()
     obfs_password = _one(query, "obfs-password")
     if obfs and obfs_password:
-        hysteria["udpmasks"] = [
-            {"type": obfs, "settings": {"password": obfs_password}}
-        ]
+        settings: dict = {"password": obfs_password}
+        # SG Gecko is Xray FinalMask salamander with packet fragmentation.
+        if obfs == "gecko":
+            settings["packetSize"] = "512-1200"
+        stream["finalmask"] = {
+            "udp": [{"type": "salamander", "settings": settings}]
+        }
     return {
         "tag": CASCADE_CORE_TAG,
         "protocol": "hysteria",
@@ -119,12 +129,7 @@ def _hysteria2_outbound(uri: str) -> dict:
             "port": int(parts.port),
             "version": 2,
         },
-        "streamSettings": {
-            "network": "hysteria",
-            "security": "tls",
-            "tlsSettings": tls,
-            "hysteriaSettings": hysteria,
-        },
+        "streamSettings": stream,
     }
 
 
