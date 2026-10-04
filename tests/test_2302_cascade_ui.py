@@ -87,6 +87,7 @@ def test_routing_exposes_verified_cascade_actions():
 
 
 
+
 def test_cascade_dashboard_has_four_real_channel_slots():
     source = Path("app/cascade/bundle.py").read_text(encoding="utf-8")
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -95,12 +96,14 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "for channel in cascade.channels" in template
     assert "for channel in cascade_server.channels" in template
     assert "Проверить все каналы" in template
-    assert "Перетащите 4 канала в «Выбрано». Порядок сверху вниз = приоритет." in template
+    assert "Перетаскивайте профили между 12 позициями." in template
     assert "Создать / скачать config" in template
     assert "КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10" in template
     assert "cascade.ready_count < 1" in template
     assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in template
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
+    assert "data-cascade-grid-form" in template
+    assert "data-cascade-grid-slot" in template
     assert "Название выходного сервера" not in template
     assert "data-config-preview" in template
     assert "Config не выбран" in template
@@ -110,28 +113,27 @@ def test_cascade_uses_unified_four_of_ten_visual_priority():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
 
-    assert "cs-dnd-columns" in template
-    assert "data-cascade-unified-form" in template
-    assert "data-cascade-unified-input" in template
-    assert "data-cascade-unified-order" in template
-    assert "data-cascade-unified-priority" in template
-    assert "data-cascade-selected-zone" in template
+    assert "cs-grid12-columns" in template
+    assert "data-cascade-grid-form" in template
+    assert "data-cascade-grid-input" in template
+    assert "data-cascade-grid-order" in template
+    assert "data-cascade-grid-priority" in template
+    assert "data-cascade-grid-slot" in template
     assert "sg-cascade-v23-02.js" in template
-    assert "selectionOrder" in js
+    assert 'const defaultSelected = ["awg31", "reality_tcp", "xhttp_reality", "mieru"]' in js
     assert "dragstart" in js
     assert "drop" in js
+    assert "localStorage" in js
     assert "SG-Net" in template
 
 
 def test_cascade_channel_summary_replaces_large_state_panel():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "cs-channel-summary" in template
-    assert "cs-commandbar-pills" in template
-    assert "Выбрано <b>{{ cascade.selected_channels|length }}/4</b>" in template
+    assert "cs-grid12-top-actions" in template
+    assert "Приоритет" in template
     assert "Готово · {{ cascade_server.ready_count }}/10" in template
     assert '<div class="cnv1-card-kicker">СОСТОЯНИЕ</div>' not in template
-
-
 
 def test_cascade_roles_have_distinct_user_interfaces():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -208,12 +210,16 @@ def test_cascade_channel_card_markup_matches_connections_profile_cards():
 
 
 
+
 def test_gateway_a_channels_and_mode_share_one_control():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert 'id="cascade-mode"' in template
-    assert "data-cascade-unified-form" in template
-    assert "cs-commandbar-mode" in template
-
+    assert "data-cascade-grid-form" in template
+    assert '<input type="hidden" name="mode" value="priority">' in template
+    assert "cs-grid12-priority-title" in template
+    assert ">Приоритет</span>" in template
+    assert ">Авто<" not in template
+    assert ">Вручную<" not in template
 
 def test_gateway_a_setup_precedes_unified_control():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -222,16 +228,14 @@ def test_gateway_a_setup_precedes_unified_control():
     assert setup < unified
 
 
-def test_manual_channel_picker_is_compact_inside_unified_toolbar():
+
+def test_manual_channel_picker_is_removed_from_gateway_a_toolbar():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
-    assert "cs-commandbar-manual" in template
-    assert 'name="manual_channel"' in template
-    assert "data-cascade-manual-wrap" in template
-    assert "cs-commandbar-manual.is-visible" in css
-    assert "cs-commandbar-mode" in css
-
+    client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
+    assert "cs-commandbar-manual" not in client_part
+    assert 'name="manual_channel"' not in client_part
+    assert "data-cascade-manual-wrap" not in client_part
 
 def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2303():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -288,47 +292,50 @@ def test_all_textual_cascade_actions_share_exact_size_and_font():
     assert "border-radius:9px" in css
 
 
-def test_saved_cascade_mode_uses_compact_pills():
+
+def test_gateway_a_toolbar_is_fixed_to_priority_mode():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
 
-    assert "cs-commandbar-mode" in template
-    assert 'name="mode" value="auto"' in template
-    assert 'name="mode" value="priority"' in template
-    assert 'name="mode" value="manual"' in template
-    assert "cs-commandbar-mode label.is-active" in css
+    assert '<input type="hidden" name="mode" value="priority">' in client_part
+    assert "cs-grid12-top-actions" in client_part
+    assert ">Сохранить</button>" in client_part
+    assert ">Обновить B</button>" in client_part
+    assert ">Приоритет</span>" in client_part
+    assert 'value="auto"' not in client_part
+    assert 'value="manual"' not in client_part
 
 
-def test_manual_picker_is_shown_only_for_manual_mode():
-    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+def test_grid12_script_has_no_manual_mode_dependency():
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
-
-    assert "cs-commandbar-manual.is-visible" in css
-    assert 'selectedMode === "manual"' in js
-
-
-def test_selected_mode_uses_compact_active_pill():
-    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-    assert "cs-commandbar-mode label.is-active" in css
+    grid = js.split("/* SG-CASCADE-GRID12-RUN22 */", 1)[1]
+    assert "manual_channel" not in grid
+    assert 'selectedMode === "manual"' not in grid
 
 
-def test_unified_control_has_no_large_mode_cards():
+def test_priority_label_is_plain_text_not_a_mode_pill():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+    client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
+    assert '<span class="cs-grid12-priority-title">Приоритет</span>' in client_part
+    assert "cs-commandbar-mode" not in client_part
 
+
+def test_unified_control_has_no_mode_switcher():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert "cs-mode-grid" not in template
     assert "cs-mode-choice" not in template
     assert "cs-priority-list" not in template
-    assert "cs-commandbar-mode" in css
+    client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
+    assert "cs-commandbar-mode" not in client_part
+    assert "cs-grid12-priority-title" in client_part
 
 
-def test_unified_channel_cards_are_compact():
+def test_grid12_channel_cards_are_compact():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-    assert "cs-dnd-card" in css
-    assert "cs-dnd-columns" in css
+    assert "cs-grid12-card" in css
+    assert "cs-grid12-columns" in css
     assert "grid-template-columns:1fr 1fr" in css
-
-
+    assert "grid-template-rows:repeat(6,42px)" in css
 
 def test_cascade_remove_action_is_confirmed_and_preserves_client_scope():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -363,18 +370,21 @@ def test_gateway_b_uses_compact_traffic_soc_instead_of_protocol_cards():
     assert "body.page-cascade .cs-soc-facts" in css
 
 
+
 def test_gateway_a_owns_four_selectable_protocol_slots_and_gateway_b_mirrors_them():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     source = Path("app/main.py").read_text(encoding="utf-8")
     client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
     assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in client_part
-    assert "Перетащите 4 канала в «Выбрано». Порядок сверху вниз = приоритет." in client_part
+    assert "Перетаскивайте профили между 12 позициями." in client_part
     assert "cascade_catalog" in client_part
     assert "cascade.available_channels" in client_part
     assert 'name="channels"' in client_part
     assert 'name="channels_order"' in client_part
+    assert 'name="priority"' in client_part
     assert ">Сохранить</button>" in client_part
+    assert ">Обновить B</button>" in client_part
     assert "Gateway B ничего не выбирает" in exit_part
     assert ">Сохранить</button>" not in exit_part
     assert "ВЫБОР GATEWAY A" in exit_part
@@ -382,7 +392,6 @@ def test_gateway_a_owns_four_selectable_protocol_slots_and_gateway_b_mirrors_the
     assert "set_cascade_selected_channels" in source
     assert 'request.form.get("channels_order", "")' in source
     assert 'request.form.get("channels_order")' in source
-
 
 def test_gateway_b_story_has_distinct_a_b_internet_and_no_reserve_wall():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
