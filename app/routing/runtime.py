@@ -490,7 +490,32 @@ def build_full_config(
         fragment = pause_unavailable_cascade_rules(
             sanitize_managed_fragment(routing_fragment)
         )
-    config["routing"] = fragment["routing"]
+    runtime_routing = json.loads(json.dumps(fragment["routing"]))
+    rules = runtime_routing.get("rules")
+    if not isinstance(rules, list):
+        rules = []
+    try:
+        caps = routing_capabilities()
+    except Exception:
+        caps = {}
+    # AnyTLS/TUIC/Mihomo enter Xray through sg-shared-routing-in. When
+    # Cascade is enabled they must follow the same Gateway B egress instead
+    # of falling through to Xray's first (direct) outbound.
+    if caps.get("cascade4"):
+        rules = [
+            rule for rule in rules
+            if not (
+                isinstance(rule, dict)
+                and SHARED_ROUTING_INBOUND_TAG in (rule.get("inboundTag") or [])
+            )
+        ]
+        rules.insert(0, {
+            "type": "field",
+            "inboundTag": [SHARED_ROUTING_INBOUND_TAG],
+            "outboundTag": "cascade4",
+        })
+    runtime_routing["rules"] = rules
+    config["routing"] = runtime_routing
     return config
 
 
