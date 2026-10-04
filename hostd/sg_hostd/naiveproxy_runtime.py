@@ -189,13 +189,13 @@ def _render(settings: dict, users: list[dict]) -> str:
     )
     order = "    order forward_proxy before reverse_proxy\n" if users else ""
     cascade = _cascade_upstream()
-    upstream = f"        upstream {cascade}\\n" if cascade else ""
+    upstream = f"        upstream {cascade}\n" if cascade else ""
     proxy = (
-        "    forward_proxy {\\n"
+        "    forward_proxy {\n"
         + auth
-        + "\\n        hide_ip\\n        hide_via\\n        probe_resistance\\n"
+        + "\n        hide_ip\n        hide_via\n        probe_resistance\n"
         + upstream
-        + "    }\\n"
+        + "    }\n"
         if users
         else ""
     )
