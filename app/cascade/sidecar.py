@@ -107,10 +107,15 @@ def _exec_singbox(channel: dict) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "sing-box.json"
     _write(path, json.dumps(config, ensure_ascii=False, indent=2) + "\n")
-    checked = subprocess.run([str(binary), "check", "-c", str(path)], capture_output=True, text=True, timeout=30, check=False)
+    environment = dict(os.environ)
+    cronet_dir = Path("/usr/local/lib/sing-box")
+    if cronet_dir.is_dir():
+        current = environment.get("LD_LIBRARY_PATH", "")
+        environment["LD_LIBRARY_PATH"] = str(cronet_dir) + ((":" + current) if current else "")
+    checked = subprocess.run([str(binary), "check", "-c", str(path)], capture_output=True, text=True, timeout=30, env=environment, check=False)
     if checked.returncode != 0:
         raise SidecarError((checked.stderr or checked.stdout or "sing-box check failed").strip())
-    os.execv(str(binary), [str(binary), "run", "-c", str(path)])
+    os.execve(str(binary), [str(binary), "run", "-c", str(path)], environment)
 
 
 def _exec_mieru(channel: dict) -> None:
