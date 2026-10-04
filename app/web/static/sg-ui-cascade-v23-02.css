@@ -4678,3 +4678,146 @@ body.page-cascade .cs-dnd-card:not(.is-selected) .cs-dnd-rank{
   color:var(--sg-green);
   font-size:9px
 }
+
+
+/* SG-CASCADE-GRID12-RUN22 */
+body.page-cascade .cs-grid12-commandbar{
+  grid-template-columns:minmax(260px,1fr) auto;
+  gap:20px
+}
+body.page-cascade .cs-grid12-top-actions{
+  display:grid;
+  grid-template-columns:118px 110px 118px;
+  align-items:center;
+  gap:10px
+}
+body.page-cascade .cs-grid12-top-actions .button{
+  min-height:36px!important;
+  height:36px!important;
+  padding:0 14px!important;
+  font-size:10px!important
+}
+body.page-cascade .cs-grid12-priority-title{
+  min-height:36px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--sg-text);
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.03em
+}
+body.page-cascade .cs-grid12-selector{
+  display:block!important;
+  padding:12px!important
+}
+body.page-cascade .cs-grid12-columns{
+  min-width:0;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px
+}
+body.page-cascade .cs-grid12-column{
+  min-width:0;
+  display:grid;
+  grid-template-rows:repeat(6,42px);
+  gap:6px
+}
+body.page-cascade .cs-grid12-slot{
+  min-width:0;
+  height:42px;
+  display:block;
+  border:1px dashed color-mix(in srgb,var(--sg-line-soft) 82%,transparent);
+  border-radius:10px;
+  background:color-mix(in srgb,var(--sg-panel-soft) 45%,transparent);
+  transition:border-color .15s ease,background .15s ease,box-shadow .15s ease
+}
+body.page-cascade .cs-grid12-slot.is-drop-active{
+  border-color:var(--sg-green);
+  background:color-mix(in srgb,var(--sg-green) 7%,var(--sg-panel));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-green) 18%,transparent)
+}
+body.page-cascade .cs-grid12-card{
+  width:100%;
+  height:40px;
+  min-width:0;
+  display:grid;
+  grid-template-columns:28px minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:0 9px;
+  box-sizing:border-box;
+  border:1px solid var(--sg-line-soft);
+  border-radius:9px;
+  background:var(--sg-panel);
+  color:var(--sg-text);
+  cursor:grab;
+  user-select:none;
+  transition:transform .12s ease,border-color .15s ease,background .15s ease,opacity .15s ease,box-shadow .15s ease
+}
+body.page-cascade .cs-grid12-card:hover{transform:translateY(-1px)}
+body.page-cascade .cs-grid12-card:active{cursor:grabbing}
+body.page-cascade .cs-grid12-card.is-dragging{
+  opacity:.38;
+  transform:scale(.985)
+}
+body.page-cascade .cs-grid12-card.is-selected{
+  border-color:color-mix(in srgb,var(--sg-green) 62%,var(--sg-line-soft));
+  background:color-mix(in srgb,var(--sg-green) 7%,var(--sg-panel));
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sg-green) 82%,transparent)
+}
+body.page-cascade .cs-grid12-card input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none
+}
+body.page-cascade .cs-grid12-rank{
+  width:25px;
+  height:25px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  color:transparent;
+  font-size:11px;
+  font-weight:900
+}
+body.page-cascade .cs-grid12-card.is-selected .cs-grid12-rank{
+  background:var(--sg-green);
+  color:#fff
+}
+body.page-cascade .cs-grid12-card strong{
+  min-width:0;
+  overflow:hidden;
+  color:var(--sg-text);
+  font-size:10.5px;
+  font-weight:800;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-grid12-grip{
+  color:var(--sg-muted);
+  font-size:14px;
+  font-weight:900;
+  letter-spacing:-3px;
+  opacity:.72
+}
+body.page-cascade .cs-grid12-note{
+  color:var(--sg-muted);
+  font-size:7.5px;
+  font-weight:800;
+  white-space:nowrap
+}
+body.page-cascade .cs-grid12-card.is-locked,
+body.page-cascade .cs-grid12-card.is-reserved{
+  opacity:.50
+}
+body.page-cascade .cs-grid12-card.is-locked.is-selected,
+body.page-cascade .cs-grid12-card.is-reserved.is-selected{
+  opacity:1
+}
+@media(max-width:1050px){
+  body.page-cascade .cs-grid12-commandbar{grid-template-columns:1fr}
+  body.page-cascade .cs-grid12-top-actions{justify-content:start}
+  body.page-cascade .cs-grid12-columns{grid-template-columns:1fr}
+}
