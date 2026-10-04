@@ -108,7 +108,10 @@ def normalize_outbound(document: object) -> dict:
 
 
 CHANNEL_IDS = tuple(item[0] for item in CHANNEL_SPECS)
-DEFAULT_PRIORITY = list(CHANNEL_IDS)
+DEFAULT_PRIORITY = ["awg31", "reality_tcp", "xhttp_reality", "mieru"] + [
+    item for item in CHANNEL_IDS
+    if item not in {"awg31", "reality_tcp", "xhttp_reality", "mieru"}
+]
 
 
 def _selected_channel_ids(state: dict | None = None) -> list[str]:
@@ -123,8 +126,8 @@ def _selected_channel_ids(state: dict | None = None) -> list[str]:
     if cleaned:
         return cleaned
     channels = _channel_map(payload)
-    configured = [item for item in CHANNEL_IDS if item in channels]
-    return configured or list(DEFAULT_PRIORITY[:4])
+    configured = [item for item in DEFAULT_PRIORITY if item in channels]
+    return configured[:4] or list(DEFAULT_PRIORITY[:4])
 XRAY_ROUTABLE_CHANNELS = {"reality_tcp", "xhttp_reality"}
 SIDECAR_SOCKS_PORT = 10490
 VALID_MODES = {"auto", "manual", "priority"}
@@ -315,7 +318,7 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
         "peer_address": str(parsed.get("exit_address") or ""),
         "peer_country_code": str(parsed.get("exit_country_code") or "unknown"),
         "peer_name": str(parsed.get("exit_name") or ""),
-        "mode": "auto",
+        "mode": "priority",
         "selected_channels": selected_ids,
         "priority": list(selected_ids),
         "manual_channel": "",
