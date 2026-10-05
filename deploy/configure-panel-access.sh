@@ -189,6 +189,25 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # SG_GATEWAY_02303_RESTORE_OPERATION_HTTP_BRIDGE
+    # A Clients & Keys restore can switch this same panel port from HTTP to
+    # HTTPS while the already-open /operations/<job> page is still polling
+    # over HTTP. Nginx reports that as internal status 497. Keep ONLY the
+    # operation terminal readable over that original plaintext connection.
+    error_page 497 = @sg_gateway_restore_operation_http;
+    location @sg_gateway_restore_operation_http {
+        if (\$request_uri !~ "^/operations/[A-Za-z0-9._-]+(?:/status)?(?:\\?.*)?\$") { return 400; }
+        limit_except GET HEAD { deny all; }
+        proxy_pass http://127.0.0.1:$BACKEND_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto http;
+        proxy_read_timeout 120s;
+    }
+
     # SG_GATEWAY_02111_RESTORE_RESTART_PAGE_FIX
     error_page 502 503 504 =200 /__sg_gateway_restarting;
     location = /__sg_gateway_restarting {
