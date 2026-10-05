@@ -938,6 +938,18 @@ def update_client(
             is_primary=True,
             access=access,
         )
+        all_engines = connection.execute(
+            """
+            SELECT DISTINCT dc.engine
+            FROM device_credentials dc
+            JOIN devices d ON d.id = dc.device_id
+            WHERE d.client_id = ?
+            """,
+            (client_id,),
+        ).fetchall()
+        _mark_runtime_engines_dirty(
+            connection, [row["engine"] for row in all_engines]
+        )
         _refresh_client_labels(connection, client_id, clean_name)
 
     log_operation(
@@ -1165,6 +1177,24 @@ def snapshot_client(client_id: int) -> ClientSnapshot | None:
 def restore_client_snapshot(snapshot: ClientSnapshot) -> bool:
     init_db()
     with connect() as connection:
+        current_engines = connection.execute(
+            """
+            SELECT DISTINCT dc.engine
+            FROM device_credentials dc
+            JOIN devices d ON d.id = dc.device_id
+            WHERE d.client_id = ?
+            """,
+            (snapshot.id,),
+        ).fetchall()
+        snapshot_engines = {
+            credential.engine
+            for device in snapshot.devices
+            for credential in device.credentials
+        }
+        _mark_runtime_engines_dirty(
+            connection,
+            {row["engine"] for row in current_engines} | snapshot_engines,
+        )
         connection.execute(
             """
             INSERT INTO clients (id, name, enabled, expires_at, created_at)
