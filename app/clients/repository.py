@@ -585,6 +585,12 @@ def create_device(
         ).fetchone()
         if client is None or _device_name_exists(connection, client_id, clean_name):
             return None
+        device_count = connection.execute(
+            "SELECT COUNT(*) FROM devices WHERE client_id = ?",
+            (client_id,),
+        ).fetchone()[0]
+        if int(device_count) >= 4:
+            return None
         device_id = _create_device_rows(
             connection,
             client_id=client_id,
