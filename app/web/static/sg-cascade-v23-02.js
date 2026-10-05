@@ -634,6 +634,27 @@
     sync();
   };
 
+  inputs().forEach(input => {
+    input.addEventListener("change", () => {
+      if (!(input instanceof HTMLInputElement) || input.disabled) return;
+      const card = input.closest("[data-cascade-grid-card]");
+      if (!(card instanceof HTMLElement)) return;
+
+      if (input.checked) {
+        const selected = selectedCards().filter(item => item !== card);
+        if (selected.length >= 4) {
+          const last = selected[selected.length - 1];
+          const lastInput = last?.querySelector("[data-cascade-grid-input]");
+          if (lastInput instanceof HTMLInputElement) lastInput.checked = false;
+        }
+      } else {
+        // Keep the contract at exactly four selected channels.
+        input.checked = true;
+      }
+      sync();
+    });
+  });
+
   cards().forEach(card => {
     card.addEventListener("dragstart", event => {
       dragged = card;
