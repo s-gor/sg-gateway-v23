@@ -95,8 +95,8 @@ def test_subscription_outputs_omit_primary_name_and_show_added_device_name(monke
 
     assert '"id":7,"name":"","primary":true' in text
     assert '"id":8,"name":"Планшет","primary":false' in text
-    assert labels["primary"] == "Test9 · VLESS Reality TCP"
-    assert labels["tablet"] == "Test9 · Планшет · VLESS Reality TCP"
+    assert labels["primary"] == "Test9-VLESS"
+    assert labels["tablet"] == "Test9-Планшет-VLESS"
     assert "Основное устройство" not in text
     assert "Основное устройство" not in decoded
 
@@ -130,9 +130,9 @@ def test_sg_subscription_keeps_awg20_awg30_and_awg31_distinct(monkeypatch):
         (item["id"], item["name"], item["config"])
         for item in profiles
     ] == [
-        ("amneziawg", "AmneziaWG 2.0", "config-amneziawg"),
-        ("amneziawg3", "AmneziaWG 3.0", "config-amneziawg3"),
-        ("amneziawg31", "AmneziaWG 3.1", "config-amneziawg31"),
+        ("amneziawg", "AWG", "config-amneziawg"),
+        ("amneziawg3", "AWG3", "config-amneziawg3"),
+        ("amneziawg31", "AWG31", "config-amneziawg31"),
     ]
     assert document["summary"]["profiles_assigned"] == 3
     assert document["summary"]["profiles_ready"] == 3
@@ -168,8 +168,8 @@ def test_native_subscription_profile_names_distinguish_added_devices(monkeypatch
     client = SimpleNamespace(id=1, name="Test9", enabled=True, expires_at=None)
     document = module.build_sg_subscription_document(client)
 
-    assert document["devices"][0]["profiles"][0]["name"] == "VLESS Reality TCP"
-    assert document["devices"][1]["profiles"][0]["name"] == "Планшет · VLESS Reality TCP"
+    assert document["devices"][0]["profiles"][0]["name"] == "VLESS"
+    assert document["devices"][1]["profiles"][0]["name"] == "Планшет-VLESS"
 
     decoded = base64.b64decode(module.build_compatible_subscription_body(client)).decode("utf-8")
     labels = [
