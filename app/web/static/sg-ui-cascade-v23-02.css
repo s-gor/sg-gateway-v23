@@ -4867,3 +4867,62 @@ body.page-cascade .cs-readiness-refresh.is-refreshed{
     padding:0 10px
   }
 }
+
+
+/* RUN31 · Active-only Cascade highlighting, matching Connections.
+   Ready/selected channels stay visually neutral; only the traffic-carrying channel is accented. */
+
+/* Gateway B live ten-channel matrix */
+body.page-cascade .cs-ten-channel-grid .cs-story-channel.is-ready{
+  border-color:var(--sg-line-soft);
+  background:var(--sg-panel);
+  box-shadow:none
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel.is-ready>b{
+  color:var(--sg-muted)
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel.is-ready>b i{
+  background:color-mix(in srgb,var(--sg-muted) 42%,var(--sg-panel));
+  box-shadow:none
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel.is-active{
+  border-color:var(--sg-blue);
+  background:color-mix(in srgb,var(--sg-blue) 7%,var(--sg-panel));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb,var(--sg-blue) 72%,transparent),
+    0 8px 22px color-mix(in srgb,var(--sg-blue) 10%,transparent)
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel.is-active>span{
+  color:var(--sg-blue)
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel.is-active>b{
+  color:var(--sg-green)
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel.is-active>b i{
+  background:var(--sg-green);
+  box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 58%,transparent)
+}
+
+/* Gateway A 4-of-10 selector: priority remains visible, but selection itself is not a green state. */
+body.page-cascade .cs-grid12-card.is-selected:not(.is-active){
+  border-color:var(--sg-line-soft);
+  background:var(--sg-panel);
+  box-shadow:none
+}
+body.page-cascade .cs-grid12-card.is-selected:not(.is-active) .cs-grid12-rank{
+  background:color-mix(in srgb,var(--sg-blue) 12%,var(--sg-panel-soft));
+  border:1px solid color-mix(in srgb,var(--sg-blue) 32%,var(--sg-line-soft));
+  color:color-mix(in srgb,var(--sg-blue) 82%,var(--sg-text))
+}
+body.page-cascade .cs-grid12-card.is-active{
+  border-color:var(--sg-blue);
+  background:color-mix(in srgb,var(--sg-blue) 7%,var(--sg-panel));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb,var(--sg-blue) 72%,transparent),
+    0 8px 22px color-mix(in srgb,var(--sg-blue) 10%,transparent)
+}
+body.page-cascade .cs-grid12-card.is-active .cs-grid12-rank{
+  background:var(--sg-blue);
+  border-color:var(--sg-blue);
+  color:#fff
+}
