@@ -1878,6 +1878,110 @@ def _apply_awg31_runtime() -> EngineResult:
         )
         return EngineResult(engine, False, f"AmneziaWG 3.1: {exc}", len(rows))
 
+
+def _changed_engines() -> set[str]:
+    """Return only engines with credentials that still need applying."""
+    with connect() as connection:
+        rows = connection.execute(
+            """
+            SELECT DISTINCT dc.engine
+            FROM device_credentials dc
+            JOIN devices d ON d.id = dc.device_id
+            JOIN clients c ON c.id = d.client_id
+            WHERE c.enabled = 1
+              AND d.enabled = 1
+              AND dc.status NOT IN ('applied', 'disabled')
+            """
+        ).fetchall()
+    return {str(row["engine"]) for row in rows}
+
+
+def apply_changed_clients() -> dict[str, Any]:
+    """Apply only runtimes touched by a create/edit operation.
+
+    Shared runtimes still rebuild their complete engine catalogue, but unrelated
+    engines are not restarted.  If nothing is pending this is intentionally a
+    fast no-op; delete/disable flows continue to use apply_all_clients().
+    """
+    init_db()
+    CANDIDATE_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(CANDIDATE_DIR, 0o750)
+    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    with LOCK_FILE.open("a+", encoding="utf-8") as lock_handle:
+        try:
+            fcntl.flock(
+                lock_handle.fileno(),
+                fcntl.LOCK_EX | fcntl.LOCK_NB,
+            )
+        except BlockingIOError as exc:
+            raise ClientRuntimeError(
+                "Другое применение клиентских конфигураций уже выполняется"
+            ) from exc
+
+        changed = _changed_engines()
+        if not changed:
+            return {
+                "ok": True,
+                "message": "Изменённых клиентских runtime нет",
+                "warnings": [],
+                "engines": [],
+                "changed_only": True,
+            }
+
+        _repair_deployment_configs()
+        critical_results: list[EngineResult] = []
+        optional_results: list[EngineResult] = []
+
+        if "amneziawg" in changed:
+            critical_results.append(_apply_awg())
+        if "amneziawg3" in changed:
+            from sg_hostd.awg3_runtime import apply_awg3
+            critical_results.append(apply_awg3())
+        if "amneziawg31" in changed:
+            critical_results.append(_apply_awg31_runtime())
+        if "xray" in changed:
+            critical_results.append(_apply_xray())
+
+        if "mihomo" in changed:
+            optional_results.append(_apply_mihomo())
+        if changed & {"anytls", "tuic"}:
+            optional_results.extend(_apply_singbox())
+        if "sgclient" in changed or changed & {"xray", "mihomo", "anytls", "tuic"}:
+            optional_results.append(_apply_sgclient())
+
+        results = critical_results + optional_results
+        ok = all(result.ok for result in critical_results)
+        warnings = [result.message for result in optional_results if not result.ok]
+        message = "; ".join(result.message for result in results) or "Изменения применены"
+        if warnings:
+            message += "; Необязательные компоненты требуют внимания: " + " | ".join(warnings)
+
+        log_operation(
+            action="clients.runtime.apply.changed",
+            target="clients:changed",
+            status="ok" if ok and not warnings else ("warning" if ok else "error"),
+            message=message,
+        )
+        return {
+            "ok": ok,
+            "message": message,
+            "warnings": warnings,
+            "changed_only": True,
+            "changed_engines": sorted(changed),
+            "engines": [
+                {
+                    "engine": result.engine,
+                    "ok": result.ok,
+                    "message": result.message,
+                    "clients": result.clients,
+                    "critical": result in critical_results,
+                }
+                for result in results
+            ],
+        }
+
+
 def apply_all_clients() -> dict[str, Any]:
     """Apply critical engines and report optional engines independently.
 
