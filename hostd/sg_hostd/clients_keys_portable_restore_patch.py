@@ -264,26 +264,49 @@ def _restore_clients_keys(full: ModuleType, hard: ModuleType) -> dict:
                 )
 
             live_database = full._data_dir() / "sg-gateway.sqlite"
-            with tls_backup_patch.destination_protocol_policy(live_database):
-                with _destination_runtime_policy(live_database) as runtime_policy:
-                    deferred_engines = list(runtime_policy["deferred_engines"])
-                    if cert_domain:
-                        full._refresh_restored_https_from_local_files(
-                            allow_xray_inactive=True
-                        )
-                    runtime_result = _apply_portable_clients_runtime_required(full)
+            try:
+                with tls_backup_patch.destination_protocol_policy(live_database):
+                    with _destination_runtime_policy(live_database) as runtime_policy:
+                        deferred_engines = list(runtime_policy["deferred_engines"])
+                        if cert_domain:
+                            full._refresh_restored_https_from_local_files(
+                                allow_xray_inactive=True
+                            )
+                        runtime_result = _apply_portable_clients_runtime_required(full)
 
-            runtime_deferred_engines = [
-                str(item.get("engine") or "").strip().lower()
-                for item in runtime_result.get("engines", [])
-                if isinstance(item, dict)
-                and item.get("deferred")
-                and str(item.get("engine") or "").strip()
-            ]
-            deferred_engines = sorted(
-                set(deferred_engines) | set(runtime_deferred_engines)
-            )
-            runtime_validation = _validate_portable_runtime_best_effort(full)
+                runtime_deferred_engines = [
+                    str(item.get("engine") or "").strip().lower()
+                    for item in runtime_result.get("engines", [])
+                    if isinstance(item, dict)
+                    and item.get("deferred")
+                    and str(item.get("engine") or "").strip()
+                ]
+                deferred_engines = sorted(
+                    set(deferred_engines) | set(runtime_deferred_engines)
+                )
+                runtime_validation = _validate_portable_runtime_best_effort(full)
+            except Exception as runtime_exc:
+                # Clients & Keys is a durable data restore. Once SQLite has
+                # been restored and validated, a device-specific/runtime
+                # reconciliation failure must not roll the client catalogue
+                # back. Keep every restored device/credential and leave the
+                # affected runtime dormant for a later Connections apply.
+                runtime_result = {
+                    "ok": False,
+                    "deferred": True,
+                    "error": str(runtime_exc),
+                    "engines": [],
+                }
+                runtime_validation = {
+                    "ok": False,
+                    "deferred": True,
+                    "error": str(runtime_exc),
+                }
+                full._restore_progress(
+                    "[Restore 6/8] Клиенты, устройства и ключи сохранены; "
+                    f"runtime отложен: {runtime_exc}"
+                )
+
             cert_ready, cert_domain = full._restored_certificate_ready()
             if (
                 deferred_engines
@@ -291,8 +314,9 @@ def _restore_clients_keys(full: ModuleType, hard: ModuleType) -> dict:
                 or runtime_validation.get("deferred")
             ):
                 full._restore_progress(
-                    "[Restore 6/8] Клиенты и ключи восстановлены; часть runtime "
-                    "пока не готова и останется dormant до включения Connections"
+                    "[Restore 6/8] Клиенты, устройства и ключи восстановлены; "
+                    "часть runtime пока не готова и останется dormant до "
+                    "включения Connections"
                 )
             if cert_domain and not cert_ready:
                 full._restore_progress(
