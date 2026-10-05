@@ -38,5 +38,5 @@ def test_non_operation_plain_http_requests_stay_rejected():
     )[1].split(
         "# SG_GATEWAY_02111_RESTORE_RESTART_PAGE_FIX", 1
     )[0]
-    assert 'if ($request_uri !~ "^/operations/' in block
+    assert 'if (\\$request_uri !~ "^/operations/' in block
     assert "{ return 400; }" in block
