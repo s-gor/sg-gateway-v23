@@ -20,3 +20,16 @@ def test_exactly_four_channels_remain_selected() -> None:
 
 def test_priority_caption_is_removed_from_commandbar() -> None:
     assert '<span class="cs-grid12-priority-title">Приоритет</span>' not in HTML
+
+
+def test_cascade_readiness_refresh_matches_system_partial_refresh_pattern() -> None:
+    assert 'data-cascade-readiness-card="a"' in HTML
+    assert 'data-cascade-readiness-card="b"' in HTML
+    assert HTML.count("data-cascade-readiness-refresh") == 2
+    assert 'const CARD_SELECTOR = "[data-cascade-readiness-card]";' in JS
+    assert 'const BUTTON_SELECTOR = "[data-cascade-readiness-refresh]";' in JS
+    assert 'fetch(url.toString(), {' in JS
+    assert '"X-Requested-With": "SG-Cascade-Refresh"' in JS
+    assert 'live.innerHTML = fresh.innerHTML;' in JS
+    assert 'window.setInterval(() => refreshReadiness(false), 15000);' in JS
+    assert "window.location.reload" not in JS
