@@ -82,15 +82,15 @@ def _canonical_uri(profile_id: str, value: str) -> str:
 
 
 def _subscription_device_name(device: dict) -> str:
-    if device.get("primary"):
-        return ""
+    # Device identity must remain visible in a client-wide subscription.
+    # Hiding the primary name makes several VLESS/AWG profiles from different
+    # devices indistinguishable after import (TV/MOB/etc.).
     return str(device.get("name") or "").strip()
 
 
 def _profile_entry(client: Client, device, spec: tuple[str, ...]) -> dict:
     profile_id, _, export_kind, name, protocol, payload_kind = spec
-    is_primary = bool(getattr(device, "is_primary", True))
-    device_name = "" if is_primary else str(getattr(device, "name", "") or "").strip()
+    device_name = str(getattr(device, "name", "") or "").strip()
     display_name = f"{device_name} · {name}" if device_name else name
     entry = {
         "id": profile_id,
@@ -134,7 +134,7 @@ def build_sg_subscription_document(client: Client) -> dict:
         is_primary = bool(device.is_primary)
         devices.append({
             "id": device.id,
-            "name": "" if is_primary else str(device.name or "").strip(),
+            "name": str(device.name or "").strip(),
             "primary": is_primary,
             "enabled": bool(device.enabled),
             "expires_at": device.expires_at,
