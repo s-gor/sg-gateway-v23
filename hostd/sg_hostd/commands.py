@@ -21,6 +21,7 @@ from sg_hostd.operation_jobs import (
 
 from sg_hostd.client_runtime import (
     apply_all_clients,
+    apply_changed_clients,
     apply_split_mihomo_singbox_runtime,
     apply_xray_runtime,
     test_xray_candidate,
@@ -569,6 +570,28 @@ def _tls_rollback() -> HostCommandResult:
         )
 
 
+def _clients_apply_changed() -> HostCommandResult:
+    try:
+        payload = apply_changed_clients()
+    except Exception as exc:
+        return HostCommandResult(
+            command="clients.apply.changed",
+            status="error",
+            message=str(exc),
+            payload={},
+        )
+    return HostCommandResult(
+        command="clients.apply.changed",
+        status="ok" if payload.get("ok") else "error",
+        message=str(payload.get("message") or "Changed client runtime applied"),
+        payload={
+            key: value
+            for key, value in payload.items()
+            if key not in {"ok", "message"}
+        },
+    )
+
+
 def _clients_apply() -> HostCommandResult:
     try:
         payload = apply_all_clients()
@@ -1028,6 +1051,7 @@ _COMMANDS: dict[str, Callable[[], HostCommandResult]] = {
     "xray.test": _xray_runtime_test,
     "xray.rollback": _xray_runtime_rollback,
     "clients.apply": _clients_apply,
+    "clients.apply.changed": _clients_apply_changed,
     "geofiles.check": _geofiles_check,
     "geofiles.apply": _geofiles_apply,
     "geofiles.rollback": _geofiles_rollback,
