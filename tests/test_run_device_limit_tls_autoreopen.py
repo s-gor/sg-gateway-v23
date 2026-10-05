@@ -17,7 +17,8 @@ def test_device_limit_is_four_in_repository_and_ui() -> None:
 
 
 def test_add_device_runtime_failure_is_normalized_for_route_rollback() -> None:
-    assert 'result = run_hostd_command("clients.apply", timeout=300)' in RUNTIME
+    assert 'result = run_hostd_command(command, timeout=300)' in RUNTIME
+    assert '"clients.apply.changed" if changed_only else "clients.apply"' in RUNTIME
     assert "except Exception as exc:" in RUNTIME
     assert "raise ClientWorkflowError(" in RUNTIME
 
