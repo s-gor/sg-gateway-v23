@@ -75,6 +75,7 @@
   const returnGateway = document.getElementById('opjob-return-gateway');
   const summary = document.getElementById('opjob-summary');
   const isTlsSwitch = root.dataset.kind === 'tls_issue';
+  const isRestoreSwitch = root.dataset.kind === 'full_backup_restore';
   const isPanelUpdate = root.dataset.kind === 'panel_update_channel';
   const restartExpected = root.dataset.restartExpected === '1';
   const targetUrl = root.dataset.targetUrl || target.href;
@@ -82,6 +83,29 @@
   let hadSuccessfulPoll = false;
   let redirectScheduled = false;
   let consecutiveFailures = 0;
+  let securePanelUrl = '';
+
+  function captureSecurePanelUrl(text) {
+    const match = String(text || '').match(/Адрес панели после переключения:\s*(https:\/\/[^\s]+)/i);
+    if (match) securePanelUrl = match[1].replace(/[.,;]+$/, '');
+    return securePanelUrl;
+  }
+
+  function secureOperationUrl() {
+    const explicit = captureSecurePanelUrl(log?.textContent || '');
+    if (explicit) {
+      const base = new URL(explicit);
+      const current = new URL(window.location.href);
+      return new URL(current.pathname + current.search + current.hash, base.origin).toString();
+    }
+    if (!isTlsSwitch || !targetUrl) return '';
+    const resultUrl = new URL(targetUrl, window.location.href);
+    const current = new URL(window.location.href);
+    current.protocol = 'https:';
+    current.hostname = resultUrl.hostname;
+    current.port = resultUrl.port;
+    return current.toString();
+  }
 
   function setCheck(name, state) {
     const item = summary?.querySelector(`[data-check="${name}"]`);
@@ -150,15 +174,12 @@
   }
 
   function continueTerminalOverHttps() {
-    if (redirectScheduled || !targetUrl) return;
+    if (redirectScheduled) return;
+    const nextUrl = secureOperationUrl();
+    if (!nextUrl) return;
     redirectScheduled = true;
-    const resultUrl = new URL(targetUrl, window.location.href);
-    const secureJobUrl = new URL(window.location.href);
-    secureJobUrl.protocol = 'https:';
-    secureJobUrl.hostname = resultUrl.hostname;
-    secureJobUrl.port = resultUrl.port;
     message.textContent = 'Nginx включил HTTPS. Продолжаю этот же терминал по защищённому адресу…';
-    window.setTimeout(() => window.location.replace(secureJobUrl.toString()), 900);
+    window.setTimeout(() => window.location.replace(nextUrl), 900);
   }
 
   async function update() {
@@ -170,7 +191,9 @@
       hadSuccessfulPoll = true;
       consecutiveFailures = 0;
       log.textContent = data.log || '';
-      log.scrollTop = log.scrollHeight;
+      captureSecurePanelUrl(data.log || '');
+      captureSecurePanelUrl(log?.textContent || '');
+  log.scrollTop = log.scrollHeight;
       badge.textContent = data.status;
       badge.className = 'opjob-status is-' + data.status;
       if (data.status === 'success') {
@@ -192,7 +215,7 @@
       message.textContent = 'Задача выполняется…';
     } catch (error) {
       consecutiveFailures += 1;
-      if (isTlsSwitch && (hadSuccessfulPoll || consecutiveFailures >= 3)) {
+      if ((isTlsSwitch || isRestoreSwitch) && secureOperationUrl() && (hadSuccessfulPoll || consecutiveFailures >= 2)) {
         continueTerminalOverHttps();
         return;
       }
@@ -207,7 +230,11 @@
   }
 
   target.href = targetUrl || '#';
-  refresh.addEventListener('click', () => window.location.reload());
+  refresh.addEventListener('click', () => {
+    const nextUrl = secureOperationUrl();
+    if (nextUrl) window.location.assign(nextUrl);
+    else window.location.reload();
+  });
   log.scrollTop = log.scrollHeight;
   if (isPanelUpdate && ['success', 'failed'].includes(badge.textContent.trim())) {
     renderPanelResult({status: badge.textContent.trim(), update_result: {{ update|tojson if is_panel_update else '{}' }}});
