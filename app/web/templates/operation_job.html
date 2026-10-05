@@ -180,7 +180,7 @@
       badge.className = 'opjob-status is-' + data.status;
       if (data.status === 'success') {
         if (data.target_url) target.href = data.target_url;
-        markSuccess(isTlsSwitch ? 'HTTPS включён.' : 'Готово. Терминал завершён; результат откроется по кнопке.', data);
+        markSuccess(isTlsSwitch ? 'HTTPS включён.' : 'Готово. Терминал завершён; результат откроется только по кнопке.', data);
         return;
       }
       if (data.status === 'failed') {
