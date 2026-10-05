@@ -1,0 +1,55 @@
+name: SG-Gateway RUN29 Release
+# RUN29_FAST_CLIENT_APPLY_GREEN
+
+on:
+  push:
+    branches: [ci/2303-29-fast-client-apply-green]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Python 3.14
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build verified RUN29
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          python -m pytest -q tests
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 29-SG-Gateway-0.1.0-023.03-FAST-CLIENT-APPLY-GREEN.run
+          sha256sum 29-SG-Gateway-0.1.0-023.03-FAST-CLIENT-APPLY-GREEN.run > 29-SG-Gateway-0.1.0-023.03-FAST-CLIENT-APPLY-GREEN-SHA256.txt
+          cat 29-SG-Gateway-0.1.0-023.03-FAST-CLIENT-APPLY-GREEN-SHA256.txt
+
+      - name: Publish private release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete run29-fast-client-apply-green --cleanup-tag -y || true
+          gh release create run29-fast-client-apply-green \
+            --target "${GITHUB_SHA}" \
+            --title "SG-Gateway 23.03 RUN29 Fast Client Apply Green" \
+            --notes "RUN29: closes the SQLite file-descriptor leak that caused EMFILE/500 failures; uses a durable dirty-engine journal so client/device create, edit, enable, disable and delete rebuild only affected runtimes; keeps rollback safe; limits clients to 4 devices; restores TLS automatic HTTPS reopen; and uses compact subscription labels such as AAA-USA-VLESS and AAA-USA-MOB-VLESS." \
+            29-SG-Gateway-0.1.0-023.03-FAST-CLIENT-APPLY-GREEN.run \
+            29-SG-Gateway-0.1.0-023.03-FAST-CLIENT-APPLY-GREEN-SHA256.txt
