@@ -28,7 +28,7 @@
       <div class="dv16-client-state">
         <span class="dv16-state-dot {{ 'online' if client.enabled else 'offline' }}"></span>
         <strong>{{ 'Клиент активен' if client.enabled else 'Клиент отключён' }}</strong>
-        <span>Устройств: {{ client.device_count }}/{{ max_devices }}</span>
+        <span>Устройств: {{ client.device_count }}/4</span>
         <span>Активно: {{ client.active_device_count }}</span>
         {% if client.expires_at %}<span>До {{ client.expires_at }}</span>{% endif %}
       </div>
@@ -36,7 +36,7 @@
     <div class="dv16-heading-actions sg-ui-actions">
       <a class="button" href="{{ url_for('clients') }}">К списку</a>
       <button class="button" type="button" data-open-client-edit>Редактировать клиента</button>
-      <button class="button primary" type="button" data-open-device-form{% if not can_add_device %} disabled title="Лимит {{ max_devices }} устройства на клиента"{% endif %}>{{ '+ Добавить устройство' if can_add_device else 'Лимит устройств' }}</button>
+      <button class="button primary" type="button" data-open-device-form{% if client.device_count >= 4 %} disabled title="Лимит 4 устройства на клиента"{% endif %}>{{ '+ Добавить устройство' if client.device_count < 4 else 'Лимит устройств' }}</button>
       <form method="post" action="{{ url_for('apply_clients') }}">
         <input type="hidden" name="return_client_id" value="{{ client.id }}">
         <button class="button" type="submit">Проверить доступы</button>
