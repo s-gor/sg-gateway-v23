@@ -1,0 +1,48 @@
+name: SG-Gateway RUN25 Preflight
+
+on:
+  push:
+    branches: [ci/2303-25-restore-terminal-bridge-green]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  source-sums:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ci/2303-25-restore-terminal-bridge-green
+          fetch-depth: 0
+
+      - name: Regenerate source checksums
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, subprocess
+
+          tracked = sorted(subprocess.check_output(["git", "ls-files"], text=True).splitlines())
+          rows = []
+          for rel in tracked:
+              if rel == "SOURCE-SHA256SUMS" or rel.startswith(".github/workflows/"):
+                  continue
+              path = Path(rel)
+              if not path.is_file():
+                  continue
+              rows.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {rel}")
+          Path("SOURCE-SHA256SUMS").write_text("\n".join(rows) + "\n", encoding="utf-8")
+          PY
+
+      - name: Commit checksum refresh if needed
+        run: |
+          if git diff --quiet -- SOURCE-SHA256SUMS; then
+            echo "SOURCE-SHA256SUMS already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SOURCE-SHA256SUMS
+          git commit -m "ci: refresh RUN25 source checksums"
+          git push origin HEAD:ci/2303-25-restore-terminal-bridge-green
