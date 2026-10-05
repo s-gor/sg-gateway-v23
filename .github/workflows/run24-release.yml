@@ -1,0 +1,45 @@
+name: SG-Gateway RUN24 Release
+
+on:
+  push:
+    branches: [ci/2303-24-restore-same-host-green]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Python 3.14
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build verified RUN24
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+        run: |
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 24-SG-Gateway-0.1.0-023.03-RESTORE-DEVICES-SAME-HOST-GREEN.run
+          sha256sum 24-SG-Gateway-0.1.0-023.03-RESTORE-DEVICES-SAME-HOST-GREEN.run > 24-SG-Gateway-0.1.0-023.03-RESTORE-DEVICES-SAME-HOST-GREEN-SHA256.txt
+          cat 24-SG-Gateway-0.1.0-023.03-RESTORE-DEVICES-SAME-HOST-GREEN-SHA256.txt
+
+      - name: Publish private release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete run24-restore-devices-same-host-green --cleanup-tag -y || true
+          gh release create run24-restore-devices-same-host-green             --target "${GITHUB_SHA}"             --title "SG-Gateway 23.03 RUN24 Restore Devices Same Host Green"             --notes "RUN24 preserves the current host during HTTP→HTTPS transition and keeps restored clients/devices/keys durable when runtime reconciliation is deferred."             24-SG-Gateway-0.1.0-023.03-RESTORE-DEVICES-SAME-HOST-GREEN.run             24-SG-Gateway-0.1.0-023.03-RESTORE-DEVICES-SAME-HOST-GREEN-SHA256.txt
