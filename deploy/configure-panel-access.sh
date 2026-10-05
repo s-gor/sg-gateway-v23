@@ -190,21 +190,21 @@ server {
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
-    # SG_GATEWAY_02303_RESTORE_OPERATION_HTTP_BRIDGE
-    # A Clients & Keys restore can switch this same panel port from HTTP to
-    # HTTPS while the already-open /operations/<job> page is still polling
-    # over HTTP. Nginx reports that as internal status 497. Keep ONLY the
-    # operation terminal readable over that original plaintext connection.
-    error_page 497 = @sg_gateway_restore_operation_http;
-    location @sg_gateway_restore_operation_http {
-        if (\$request_uri !~ "^/operations/[A-Za-z0-9._-]+(?:/status)?(?:\\?.*)?\$") { return 400; }
-        limit_except GET HEAD { deny all; }
+    # SG_GATEWAY_02303_PANEL_HTTP_FALLBACK
+    # Keep the panel reachable by http://IP:$PUBLIC_PORT even after HTTPS is
+    # configured. Nginx internally reports plaintext sent to an SSL listener
+    # as 497; proxy that request to the same panel backend instead of returning
+    # "The plain HTTP request was sent to HTTPS port".
+    error_page 497 = @sg_gateway_plain_http_panel;
+    location @sg_gateway_plain_http_panel {
         proxy_pass http://127.0.0.1:$BACKEND_PORT;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto http;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
         proxy_read_timeout 120s;
     }
 
