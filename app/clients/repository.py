@@ -12,6 +12,7 @@ from app.security.tls import overview as tls_overview
 
 MAX_CLIENT_NAME_LENGTH = 80
 MAX_DEVICE_NAME_LENGTH = 60
+MAX_DEVICES_PER_CLIENT = 4
 PRIMARY_DEVICE_NAME = "Основной доступ"
 SUPPORTED_ENGINES = (
     "amneziawg",
@@ -589,7 +590,7 @@ def create_device(
             "SELECT COUNT(*) FROM devices WHERE client_id = ?",
             (client_id,),
         ).fetchone()[0]
-        if int(device_count) >= 4:
+        if int(device_count) >= MAX_DEVICES_PER_CLIENT:
             return None
         device_id = _create_device_rows(
             connection,
