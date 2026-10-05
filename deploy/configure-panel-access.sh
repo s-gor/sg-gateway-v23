@@ -189,6 +189,23 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    # SG_GATEWAY_02303_RESTORE_HTTP_TERMINAL_BRIDGE
+    # During Clients & Keys restore the panel may switch this port from HTTP
+    # to HTTPS while the already-open operation terminal is still polling.
+    # Keep only the opaque /operations/<job> terminal reachable over plaintext;
+    # every other plain-HTTP request to the TLS port remains rejected.
+    error_page 497 = @sg_gateway_restore_http_terminal;
+    location @sg_gateway_restore_http_terminal {
+        if (\$request_uri !~ "^/operations/[A-Za-z0-9._-]+(?:/status)?(?:\\?.*)?\$") { return 400; }
+        limit_except GET HEAD { deny all; }
+        proxy_pass http://127.0.0.1:$BACKEND_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto http;
+        proxy_read_timeout 120s;
+    }
     # SG_GATEWAY_02111_RESTORE_RESTART_PAGE_FIX
     error_page 502 503 504 =200 /__sg_gateway_restarting;
     location = /__sg_gateway_restarting {
