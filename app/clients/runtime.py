@@ -8,7 +8,10 @@ class ClientWorkflowError(RuntimeError):
 
 
 def _apply_clients_once() -> dict:
-    result = run_hostd_command("clients.apply", timeout=300)
+    try:
+        result = run_hostd_command("clients.apply", timeout=300)
+    except Exception as exc:
+        raise ClientWorkflowError(str(exc) or "Не удалось применить клиентские конфигурации") from exc
     payload = dict(result.payload)
     payload.setdefault("message", result.message)
     payload.setdefault("ok", result.status == "ok")

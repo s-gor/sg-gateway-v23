@@ -145,7 +145,12 @@
     }
     target.classList.remove('is-hidden');
     refresh.classList.add('is-hidden');
-    target.href = targetUrl;
+    target.href = data?.target_url || targetUrl;
+    if (isTlsSwitch && target.href && target.href !== '#') {
+      message.textContent = 'HTTPS включён. Открываю панель автоматически…';
+      window.setTimeout(() => window.location.replace(target.href), 900);
+      return;
+    }
     message.textContent = text;
   }
 
@@ -175,7 +180,7 @@
       badge.className = 'opjob-status is-' + data.status;
       if (data.status === 'success') {
         if (data.target_url) target.href = data.target_url;
-        markSuccess('Готово. Терминал завершён; результат откроется только по кнопке.', data);
+        markSuccess(isTlsSwitch ? 'HTTPS включён.' : 'Готово. Терминал завершён; результат откроется только по кнопке.', data);
         return;
       }
       if (data.status === 'failed') {
