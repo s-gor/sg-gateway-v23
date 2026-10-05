@@ -83,27 +83,11 @@
   let hadSuccessfulPoll = false;
   let redirectScheduled = false;
   let consecutiveFailures = 0;
-  let securePanelUrl = '';
-
-  function captureSecurePanelUrl(text) {
-    const match = String(text || '').match(/Адрес панели после переключения:\s*(https:\/\/[^\s]+)/i);
-    if (match) securePanelUrl = match[1].replace(/[.,;]+$/, '');
-    return securePanelUrl;
-  }
 
   function secureOperationUrl() {
-    const explicit = captureSecurePanelUrl(log?.textContent || '');
-    if (explicit) {
-      const base = new URL(explicit);
-      const current = new URL(window.location.href);
-      return new URL(current.pathname + current.search + current.hash, base.origin).toString();
-    }
-    if (!isTlsSwitch || !targetUrl) return '';
-    const resultUrl = new URL(targetUrl, window.location.href);
+    if (!(isTlsSwitch || isRestoreSwitch)) return '';
     const current = new URL(window.location.href);
     current.protocol = 'https:';
-    current.hostname = resultUrl.hostname;
-    current.port = resultUrl.port;
     return current.toString();
   }
 
@@ -191,7 +175,6 @@
       hadSuccessfulPoll = true;
       consecutiveFailures = 0;
       log.textContent = data.log || '';
-      captureSecurePanelUrl(data.log || '');
       log.scrollTop = log.scrollHeight;
       badge.textContent = data.status;
       badge.className = 'opjob-status is-' + data.status;
@@ -234,7 +217,6 @@
     if (nextUrl) window.location.assign(nextUrl);
     else window.location.reload();
   });
-  captureSecurePanelUrl(log?.textContent || '');
   log.scrollTop = log.scrollHeight;
   if (isPanelUpdate && ['success', 'failed'].includes(badge.textContent.trim())) {
     renderPanelResult({status: badge.textContent.trim(), update_result: {{ update|tojson if is_panel_update else '{}' }}});
