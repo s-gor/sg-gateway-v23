@@ -82,16 +82,16 @@ def _canonical_uri(profile_id: str, value: str) -> str:
 
 
 def _subscription_device_name(device: dict) -> str:
-    # Device identity must remain visible in a client-wide subscription.
-    # Hiding the primary name makes several VLESS/AWG profiles from different
-    # devices indistinguishable after import (TV/MOB/etc.).
+    if device.get("primary"):
+        return ""
     return str(device.get("name") or "").strip()
 
 
 def _profile_entry(client: Client, device, spec: tuple[str, ...]) -> dict:
     profile_id, _, export_kind, name, protocol, payload_kind = spec
-    device_name = str(getattr(device, "name", "") or "").strip()
-    display_name = f"{device_name} · {name}" if device_name else name
+    is_primary = bool(getattr(device, "is_primary", True))
+    device_name = "" if is_primary else str(getattr(device, "name", "") or "").strip()
+    display_name = f"{device_name}-{name}" if device_name else name
     entry = {
         "id": profile_id,
         "name": display_name,
@@ -134,7 +134,7 @@ def build_sg_subscription_document(client: Client) -> dict:
         is_primary = bool(device.is_primary)
         devices.append({
             "id": device.id,
-            "name": str(device.name or "").strip(),
+            "name": "" if is_primary else str(device.name or "").strip(),
             "primary": is_primary,
             "enabled": bool(device.enabled),
             "expires_at": device.expires_at,
@@ -245,21 +245,36 @@ def build_keenetic_subscription_body(client: Client, device_id: int) -> str:
 
 def _base_profile_name(profile: dict, device: dict) -> str:
     profile_id = str(profile.get("id") or "")
-    name = str(profile.get("name") or profile_id or "Профиль")
+    compact = {
+        "xray_reality_tcp": "VLESS",
+        "xray_xhttp_reality": "XHTTP",
+        "xray_xhttp_tls": "XHTTP-TLS",
+        "xray_hysteria2": "HYSTERIA2",
+        "amneziawg": "AWG",
+        "amneziawg3": "AWG3",
+        "amneziawg31": "AWG31",
+        "mieru": "MIERU",
+        "anytls": "ANYTLS",
+        "tuic": "TUIC",
+        "naiveproxy": "NAIVE",
+    }
+    if profile_id in compact:
+        return compact[profile_id]
+    name = str(profile.get("name") or profile_id or "PROFILE")
     device_name = _subscription_device_name(device)
-    prefix = f"{device_name} · " if device_name else ""
+    prefix = f"{device_name}-" if device_name else ""
     if prefix and name.startswith(prefix):
         return name[len(prefix):]
     return name
 
 
 def _subscription_label(client_name: str, device: dict, profile_name: str) -> str:
-    parts = [client_name]
+    parts = [str(client_name or "").strip()]
     device_name = _subscription_device_name(device)
     if device_name:
         parts.append(device_name)
-    parts.append(profile_name)
-    return " · ".join(parts)
+    parts.append(str(profile_name or "").strip())
+    return "-".join(part for part in parts if part)
 
 
 def _with_fragment(uri: str, label: str) -> str:
