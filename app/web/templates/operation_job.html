@@ -225,7 +225,7 @@
         message.textContent = 'Связь с задачей временно потеряна; повторяю…';
       }
     }
-    window.setTimeout(update, isTlsSwitch ? 1000 : 1800);
+    window.setTimeout(update, (isTlsSwitch || isRestoreSwitch) ? 300 : 1800);
   }
 
   target.href = targetUrl || '#';
@@ -240,7 +240,7 @@
     renderPanelResult({status: badge.textContent.trim(), update_result: {{ update|tojson if is_panel_update else '{}' }}});
     finished = true;
   } else if (!['success', 'failed'].includes(badge.textContent.trim())) {
-    window.setTimeout(update, 500);
+    window.setTimeout(update, isRestoreSwitch ? 150 : 500);
   }
 })();
 </script>
