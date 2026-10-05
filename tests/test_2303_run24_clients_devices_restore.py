@@ -35,7 +35,7 @@ def _make_db(path: Path, *, host: str, restored: bool) -> None:
         )
         con.execute(
             "INSERT INTO connection_settings(engine, enabled, host, port, config_json) "
-            "VALUES ('xray', 1, ?, 443, ?, CURRENT_TIMESTAMP) "
+            "VALUES ('xray', 1, ?, 443, ?) "
             "ON CONFLICT(engine) DO UPDATE SET enabled=1, host=excluded.host, port=excluded.port, config_json=excluded.config_json",
             (host, json.dumps({"security":"reality","public_key":"DEST-PUB","short_id":"0123456789abcdef"})),
         )
