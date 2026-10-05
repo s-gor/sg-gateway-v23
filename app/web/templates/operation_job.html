@@ -85,7 +85,7 @@
   let consecutiveFailures = 0;
 
   function secureOperationUrl() {
-    if (!(isTlsSwitch || isRestoreSwitch)) return '';
+    if (!isTlsSwitch) return '';
     const current = new URL(window.location.href);
     current.protocol = 'https:';
     return current.toString();
@@ -197,7 +197,7 @@
       message.textContent = 'Задача выполняется…';
     } catch (error) {
       consecutiveFailures += 1;
-      if ((isTlsSwitch || isRestoreSwitch) && secureOperationUrl() && (hadSuccessfulPoll || consecutiveFailures >= 2)) {
+      if (isTlsSwitch && secureOperationUrl() && (hadSuccessfulPoll || consecutiveFailures >= 2)) {
         continueTerminalOverHttps();
         return;
       }
@@ -208,7 +208,7 @@
         message.textContent = 'Связь с задачей временно потеряна; повторяю…';
       }
     }
-    window.setTimeout(update, (isTlsSwitch || isRestoreSwitch) ? 300 : 1800);
+    window.setTimeout(update, isTlsSwitch ? 300 : (isRestoreSwitch ? 300 : 1800));
   }
 
   target.href = targetUrl || '#';
