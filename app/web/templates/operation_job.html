@@ -192,8 +192,7 @@
       consecutiveFailures = 0;
       log.textContent = data.log || '';
       captureSecurePanelUrl(data.log || '');
-      captureSecurePanelUrl(log?.textContent || '');
-  log.scrollTop = log.scrollHeight;
+      log.scrollTop = log.scrollHeight;
       badge.textContent = data.status;
       badge.className = 'opjob-status is-' + data.status;
       if (data.status === 'success') {
@@ -235,6 +234,7 @@
     if (nextUrl) window.location.assign(nextUrl);
     else window.location.reload();
   });
+  captureSecurePanelUrl(log?.textContent || '');
   log.scrollTop = log.scrollHeight;
   if (isPanelUpdate && ['success', 'failed'].includes(badge.textContent.trim())) {
     renderPanelResult({status: badge.textContent.trim(), update_result: {{ update|tojson if is_panel_update else '{}' }}});
