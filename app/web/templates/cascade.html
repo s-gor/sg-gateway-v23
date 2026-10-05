@@ -209,14 +209,20 @@
               </form>
             </article>
 
-            <aside class="cs-exit-visual cs-client-readiness-visual cs-readiness-shell cs-readiness-shell-a" aria-label="Готовность Gateway A">
+            <aside class="cs-exit-visual cs-client-readiness-visual cs-readiness-shell cs-readiness-shell-a" aria-label="Готовность Gateway A" data-cascade-readiness-card="a">
               <div class="cs-exit-visual-head cs-a9-readiness-head">
                 <div>
                   <h3>Готовность Gateway A</h3>
                 </div>
-                <span class="cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
-                  {{ 'Включён' if cascade.enabled else ('Config готов' if cascade.configured else 'Ожидание') }}
-                </span>
+                <div class="cs-readiness-head-actions">
+                  <button class="button cs-readiness-refresh" type="button" data-cascade-readiness-refresh aria-label="Обновить готовность Gateway A">
+                    <span aria-hidden="true">↻</span>
+                    Обновить
+                  </button>
+                  <span class="cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
+                    {{ 'Включён' if cascade.enabled else ('Config готов' if cascade.configured else 'Ожидание') }}
+                  </span>
+                </div>
               </div>
 
               <div class="cs-exit-overview cs-client-readiness-overview">
@@ -508,14 +514,20 @@
               </div>
             </article>
 
-            <aside class="cs-exit-visual cs-readiness-shell cs-readiness-shell-b" aria-label="Готовность Gateway B">
+            <aside class="cs-exit-visual cs-readiness-shell cs-readiness-shell-b" aria-label="Готовность Gateway B" data-cascade-readiness-card="b">
               <div class="cs-exit-visual-head cs-a9-readiness-head">
                 <div>
                   <h3>Готовность Gateway B</h3>
                 </div>
-                <span class="cs-route-state {{ 'is-ok' if cascade_server.ready else ('is-warn' if cascade_server.configured else '') }}">
-                  {{ 'Готов' if cascade_server.ready else ('Настраивается' if cascade_server.configured else 'Ожидание') }}
-                </span>
+                <div class="cs-readiness-head-actions">
+                  <button class="button cs-readiness-refresh" type="button" data-cascade-readiness-refresh aria-label="Обновить готовность Gateway B">
+                    <span aria-hidden="true">↻</span>
+                    Обновить
+                  </button>
+                  <span class="cs-route-state {{ 'is-ok' if cascade_server.ready else ('is-warn' if cascade_server.configured else '') }}">
+                    {{ 'Готов' if cascade_server.ready else ('Настраивается' if cascade_server.configured else 'Ожидание') }}
+                  </span>
+                </div>
               </div>
 
               <div class="cs-exit-overview">
