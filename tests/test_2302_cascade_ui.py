@@ -216,8 +216,8 @@ def test_gateway_a_channels_and_mode_share_one_control():
     assert 'id="cascade-mode"' in template
     assert "data-cascade-grid-form" in template
     assert '<input type="hidden" name="mode" value="priority">' in template
-    assert "cs-grid12-priority-title" in template
-    assert ">Приоритет</span>" in template
+    assert "cs-grid12-priority-title" not in template
+    assert ">Приоритет</span>" not in template
     assert ">Авто<" not in template
     assert ">Вручную<" not in template
 
@@ -301,7 +301,7 @@ def test_gateway_a_toolbar_is_fixed_to_priority_mode():
     assert "cs-grid12-top-actions" in client_part
     assert ">Сохранить</button>" in client_part
     assert ">Обновить B</button>" in client_part
-    assert ">Приоритет</span>" in client_part
+    assert ">Приоритет</span>" not in client_part
     assert 'value="auto"' not in client_part
     assert 'value="manual"' not in client_part
 
@@ -313,10 +313,11 @@ def test_grid12_script_has_no_manual_mode_dependency():
     assert 'selectedMode === "manual"' not in grid
 
 
-def test_priority_label_is_plain_text_not_a_mode_pill():
+def test_priority_label_is_removed_from_gateway_a_toolbar():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
-    assert '<span class="cs-grid12-priority-title">Приоритет</span>' in client_part
+    assert '<span class="cs-grid12-priority-title">Приоритет</span>' not in client_part
+    assert "cs-grid12-priority-title" not in client_part
     assert "cs-commandbar-mode" not in client_part
 
 
@@ -327,7 +328,7 @@ def test_unified_control_has_no_mode_switcher():
     assert "cs-priority-list" not in template
     client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
     assert "cs-commandbar-mode" not in client_part
-    assert "cs-grid12-priority-title" in client_part
+    assert "cs-grid12-priority-title" not in client_part
 
 
 def test_grid12_channel_cards_are_compact():
