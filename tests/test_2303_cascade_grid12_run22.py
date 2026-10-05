@@ -13,7 +13,7 @@ def test_run22_grid12_template_contract():
     assert client_part.count("data-cascade-grid-slot") == 1  # emitted by the 6x2 Jinja loop
     assert "{% set grid_left = ['awg31','reality_tcp','xhttp_reality','mieru',none,none] %}" in client_part
     assert "{% set grid_right = ['anytls','tuic','naiveproxy','xhttp_tls','hysteria2','sgnet'] %}" in client_part
-    assert '<span class="cs-grid12-priority-title">Приоритет</span>' in client_part
+    assert '<span class="cs-grid12-priority-title">Приоритет</span>' not in client_part
     assert ">Сохранить</button>" in client_part
     assert ">Обновить B</button>" in client_part
     assert ">Авто<" not in client_part
@@ -43,7 +43,7 @@ def test_run22_grid12_css_is_two_columns_of_six_slots():
     assert "grid-template-columns:1fr 1fr" in grid
     assert "grid-template-rows:repeat(6,42px)" in grid
     assert ".cs-grid12-card.is-selected" in grid
-    assert ".cs-grid12-priority-title" in grid
+    assert ".cs-grid12-top-actions" in grid
 
 
 def test_run22_default_no_tls_quartet_order():
