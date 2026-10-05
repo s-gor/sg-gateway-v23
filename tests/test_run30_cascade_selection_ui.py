@@ -2,7 +2,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 JS = (ROOT / "app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
-HTML = (ROOT / "app/web/templates/cascade.html").read_text(encoding="utf-8")\nCSS = (ROOT / "app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
+HTML = (ROOT / "app/web/templates/cascade.html").read_text(encoding="utf-8")
+CSS = (ROOT / "app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
 
 def test_checkbox_change_syncs_selection_and_hidden_order() -> None:
