@@ -1880,9 +1880,17 @@ def _apply_awg31_runtime() -> EngineResult:
 
 
 def _changed_engines() -> set[str]:
-    """Return only engines with credentials that still need applying."""
+    """Return runtimes explicitly dirtied by mutations plus pending credentials.
+
+    The durable dirty table is required for delete/disable operations: after a
+    row is removed there may be no credential left whose status can reveal
+    which shared runtime still contains stale state.
+    """
     with connect() as connection:
-        rows = connection.execute(
+        dirty = connection.execute(
+            "SELECT engine FROM runtime_dirty_engines"
+        ).fetchall()
+        pending = connection.execute(
             """
             SELECT DISTINCT dc.engine
             FROM device_credentials dc
@@ -1893,7 +1901,27 @@ def _changed_engines() -> set[str]:
               AND dc.status NOT IN ('applied', 'disabled')
             """
         ).fetchall()
-    return {str(row["engine"]) for row in rows}
+    return {
+        str(row["engine"])
+        for row in [*dirty, *pending]
+        if str(row["engine"]).strip()
+    }
+
+
+def _clear_runtime_dirty(engines) -> None:
+    clean = sorted({str(engine).strip() for engine in engines if str(engine).strip()})
+    if not clean:
+        return
+    placeholders = ",".join("?" for _ in clean)
+    with connect() as connection:
+        connection.execute(
+            f"DELETE FROM runtime_dirty_engines WHERE engine IN ({placeholders})",
+            clean,
+        )
+
+
+def _clear_successful_runtime_dirty(results: list[EngineResult]) -> None:
+    _clear_runtime_dirty(result.engine for result in results if result.ok)
 
 
 def apply_changed_clients() -> dict[str, Any]:
@@ -1951,6 +1979,7 @@ def apply_changed_clients() -> dict[str, Any]:
             optional_results.append(_apply_sgclient())
 
         results = critical_results + optional_results
+        _clear_successful_runtime_dirty(results)
         ok = all(result.ok for result in critical_results)
         warnings = [result.message for result in optional_results if not result.ok]
         message = "; ".join(result.message for result in results) or "Изменения применены"
@@ -2032,6 +2061,7 @@ def apply_all_clients() -> dict[str, Any]:
         optional_results.append(_apply_sgclient())
 
         results = critical_results + optional_results
+        _clear_successful_runtime_dirty(results)
         ok = all(result.ok for result in critical_results)
         warnings = [
             result.message
