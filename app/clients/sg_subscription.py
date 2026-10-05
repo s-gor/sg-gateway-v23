@@ -302,9 +302,16 @@ def _config_device_label(client_name: str, device: dict) -> str:
 def _config_marker(profile: dict, device: dict, client_name: str) -> str:
     raw = str(profile.get("config") or "").encode("utf-8")
     encoded = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    profile_id = str(profile.get("id") or "")
+    compact_name = _compact_profile_name(
+        profile_id,
+        str(profile.get("name") or profile_id or "PROFILE"),
+    )
+    device_name = _subscription_device_name(device)
+    visible_name = f"{device_name}-{compact_name}" if device_name else compact_name
     metadata = {
         "profile": profile.get("id"),
-        "name": profile.get("name"),
+        "name": visible_name,
         "device_id": device.get("id"),
         "device": _config_device_label(client_name, device),
         "encoding": "base64url",
