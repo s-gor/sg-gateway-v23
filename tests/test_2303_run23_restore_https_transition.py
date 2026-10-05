@@ -17,19 +17,19 @@ def test_run23_full_restore_is_treated_as_https_switch():
     assert "continueTerminalOverHttps()" in source
 
 
-def test_run23_restore_captures_secure_panel_url_from_live_log():
+def test_run23_restore_keeps_https_transition_support():
     source = _source()
-    assert "function captureSecurePanelUrl(text)" in source
-    assert "Адрес панели после переключения:" in source
-    assert "https:\\/\\/" in source
-    assert "securePanelUrl = match[1]" in source
-
-
-def test_run23_restore_rebuilds_same_operation_path_on_secure_origin():
-    source = _source()
+    assert "const isRestoreSwitch = root.dataset.kind === 'full_backup_restore';" in source
     assert "function secureOperationUrl()" in source
-    assert "new URL(current.pathname + current.search + current.hash, base.origin)" in source
+    assert "current.protocol = 'https:';" in source
     assert "window.location.replace(nextUrl)" in source
+
+
+def test_run24_restore_does_not_switch_to_domain_from_restore_log():
+    source = _source()
+    assert "captureSecurePanelUrl" not in source
+    assert "securePanelUrl" not in source
+    assert "new URL(current.pathname + current.search + current.hash, base.origin)" not in source
 
 
 def test_run23_restore_refresh_button_prefers_secure_operation_url():
