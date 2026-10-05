@@ -1875,7 +1875,7 @@ def create_app() -> Flask:
                 str(result.get("message") or "Новый доступ создан и применён."),
                 "success",
             )
-        except ClientWorkflowError as exc:
+        except Exception as exc:
             flash(_rollback_client_change(snapshot, exc), "error")
         return redirect(url_for("client_detail", client_id=client_id) + f"#device-{device_id}")
 
