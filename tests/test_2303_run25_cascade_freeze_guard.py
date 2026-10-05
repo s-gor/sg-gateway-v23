@@ -5,8 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Exact Git blob ids from checkpoint/2303-run22-cascade-grid12-green.
-# Restore work must not alter these Cascade/runtime/UI files.
+# Exact Git blob ids for the protected Cascade baseline.
+# Backend/runtime remain on the RUN22 baseline; the three web UI files include
+# the intentional RUN31 selection/partial-refresh visual changes.
 FROZEN = {
     "app/main.py": "f6a09c382c92a28e7cc2a6085d5448e78b0a6ffd",
     "app/cascade/__init__.py": "a3d7ff487628322d0ef18d61f327892b6c692129",
@@ -21,9 +22,9 @@ FROZEN = {
     "app/cascade/runtime_helper.py": "c641d189dd8619436fe5013b887417338a54c427",
     "app/cascade/sidecar.py": "ddbe3ab24db3f73b7b91c9de188703242609e685",
     "app/routing/runtime.py": "12e02562982bcbb6ddadb5098362f15e7b215308",
-    "app/web/templates/cascade.html": "0621f0462aba5b75bdb5d8a264379572cb802ee5",
-    "app/web/static/sg-cascade-v23-02.js": "a569d08dc06b544143914ee87c9a787e3aa2659e",
-    "app/web/static/sg-ui-cascade-v23-02.css": "eed0c56eddd3e9bc849c653c202c0598e5fb62f1",
+    "app/web/templates/cascade.html": "2549e39af3716e939d5a83a9b7d74e9196f5bf3d",
+    "app/web/static/sg-cascade-v23-02.js": "0e3e1f3ed313506c5c7552650d96371a84a5e430",
+    "app/web/static/sg-ui-cascade-v23-02.css": "67381cb6bad4cab3e4d04e82811937415ac1103c",
 }
 
 
