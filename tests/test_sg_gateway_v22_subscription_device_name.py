@@ -178,8 +178,8 @@ def test_native_subscription_profile_names_distinguish_added_devices(monkeypatch
         if line.startswith("vless://")
     ]
     assert labels == [
-        "Test9 · VLESS Reality TCP",
-        "Test9 · Планшет · VLESS Reality TCP",
+        "Test9-VLESS",
+        "Test9-Планшет-VLESS",
     ]
-    assert "Планшет · Планшет" not in decoded
+    assert "Планшет-Планшет" not in decoded
 
