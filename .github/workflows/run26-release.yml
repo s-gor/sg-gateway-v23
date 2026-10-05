@@ -1,0 +1,45 @@
+name: SG-Gateway RUN26 Release
+
+on:
+  push:
+    branches: [ci/2303-26-restore-terminal-497-green]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Python 3.14
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build verified RUN26
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+        run: |
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 26-SG-Gateway-0.1.0-023.03-RESTORE-TERMINAL-497-GREEN.run
+          sha256sum 26-SG-Gateway-0.1.0-023.03-RESTORE-TERMINAL-497-GREEN.run > 26-SG-Gateway-0.1.0-023.03-RESTORE-TERMINAL-497-GREEN-SHA256.txt
+          cat 26-SG-Gateway-0.1.0-023.03-RESTORE-TERMINAL-497-GREEN-SHA256.txt
+
+      - name: Publish private release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete run26-restore-terminal-497-green --cleanup-tag -y || true
+          gh release create run26-restore-terminal-497-green             --target "${GITHUB_SHA}"             --title "SG-Gateway 23.03 RUN26 Restore RUN22 Clean Green"             --notes "RUN26 is the clean RUN22 Cascade baseline with restore experiments from RUN23/RUN24 removed and Cascade files frozen by CI."             26-SG-Gateway-0.1.0-023.03-RESTORE-TERMINAL-497-GREEN.run             26-SG-Gateway-0.1.0-023.03-RESTORE-TERMINAL-497-GREEN-SHA256.txt
