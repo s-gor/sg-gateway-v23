@@ -61,6 +61,9 @@ jobs:
       - name: Print RUN 18 changed-source hashes
         run: sha256sum hostd/sg_hostd/disk_cleanup.py tests/test_sg_gateway_v22_disk_cleanup.py
 
+      - name: Print RUN 31 changed-source hashes
+        run: sha256sum app/web/templates/cascade.html app/web/static/sg-cascade-v23-02.js app/web/static/sg-ui-cascade-v23-02.css tests/test_run30_cascade_selection_ui.py
+
       - name: Verify source integrity
         run: |
           python - <<'PY'
