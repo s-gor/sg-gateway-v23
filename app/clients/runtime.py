@@ -8,21 +8,28 @@ class ClientWorkflowError(RuntimeError):
     pass
 
 
-def _has_changed_credentials() -> bool:
+def _has_runtime_changes() -> bool:
     init_db()
     with connect() as connection:
         row = connection.execute(
             """
-            SELECT 1
-            FROM device_credentials dc
-            JOIN devices d ON d.id = dc.device_id
-            JOIN clients c ON c.id = d.client_id
-            WHERE c.enabled = 1
-              AND d.enabled = 1
-              AND dc.status NOT IN ('applied', 'disabled')
+            SELECT 1 FROM runtime_dirty_engines
             LIMIT 1
             """
         ).fetchone()
+        if row is None:
+            row = connection.execute(
+                """
+                SELECT 1
+                FROM device_credentials dc
+                JOIN devices d ON d.id = dc.device_id
+                JOIN clients c ON c.id = d.client_id
+                WHERE c.enabled = 1
+                  AND d.enabled = 1
+                  AND dc.status NOT IN ('applied', 'disabled')
+                LIMIT 1
+                """
+            ).fetchone()
     return row is not None
 
 
@@ -45,13 +52,11 @@ def _apply_clients_once(*, changed_only: bool = False) -> dict:
 def apply_clients_runtime(*, stabilize: bool = False) -> dict:
     """Apply client runtime and optionally require a convergence pass.
 
-    A freshly created client immediately after clean install may race with the
-    runtime reload chain: the first full apply can return success before every
-    live backend has settled on the new credentials.  Client creation therefore
-    requires two consecutive successful full-catalogue applies.  Existing edit,
-    manual apply and rollback flows keep the established single-apply behavior.
+    Client mutations use the durable dirty-engine journal so only affected
+    shared runtimes are rebuilt.  The optional convergence pass is preserved
+    for create flows but normally becomes a changed-only no-op after pass 1.
     """
-    changed_only = _has_changed_credentials()
+    changed_only = _has_runtime_changes()
     first = _apply_clients_once(changed_only=changed_only)
     if not stabilize:
         return first
