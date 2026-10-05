@@ -7,6 +7,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from flask import Flask, Response, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
+MAX_DEVICES_PER_CLIENT = 4
+
 from app.clients.access import build_access_cards
 from app.clients.exports import (
     build_awg_config,
@@ -1613,6 +1615,8 @@ def create_app() -> Flask:
             active_page="clients",
             client=client,
             devices=devices,
+            max_devices=MAX_DEVICES_PER_CLIENT,
+            can_add_device=len(devices) < MAX_DEVICES_PER_CLIENT,
             device_views=device_views,
             primary_view=primary_view,
             xray_profiles=xray_state,
@@ -1840,6 +1844,12 @@ def create_app() -> Flask:
         client = get_client(client_id)
         if client is None:
             abort(404)
+        if len(list_devices(client_id)) >= MAX_DEVICES_PER_CLIENT:
+            flash(
+                f"Лимит устройств для одного клиента — {MAX_DEVICES_PER_CLIENT}. Удалите ненужное устройство перед добавлением нового.",
+                "error",
+            )
+            return redirect(url_for("client_detail", client_id=client_id))
         snapshot = snapshot_client(client_id)
         protocols = _prepare_client_protocols(request.form.getlist("protocols"))
         access = ",".join(protocols)
