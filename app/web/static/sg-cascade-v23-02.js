@@ -718,3 +718,75 @@
   ensureFourSelected();
   sync();
 })();
+
+
+(() => {
+  "use strict";
+
+  const CARD_SELECTOR = "[data-cascade-readiness-card]";
+  const BUTTON_SELECTOR = "[data-cascade-readiness-refresh]";
+  let busy = false;
+
+  const currentCard = () => document.querySelector(CARD_SELECTOR);
+
+  async function refreshReadiness(manual = false) {
+    if (busy || document.hidden) return;
+    const card = currentCard();
+    if (!(card instanceof HTMLElement)) return;
+
+    const button = card.querySelector(BUTTON_SELECTOR);
+    busy = true;
+    if (button instanceof HTMLButtonElement) {
+      button.disabled = true;
+      button.classList.add("is-loading");
+    }
+
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("_cascade", String(Date.now()));
+
+      const response = await fetch(url.toString(), {
+        method: "GET",
+        headers: {"X-Requested-With": "SG-Cascade-Refresh"},
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const html = await response.text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const fresh = doc.querySelector(CARD_SELECTOR);
+      const live = currentCard();
+      if (!(fresh instanceof HTMLElement) || !(live instanceof HTMLElement)) {
+        throw new Error("Cascade readiness card not found");
+      }
+
+      live.innerHTML = fresh.innerHTML;
+      if (manual) {
+        const activeButton = currentCard()?.querySelector(BUTTON_SELECTOR);
+        if (activeButton instanceof HTMLButtonElement) {
+          activeButton.classList.add("is-refreshed");
+          window.setTimeout(() => activeButton.classList.remove("is-refreshed"), 650);
+        }
+      }
+    } catch (error) {
+      console.warn("SG-Gateway Cascade readiness refresh:", error);
+    } finally {
+      const activeButton = currentCard()?.querySelector(BUTTON_SELECTOR);
+      if (activeButton instanceof HTMLButtonElement) {
+        activeButton.disabled = false;
+        activeButton.classList.remove("is-loading");
+      }
+      busy = false;
+    }
+  }
+
+  document.addEventListener("click", event => {
+    const button = event.target instanceof Element ? event.target.closest(BUTTON_SELECTOR) : null;
+    if (!(button instanceof HTMLButtonElement)) return;
+    event.preventDefault();
+    refreshReadiness(true);
+  });
+
+  window.setInterval(() => refreshReadiness(false), 15000);
+})();
