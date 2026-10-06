@@ -1,6 +1,6 @@
 {
-  "build": "CLEAN-02304-02",
-  "channel": "clean-02304-02",
+  "build": "CLEAN-02304-04",
+  "channel": "clean-02304-04",
   "client_access_model": {
     "hysteria_auth_per_device": true,
     "independent_enable_disable": true,
@@ -279,7 +279,7 @@
     },
     "panel": {
       "automatic_rollback": true,
-      "channel": "clean-02304-02",
+      "channel": "clean-02304-04",
       "full_code_backup": true,
       "health_checks": [
         "sg-hostd",
@@ -293,7 +293,7 @@
         "cores"
       ],
       "requirements_change_blocks_panel_only_update": true,
-      "source": "github-clean-02304-02",
+      "source": "github-clean-02304-04",
       "staging": true
     }
   },
