@@ -2,12 +2,18 @@
 {% block title %}Connections · SG-Gateway{% endblock %}
 {% block content %}
 <header class="page-head">
-  <div><h1>Connections</h1><p>Транспортные протоколы. Reality в новой панели не используется.</p></div>
+  <div><h1>Connections</h1><p>Рабочие транспортные профили. Reality в новой панели не используется.</p></div>
   <div class="page-kpis">
-    <span class="mini-kpi"><strong>{{ connections.active_count }}</strong> активны</span>
-    {% if connections.warning_count %}<span class="mini-kpi warn"><strong>{{ connections.warning_count }}</strong> требуют TLS</span>{% endif %}
+    <span class="mini-kpi"><strong>{{ connections.active_count }}</strong> готовы</span>
+    <span class="mini-kpi"><strong>{{ connections.off_count }}</strong> выключены</span>
+    {% if connections.warning_count %}<span class="mini-kpi warn"><strong>{{ connections.warning_count }}</strong> требуют внимания</span>{% endif %}
   </div>
 </header>
+<section class="panel connection-summary">
+  <div><span class="metric-label">HTTPS / TLS</span><strong>{{ 'READY' if connections.https_ready else 'NOT READY' }}</strong></div>
+  <div><span class="metric-label">Domain</span><strong>{{ connections.domain }}</strong></div>
+  <div><span class="metric-label">Reality</span><strong>Не используется</strong></div>
+</section>
 <section class="protocol-grid">
   {% for item in connections.protocols %}
   <article class="panel protocol-card">
@@ -17,11 +23,13 @@
       <span class="transport">{{ item.transport }}</span>
     </div>
     <div class="protocol-port">{{ item.port }}</div>
+    <div class="endpoint-line">{{ item.endpoint }}</div>
     <p>{{ item.note }}</p>
-    <div class="card-actions">
-      <button class="btn secondary" disabled>Проверить</button>
-      <button class="btn secondary" disabled>Операции</button>
+    <div class="protocol-meta">
+      <span>Состояние</span><strong>{{ item.state|upper }}</strong>
+      {% if item.tls_required %}<span>TLS</span><strong>{{ 'READY' if item.tls_ready else 'REQUIRED' }}</strong>{% endif %}
     </div>
+    <div class="card-actions"><button class="btn secondary" disabled>Проверить</button><button class="btn secondary" disabled>Операции</button></div>
   </article>
   {% endfor %}
 </section>
