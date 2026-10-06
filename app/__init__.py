@@ -1,1 +1,0 @@
-"""SG-Gateway application package."""
