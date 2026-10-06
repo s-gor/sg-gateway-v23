@@ -1,22 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Security · SG-Gateway{% endblock %}
 {% block content %}
-<header class="page-head"><div><h1>Security</h1><p>TLS, пароль панели и внешний доступ.</p></div></header>
+<header class="page-head"><div><h1>Security</h1><p>Доступ к панели и HTTPS без лишних системных деталей.</p></div></header>
 <section class="security-grid">
   <article class="panel">
     <div class="eyebrow">PANEL</div><h2>Доступ к панели</h2>
     <div class="detail-row"><span>Host</span><strong>{{ security.panel.host }}</strong></div>
     <div class="detail-row"><span>Port</span><strong>{{ security.panel.port }}</strong></div>
     <div class="detail-row"><span>Environment</span><strong>{{ security.panel.environment }}</strong></div>
-    <div class="detail-row"><span>Пароль</span><strong>{{ 'Стандартный' if security.panel.password_default else 'Изменён' }}</strong></div>
+    <div class="detail-row"><span>Пароль</span><strong>{{ 'Нужно изменить' if security.panel.password_default else 'Изменён' }}</strong></div>
     <div class="card-actions"><button class="btn secondary" disabled>Сменить пароль</button></div>
   </article>
   <article class="panel">
     <div class="protocol-top"><span class="health-dot status-{{ 'ok' if security.tls.ready else 'warning' }}"></span><div><div class="eyebrow">TLS</div><h2>HTTPS</h2></div></div>
     <div class="detail-row"><span>Domain</span><strong>{{ security.tls.domain }}</strong></div>
+    <div class="detail-row"><span>URL</span><strong>{{ security.tls.public_url }}</strong></div>
+    <div class="detail-row"><span>Nginx</span><strong>{{ 'ACTIVE' if security.tls.nginx_active else 'OFF' }}</strong></div>
+    <div class="detail-row"><span>Certbot timer</span><strong>{{ 'ACTIVE' if security.tls.certbot_timer else 'OFF' }}</strong></div>
     <div class="detail-row"><span>Issuer</span><strong>{{ security.tls.issuer }}</strong></div>
     <div class="detail-row"><span>Expires</span><strong>{{ security.tls.expires }}</strong></div>
-    <div class="card-actions"><button class="btn secondary" disabled>Проверить</button><button class="btn secondary" disabled>Обновить</button></div>
+    {% if security.tls.days_left is not none %}<div class="detail-row"><span>Осталось</span><strong>{{ security.tls.days_left }} дней</strong></div>{% endif %}
+    <div class="notice-line">{{ security.tls.last_message }}</div>
+    <div class="card-actions"><button class="btn secondary" disabled>Проверить DNS</button><button class="btn primary" disabled>{{ 'Обновить' if security.tls.ready else 'Настроить HTTPS' }}</button></div>
   </article>
 </section>
 {% endblock %}
