@@ -125,3 +125,19 @@ def test_primary_templates_are_populated():
     for name, marker in required.items():
         text = (root / name).read_text(encoding="utf-8")
         assert marker in text, (name, marker)
+
+
+def test_all_pages_share_compact_connections_visual_language():
+    root = Path(__file__).resolve().parents[1]
+    css = (root / "app" / "panel24" / "static" / "panel.css").read_text(encoding="utf-8")
+
+    for marker in (
+        ".resource-card{min-height:168px",
+        ".device-grid{grid-template-columns:repeat(3",
+        ".protocol-grid:not(.compact-grid){grid-template-columns:repeat(4",
+        ".routing-template-grid{grid-template-columns:repeat(3",
+        ".channel-grid{grid-template-columns:repeat(3",
+        ".help-grid{grid-template-columns:repeat(4",
+        ".maintenance-grid{grid-template-columns:repeat(3",
+    ):
+        assert marker in css, marker
