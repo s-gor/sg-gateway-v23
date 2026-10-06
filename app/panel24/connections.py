@@ -3,7 +3,7 @@ from __future__ import annotations
 from app.connections.public_endpoint import public_host
 from app.connections.settings import list_connection_settings
 from app.security.tls import overview as tls_overview
-from app.naiveproxy.runtime import PUBLIC_TCP_PORT as NAIVE_PUBLIC_PORT
+from app.single_edge import PUBLIC_TCP_PORT, PUBLIC_UDP_PORT
 
 
 def _state(enabled: bool, ready: bool = True) -> str:
@@ -33,18 +33,15 @@ def build_connections_view() -> dict:
     mihomo = settings.get("mihomo")
     xray = settings.get("xray")
     naive = settings.get("naiveproxy")
-    mihomo_cfg = dict(getattr(mihomo, "config", {}) or {})
-    xray_cfg = dict(getattr(xray, "config", {}) or {})
 
     specs = [
-        ("awg31","AmneziaWG 3.1","AWG","UDP",int(getattr(awg,"port",587) if awg else 587),bool(getattr(awg,"enabled",False)),True,"Основной UDP-транспорт."),
-        ("mieru","Mieru","Mihomo","TCP",int(mihomo_cfg.get("mieru_port") or getattr(mihomo,"port",443) or 443),bool(getattr(mihomo,"enabled",False)),True,"Отдельный listener Mihomo."),
-        ("anytls","AnyTLS","sing-box","TCP/TLS",int(mihomo_cfg.get("anytls_port") or 443),bool(getattr(mihomo,"enabled",False)),https_ready,"TLS-транспорт sing-box."),
-        ("tuic","TUIC v5","sing-box","UDP/TLS",int(mihomo_cfg.get("tuic_port") or 443),bool(getattr(mihomo,"enabled",False)),https_ready,"QUIC-транспорт sing-box."),
-        ("hysteria2","Hysteria 2","Xray","UDP/TLS",int(xray_cfg.get("hysteria2_port") or 443),bool(getattr(xray,"enabled",False)),https_ready,"UDP/TLS профиль Xray."),
-        ("xhttp_tls","XHTTP TLS","Xray","TCP/TLS",int(xray_cfg.get("xhttp_tls_port") or 443),bool(getattr(xray,"enabled",False)),https_ready,"XHTTP через обычный TLS."),
-        ("xhttp_reality","XHTTP Reality","Xray","TCP/Reality",int(xray_cfg.get("xhttp_reality_port") or getattr(xray,"port",443) or 443),bool(getattr(xray,"enabled",False)),True,"XHTTP Reality остаётся как отдельный профиль."),
-        ("naiveproxy","NaiveProxy","NaiveProxy","TCP/TLS",NAIVE_PUBLIC_PORT,bool(getattr(naive,"enabled",False)),https_ready,"NaiveProxy через общий внешний TCP 443."),
+        ("awg31","AmneziaWG 3.1","AWG","UDP",PUBLIC_UDP_PORT,bool(getattr(awg,"enabled",False)),True,"UDP через общий Single Edge."),
+        ("mieru","Mieru","Mihomo","TCP",PUBLIC_TCP_PORT,bool(getattr(mihomo,"enabled",False)),True,"TCP через общий Single Edge."),
+        ("anytls","AnyTLS","sing-box","TCP/TLS",PUBLIC_TCP_PORT,bool(getattr(mihomo,"enabled",False)),https_ready,"TLS через общий TCP/443."),
+        ("tuic","TUIC v5","sing-box","UDP/TLS",PUBLIC_UDP_PORT,bool(getattr(mihomo,"enabled",False)),https_ready,"QUIC через общий UDP/443."),
+        ("hysteria2","Hysteria 2","Xray","UDP/TLS",PUBLIC_UDP_PORT,bool(getattr(xray,"enabled",False)),https_ready,"UDP/TLS через общий UDP/443."),
+        ("xhttp_tls","XHTTP TLS","Xray","TCP/TLS",PUBLIC_TCP_PORT,bool(getattr(xray,"enabled",False)),https_ready,"XHTTP через обычный TLS."),
+        ("naiveproxy","NaiveProxy","NaiveProxy","TCP/TLS",PUBLIC_TCP_PORT,bool(getattr(naive,"enabled",False)),https_ready,"NaiveProxy через общий TCP/443."),
     ]
 
     protocols = []
@@ -64,9 +61,9 @@ def build_connections_view() -> dict:
             "endpoint":_endpoint(source, port),
             "state":_state(enabled, ready),
             "note":note,
-            "tls_required": transport.endswith("TLS"),
-            "tls_ready": https_ready if transport.endswith("TLS") else True,
-            "reserved": False,
+            "tls_required":transport.endswith("TLS"),
+            "tls_ready":https_ready if transport.endswith("TLS") else True,
+            "reserved":False,
         })
 
     protocols.append({
@@ -75,9 +72,9 @@ def build_connections_view() -> dict:
         "engine":"SG",
         "transport":"RESERVED",
         "port":"—",
-        "endpoint":"Зарезервировано",
+        "endpoint":"Резерв",
         "state":"reserved",
-        "note":"Резервный слот под SG-Net. Backend пока не подключён.",
+        "note":"Слот зарезервирован под SG-Net.",
         "tls_required":False,
         "tls_ready":True,
         "reserved":True,
@@ -90,5 +87,5 @@ def build_connections_view() -> dict:
         "active_count":sum(1 for x in protocols if x["state"]=="ok"),
         "warning_count":sum(1 for x in protocols if x["state"]=="warning"),
         "off_count":sum(1 for x in protocols if x["state"]=="off"),
-        "reserved_count":sum(1 for x in protocols if x["reserved"]),
+        "reserved_count":1,
     }
