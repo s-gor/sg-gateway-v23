@@ -1,18 +1,35 @@
 from flask import Blueprint, render_template
 
 from app.panel24.system import build_system_view
+from app.panel24.connections import build_connections_view
+from app.panel24.clients import build_clients_view
+from app.panel24.outbounds import build_outbounds_view
+from app.panel24.routing import build_routing_view
+from app.panel24.cascade import build_cascade_view
+from app.panel24.security import build_security_view
+from app.panel24.maintenance import build_maintenance_view
+from app.panel24.help_view import build_help_view
 
 PAGES = (
-    ("system", "System", "Состояние сервера"),
-    ("connections", "Connections", "Транспортные протоколы"),
-    ("clients", "Clients", "Клиенты и устройства"),
-    ("outbounds", "Outbounds", "Выходные подключения"),
-    ("routing", "Routing", "Маршрутизация"),
-    ("cascade", "Cascade", "Каскад Gateway A → Gateway B"),
-    ("security", "Security", "TLS и доступ"),
-    ("maintenance", "Maintenance", "Резервные копии и обслуживание"),
-    ("help", "Практическая справка", "Краткие инструкции"),
+    ("system", "System"),
+    ("connections", "Connections"),
+    ("clients", "Clients"),
+    ("outbounds", "Outbounds"),
+    ("routing", "Routing"),
+    ("cascade", "Cascade"),
+    ("security", "Security"),
+    ("maintenance", "Maintenance"),
+    ("help", "Практическая справка"),
 )
+
+
+def _render(template: str, active_page: str, **context):
+    return render_template(
+        template,
+        active_page=active_page,
+        pages=PAGES,
+        **context,
+    )
 
 
 def create_panel24_blueprint() -> Blueprint:
@@ -24,35 +41,41 @@ def create_panel24_blueprint() -> Blueprint:
         static_url_path="/panel24-static",
     )
 
-    @bp.get("/panel24-preview")
-    @bp.get("/panel24-preview/system")
-    def preview_system():
-        return render_template(
-            "system.html",
-            active_page="system",
-            pages=PAGES,
-            system=build_system_view(),
-        )
+    @bp.get("/panel24")
+    @bp.get("/panel24/system")
+    def system():
+        return _render("system.html", "system", system=build_system_view())
 
-    for key, title, subtitle in PAGES:
-        if key == "system":
-            continue
-        endpoint = f"preview_{key}"
+    @bp.get("/panel24/connections")
+    def connections():
+        return _render("connections.html", "connections", connections=build_connections_view())
 
-        def view(key=key, title=title, subtitle=subtitle):
-            return render_template(
-                "page.html",
-                active_page=key,
-                page_title=title,
-                page_subtitle=subtitle,
-                pages=PAGES,
-            )
+    @bp.get("/panel24/clients")
+    def clients():
+        return _render("clients.html", "clients", clients=build_clients_view())
 
-        bp.add_url_rule(
-            f"/panel24-preview/{key}",
-            endpoint=endpoint,
-            view_func=view,
-            methods=["GET"],
-        )
+    @bp.get("/panel24/outbounds")
+    def outbounds():
+        return _render("outbounds.html", "outbounds", outbounds=build_outbounds_view())
+
+    @bp.get("/panel24/routing")
+    def routing():
+        return _render("routing.html", "routing", routing=build_routing_view())
+
+    @bp.get("/panel24/cascade")
+    def cascade():
+        return _render("cascade.html", "cascade", cascade=build_cascade_view())
+
+    @bp.get("/panel24/security")
+    def security():
+        return _render("security.html", "security", security=build_security_view())
+
+    @bp.get("/panel24/maintenance")
+    def maintenance():
+        return _render("maintenance.html", "maintenance", maintenance=build_maintenance_view())
+
+    @bp.get("/panel24/help")
+    def help():
+        return _render("help.html", "help", help=build_help_view())
 
     return bp

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Cascade · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Cascade</h1><p>Gateway A → Gateway B. Только реальные каналы, без Reality.</p></div>
+  <span class="status-pill status-{{ 'ok' if cascade.enabled else 'off' }}">{{ 'ACTIVE' if cascade.enabled else 'OFF' }}</span>
+</header>
+<section class="cascade-summary">
+  <article class="metric-card"><span class="metric-label">Роль</span><strong class="metric-value metric-text">{{ cascade.role or 'Не выбрана' }}</strong></article>
+  <article class="metric-card"><span class="metric-label">Ready</span><strong class="metric-value">{{ cascade.ready_count }}</strong></article>
+  <article class="metric-card"><span class="metric-label">Active</span><strong class="metric-value metric-text">{{ cascade.active or '—' }}</strong></article>
+</section>
+<section class="panel">
+  <div class="section-head inline"><div><div class="eyebrow">CHANNELS</div><h2>Каналы Cascade</h2></div><button class="btn primary" disabled>Настроить</button></div>
+  <div class="channel-grid">
+  {% for item in cascade.channels %}
+    <div class="channel-card {{ 'is-active' if item.active else '' }} {{ 'is-selected' if item.selected else '' }}">
+      <div class="channel-rank">{{ item.rank or '—' }}</div>
+      <div><strong>{{ item.title }}</strong><span class="subline">{{ item.id }}</span></div>
+      {% if item.active %}<span class="status-pill status-ok">ACTIVE</span>{% elif item.selected %}<span class="status-pill">SELECTED</span>{% endif %}
+    </div>
+  {% else %}
+    <div class="empty-state">Bundle ещё не импортирован или каналы недоступны.</div>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

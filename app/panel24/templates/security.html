@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Security · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Security</h1><p>TLS, пароль панели и внешний доступ.</p></div></header>
+<section class="security-grid">
+  <article class="panel">
+    <div class="eyebrow">PANEL</div><h2>Доступ к панели</h2>
+    <div class="detail-row"><span>Host</span><strong>{{ security.panel.host }}</strong></div>
+    <div class="detail-row"><span>Port</span><strong>{{ security.panel.port }}</strong></div>
+    <div class="detail-row"><span>Environment</span><strong>{{ security.panel.environment }}</strong></div>
+    <div class="detail-row"><span>Пароль</span><strong>{{ 'Стандартный' if security.panel.password_default else 'Изменён' }}</strong></div>
+    <div class="card-actions"><button class="btn secondary" disabled>Сменить пароль</button></div>
+  </article>
+  <article class="panel">
+    <div class="protocol-top"><span class="health-dot status-{{ 'ok' if security.tls.ready else 'warning' }}"></span><div><div class="eyebrow">TLS</div><h2>HTTPS</h2></div></div>
+    <div class="detail-row"><span>Domain</span><strong>{{ security.tls.domain }}</strong></div>
+    <div class="detail-row"><span>Issuer</span><strong>{{ security.tls.issuer }}</strong></div>
+    <div class="detail-row"><span>Expires</span><strong>{{ security.tls.expires }}</strong></div>
+    <div class="card-actions"><button class="btn secondary" disabled>Проверить</button><button class="btn secondary" disabled>Обновить</button></div>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Routing · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Routing</h1><p>Только основные режимы. Сложные изменения выполняются серверной операцией.</p></div></header>
+<section class="protocol-grid three">
+  {% for item in routing.cards %}
+  <article class="panel protocol-card">
+    <div class="protocol-top">
+      <span class="health-dot status-{{ item.state }}"></span>
+      <div><div class="eyebrow">ROUTING</div><h2>{{ item.title }}</h2></div>
+    </div>
+    <div class="outbound-detail">{{ item.detail }}</div>
+    <p>{{ item.note }}</p>
+    <div class="card-actions"><button class="btn secondary" disabled>Открыть</button><button class="btn secondary" disabled>Проверить</button></div>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

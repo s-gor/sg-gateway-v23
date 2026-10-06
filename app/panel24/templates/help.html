@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Справка · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Практическая справка</h1><p>Короткие инструкции по текущим функциям SG-Gateway.</p></div></header>
+<section class="help-grid">
+  {% for item in help.topics %}
+  <article class="panel help-card">
+    <div class="eyebrow">{{ item.slug|upper }}</div>
+    <h2>{{ item.title }}</h2>
+    <p>{{ item.summary }}</p>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

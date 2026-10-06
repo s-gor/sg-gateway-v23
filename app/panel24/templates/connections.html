@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Connections · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Connections</h1><p>Транспортные протоколы. Reality в новой панели не используется.</p></div>
+  <div class="page-kpis">
+    <span class="mini-kpi"><strong>{{ connections.active_count }}</strong> активны</span>
+    {% if connections.warning_count %}<span class="mini-kpi warn"><strong>{{ connections.warning_count }}</strong> требуют TLS</span>{% endif %}
+  </div>
+</header>
+<section class="protocol-grid">
+  {% for item in connections.protocols %}
+  <article class="panel protocol-card">
+    <div class="protocol-top">
+      <span class="health-dot status-{{ item.state }}"></span>
+      <div><div class="eyebrow">{{ item.engine }}</div><h2>{{ item.title }}</h2></div>
+      <span class="transport">{{ item.transport }}</span>
+    </div>
+    <div class="protocol-port">{{ item.port }}</div>
+    <p>{{ item.note }}</p>
+    <div class="card-actions">
+      <button class="btn secondary" disabled>Проверить</button>
+      <button class="btn secondary" disabled>Операции</button>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

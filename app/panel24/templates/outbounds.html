@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Outbounds · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Outbounds</h1><p>Куда SG-Gateway отправляет трафик.</p></div></header>
+<section class="protocol-grid three">
+  {% for item in outbounds.items %}
+  <article class="panel protocol-card">
+    <div class="protocol-top">
+      <span class="health-dot status-{{ item.state }}"></span>
+      <div><div class="eyebrow">{{ item.id|upper }}</div><h2>{{ item.title }}</h2></div>
+    </div>
+    <div class="outbound-detail">{{ item.detail }}</div>
+    <p>{{ item.subtitle }}</p>
+    {% if item.id == 'warp' %}<div class="card-actions"><button class="btn secondary" disabled>Настроить WARP</button><button class="btn secondary" disabled>Проверить</button></div>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}
