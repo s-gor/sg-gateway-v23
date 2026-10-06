@@ -1,4 +1,4 @@
-name: 23.04 Clean Rewrite RUN 02
+name: 23.04 Clean Rewrite RUN 03
 
 on:
   push:
@@ -72,20 +72,20 @@ jobs:
           fi
           sha256sum -c SOURCE-SHA256SUMS >/dev/null
 
-      - name: Build RUN 02
+      - name: Build RUN 03
         run: |
           mkdir -p dist
           chmod +x build-run.sh
-          ./build-run.sh "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE.run"
+          ./build-run.sh "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-03.run"
 
       - name: Verify RUN
         run: |
-          bash "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE.run" --verify-only
-          (cd dist && sha256sum -c "02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-SHA256.txt")
+          bash "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-03.run" --verify-only
+          (cd dist && sha256sum -c "02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-03-SHA256.txt")
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete "v23.04-clean-rewrite-02" --cleanup-tag --yes >/dev/null 2>&1 || true
-          gh release create "v23.04-clean-rewrite-02"             "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE.run"             "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-SHA256.txt"             --target "$(git rev-parse HEAD)"             --title "SG-Gateway 23.04 Clean Rewrite 02"             --notes "First visual RUN of the clean 23.04 panel rewrite. New panel24 frontend; legacy app/web templates and static assets are excluded from the public RUN payload."
+          gh release delete "v23.04-clean-rewrite-03" --cleanup-tag --yes >/dev/null 2>&1 || true
+          gh release create "v23.04-clean-rewrite-03"             "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-03.run"             "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-03-SHA256.txt"             --target "$(git rev-parse HEAD)"             --title "SG-Gateway 23.04 Clean Rewrite 03"             --notes "Corrected visual RUN of the clean 23.04 panel rewrite. New panel24 frontend; legacy app/web templates and static assets are excluded from the public RUN payload."
