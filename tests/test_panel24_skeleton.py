@@ -78,12 +78,18 @@ def test_panel24_has_no_legacy_frontend_dependencies_or_raw_json():
     assert "localStorage" not in text
 
 
-def test_primary_templates_keep_xhttp_reality_but_not_vless_reality_tcp():
+def test_primary_templates_keep_xhttp_reality_and_sgnet_reserve_but_not_reality_tcp():
     root = Path(__file__).resolve().parents[1] / "app" / "panel24" / "templates"
     visible = "\n".join(path.read_text(encoding="utf-8") for path in root.glob("*.html") if path.name != "page.html")
-    assert "VLESS Reality TCP" in visible
+    assert "Reality TCP" not in visible
     assert "XHTTP Reality" in visible
     assert "SG-Net" in visible
+
+    connections_py = (root.parent / "connections.py").read_text(encoding="utf-8")
+    assert '"xhttp_reality"' in connections_py
+    assert '"naiveproxy"' in connections_py
+    assert '"sgnet"' in connections_py
+    assert '"reality_tcp"' not in connections_py
 
 
 def test_primary_templates_are_populated():
