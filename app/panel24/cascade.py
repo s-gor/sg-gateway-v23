@@ -19,7 +19,7 @@ def build_cascade_view() -> dict:
         if not isinstance(option, dict):
             continue
         channel_id = str(option.get("id") or "")
-        if not channel_id or channel_id == "reality_tcp" or channel_id in seen:
+        if not channel_id or channel_id in {"reality_tcp", "xhttp_reality"} or channel_id in seen:
             continue
         seen.add(channel_id)
         status = str(option.get("status") or "unchecked")
