@@ -78,6 +78,13 @@ jobs:
               rows.append(f"{hashlib.sha256(data).hexdigest()}  {rel}")
           manifest.write_text("\n".join(rows) + "\n", encoding="utf-8")
           PY
+          git config user.name "SG-Gateway CI"
+          git config user.email "sg-gateway-ci@users.noreply.github.com"
+          if ! git diff --quiet -- SOURCE-SHA256SUMS; then
+            git add SOURCE-SHA256SUMS
+            git commit -m "chore(23.04): refresh source integrity manifest"
+            git push origin HEAD:23.04
+          fi
 
       - name: Build RUN
         env:
