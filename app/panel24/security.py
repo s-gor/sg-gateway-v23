@@ -11,6 +11,7 @@ def build_security_view() -> dict:
         tls = dict(tls_overview() or {})
     except Exception:
         tls = {}
+    cert = tls.get("certificate") if isinstance(tls.get("certificate"), dict) else {}
     return {
         "panel": {
             "host": str(config.public_address or config.host),
@@ -20,8 +21,15 @@ def build_security_view() -> dict:
         },
         "tls": {
             "ready": bool(tls.get("https_ready")),
-            "domain": str(tls.get("domain") or tls.get("hostname") or "Не настроен"),
-            "issuer": str(tls.get("issuer") or "—"),
-            "expires": str(tls.get("expires_at") or tls.get("not_after") or "—"),
+            "domain": str(tls.get("domain") or "Не настроен"),
+            "public_url": str(tls.get("public_url") or "—"),
+            "nginx_active": bool(tls.get("nginx_active")),
+            "certbot_timer": bool(tls.get("certbot_timer")),
+            "issuer": str(cert.get("issuer") or cert.get("issuer_name") or "—"),
+            "expires": str(cert.get("not_after") or cert.get("expires_at") or "—"),
+            "days_left": cert.get("days_left"),
+            "last_action": str(tls.get("last_action") or "—"),
+            "last_message": str(tls.get("last_message") or "—"),
+            "updated_at": str(tls.get("updated_at") or "—"),
         },
     }
