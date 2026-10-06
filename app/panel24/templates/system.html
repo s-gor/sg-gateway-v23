@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}System · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>System</h1>
+    <p>Состояние сервера без технического мусора.</p>
+  </div>
+  <span class="status-pill status-{{ system.health_state }}">
+    {% if system.health_state == 'ok' %}Система в норме{% elif system.health_state == 'warning' %}Есть предупреждения{% else %}Нужна проверка{% endif %}
+  </span>
+</header>
+
+<section class="summary-grid">
+  <article class="metric-card">
+    <span class="metric-label">Версия</span>
+    <strong class="metric-value metric-text">{{ system.version }}</strong>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Клиенты</span>
+    <strong class="metric-value">{{ system.clients }}</strong>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Backups</span>
+    <strong class="metric-value">{{ system.backups }}</strong>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Health</span>
+    <strong class="metric-value metric-text">{{ system.health_state|upper }}</strong>
+  </article>
+</section>
+
+<section class="resource-grid">
+  {% for key, title in [('cpu','CPU'),('memory','RAM'),('disk','Disk')] %}
+  {% set item = system.resources[key] %}
+  <article class="panel resource-card">
+    <div class="resource-head">
+      <div>
+        <div class="eyebrow">{{ title }}</div>
+        <div class="resource-percent">{{ item.percent }}%</div>
+      </div>
+      <div class="dial" style="--value:{{ item.percent }}"></div>
+    </div>
+    <div class="progress"><span style="width:{{ item.percent }}%"></span></div>
+    {% if key == 'cpu' %}
+      <div class="detail-row"><span>Load</span><strong>{{ item.load }}</strong></div>
+      <div class="detail-row"><span>Ядра</span><strong>{{ item.cores }}</strong></div>
+    {% elif key == 'memory' %}
+      <div class="detail-row"><span>Использовано</span><strong>{{ item.used }}</strong></div>
+      <div class="detail-row"><span>Доступно</span><strong>{{ item.available }}</strong></div>
+      <div class="detail-row"><span>Всего</span><strong>{{ item.total }}</strong></div>
+    {% else %}
+      <div class="detail-row"><span>Использовано</span><strong>{{ item.used }}</strong></div>
+      <div class="detail-row"><span>Свободно</span><strong>{{ item.free }}</strong></div>
+      <div class="detail-row"><span>Раздел данных</span><strong>{{ item.path }}</strong></div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<section class="panel health-panel">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">HEALTH</div>
+      <h2>Проверки сервера</h2>
+    </div>
+  </div>
+  <div class="health-list">
+    {% for item in system.health %}
+    <div class="health-row">
+      <span class="health-dot status-{{ item.status }}"></span>
+      <div class="health-copy">
+        <strong>{{ item.name }}</strong>
+        <span>{{ item.message }}</span>
+      </div>
+      <span class="health-state">{{ item.status|upper }}</span>
+    </div>
+    {% else %}
+    <div class="empty-state">Проверки пока не доступны.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

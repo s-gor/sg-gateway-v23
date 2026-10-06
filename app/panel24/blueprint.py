@@ -1,5 +1,7 @@
 from flask import Blueprint, render_template
 
+from app.panel24.system import build_system_view
+
 PAGES = (
     ("system", "System", "Состояние сервера"),
     ("connections", "Connections", "Транспортные протоколы"),
@@ -23,16 +25,18 @@ def create_panel24_blueprint() -> Blueprint:
     )
 
     @bp.get("/panel24-preview")
-    def preview_root():
+    @bp.get("/panel24-preview/system")
+    def preview_system():
         return render_template(
-            "page.html",
+            "system.html",
             active_page="system",
-            page_title="System",
-            page_subtitle="Состояние сервера",
             pages=PAGES,
+            system=build_system_view(),
         )
 
     for key, title, subtitle in PAGES:
+        if key == "system":
+            continue
         endpoint = f"preview_{key}"
 
         def view(key=key, title=title, subtitle=subtitle):
