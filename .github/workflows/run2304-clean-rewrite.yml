@@ -81,7 +81,7 @@ jobs:
       - name: Verify RUN
         run: |
           bash "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE.run" --verify-only
-          sha256sum -c "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-SHA256.txt"
+          (cd dist && sha256sum -c "02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-SHA256.txt")
 
       - name: Publish release
         env:
