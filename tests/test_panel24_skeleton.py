@@ -14,7 +14,7 @@ def test_panel24_blueprint_renders_all_primary_screens(monkeypatch):
         "disk":{"percent":0,"used":"0","free":"0","total":"0","path":"/"}},"health":[]
     })
     monkeypatch.setattr(panel_blueprint, "build_connections_view", lambda: {
-        "active_count":0,"warning_count":0,"off_count":0,"https_ready":False,"domain":"Не настроен","protocols":[]
+        "active_count":0,"warning_count":0,"off_count":0,"reserved_count":1,"https_ready":False,"domain":"Не настроен","protocols":[]
     })
     monkeypatch.setattr(panel_blueprint, "build_clients_view", lambda: {"total":0,"enabled":0,"devices":0,"rows":[]})
     monkeypatch.setattr(panel_blueprint, "build_client_detail_view", lambda client_id: {
@@ -78,11 +78,12 @@ def test_panel24_has_no_legacy_frontend_dependencies_or_raw_json():
     assert "localStorage" not in text
 
 
-def test_primary_templates_do_not_present_reality_profiles():
+def test_primary_templates_keep_xhttp_reality_but_not_vless_reality_tcp():
     root = Path(__file__).resolve().parents[1] / "app" / "panel24" / "templates"
     visible = "\n".join(path.read_text(encoding="utf-8") for path in root.glob("*.html") if path.name != "page.html")
-    assert "Reality TCP" not in visible
-    assert "XHTTP Reality" not in visible
+    assert "VLESS Reality TCP" in visible
+    assert "XHTTP Reality" in visible
+    assert "SG-Net" in visible
 
 
 def test_primary_templates_are_populated():
