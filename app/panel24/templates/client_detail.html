@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }} · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('panel24.clients') }}">← Clients</a>
+    <h1>{{ client.name }}</h1>
+    <p>Создан {{ client.created_at }} · {{ client.expires_at }}</p>
+  </div>
+  <span class="status-pill status-{{ 'ok' if client.enabled else 'off' }}">{{ 'ACTIVE' if client.enabled else 'OFF' }}</span>
+</header>
+<section class="summary-grid compact clients-summary">
+  <article class="metric-card"><span class="metric-label">Устройства</span><strong class="metric-value">{{ client.device_count }}</strong></article>
+  <article class="metric-card"><span class="metric-label">Активны</span><strong class="metric-value">{{ client.active_devices }}</strong></article>
+</section>
+<section class="device-grid">
+  {% for device in client.devices %}
+  <article class="panel device-card">
+    <div class="device-head">
+      <div>
+        <div class="eyebrow">{{ 'PRIMARY' if device.primary else 'DEVICE' }}</div>
+        <h2>{{ device.name }}</h2>
+      </div>
+      <span class="status-pill status-{{ 'ok' if device.enabled else 'off' }}">{{ 'ON' if device.enabled else 'OFF' }}</span>
+    </div>
+    <div class="detail-row"><span>Последняя активность</span><strong>{{ device.last_seen }}</strong></div>
+    <div class="detail-row"><span>Срок</span><strong>{{ device.expires_at }}</strong></div>
+    <div class="protocol-list">
+      {% for p in device.protocols %}
+      <div class="protocol-line"><span class="health-dot status-{{ p.state }}"></span><strong>{{ p.label }}</strong><span>{{ p.status }}</span></div>
+      {% else %}<div class="empty-inline">Профили не созданы.</div>{% endfor %}
+    </div>
+    <div class="card-actions">
+      <button class="btn secondary" disabled>QR</button>
+      <button class="btn secondary" disabled>Ссылки</button>
+      <button class="btn secondary" disabled>Файлы</button>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}
