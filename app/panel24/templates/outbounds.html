@@ -1,18 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Outbounds · SG-Gateway{% endblock %}
 {% block content %}
-<header class="page-head"><div><h1>Outbounds</h1><p>Куда SG-Gateway отправляет трафик.</p></div></header>
-<section class="protocol-grid three">
+<header class="page-head"><div><h1>Outbounds</h1><p>Явные выходы SG-Gateway. Без скрытого fallback между IPv4 и IPv6.</p></div></header>
+<section class="protocol-grid">
   {% for item in outbounds['items'] %}
   <article class="panel protocol-card">
-    <div class="protocol-top">
-      <span class="health-dot status-{{ item.state }}"></span>
-      <div><div class="eyebrow">{{ item.id|upper }}</div><h2>{{ item.title }}</h2></div>
-    </div>
-    <div class="outbound-detail">{{ item.detail }}</div>
-    <p>{{ item.subtitle }}</p>
-    {% if item.id == 'warp' %}<div class="card-actions"><button class="btn secondary" disabled>Настроить WARP</button><button class="btn secondary" disabled>Проверить</button></div>{% endif %}
+    <div class="protocol-top"><span class="health-dot status-{{ item.state }}"></span><div><div class="eyebrow">{{ item.id|upper }}</div><h2>{{ item.title }}</h2></div></div>
+    <div class="outbound-detail">{{ item.detail }}</div><p>{{ item.subtitle }}</p>
   </article>
   {% endfor %}
+</section>
+<section class="panel warp-panel">
+  <div class="section-head inline"><div><div class="eyebrow">WARP</div><h2>Состояние WARP</h2></div><span class="status-pill status-{{ outbounds.warp.state }}">{{ outbounds.warp.status_label }}</span></div>
+  <div class="info-grid">
+    <div><span>Версия</span><strong>{{ outbounds.warp.version }}</strong></div>
+    <div><span>IPv4 routing</span><strong>{{ 'READY' if outbounds.warp.ipv4 else 'OFF' }}</strong></div>
+    <div><span>IPv6 routing</span><strong>{{ 'READY' if outbounds.warp.ipv6 else 'OFF' }}</strong></div>
+    <div><span>Обновлено</span><strong>{{ outbounds.warp.updated_at }}</strong></div>
+  </div>
+  <div class="notice-line">{{ outbounds.warp.last_test }}</div>
+  <div class="card-actions"><button class="btn secondary" disabled>Создать / пересоздать</button><button class="btn secondary" disabled>Проверить</button><button class="btn secondary" disabled>{{ 'Выключить' if outbounds.warp.enabled else 'Включить' }}</button></div>
 </section>
 {% endblock %}
