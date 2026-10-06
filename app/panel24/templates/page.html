@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ page_title }}</h1>
+    <p>{{ page_subtitle }}</p>
+  </div>
+</header>
+
+<section class="shell-grid">
+  <article class="panel panel-main">
+    <div class="eyebrow">23.04 NEW PANEL</div>
+    <h2>Новый экран строится отдельно</h2>
+    <p>
+      Здесь будет только пользовательский интерфейс и данные, нужные этому экрану.
+      Старые шаблоны, старый JavaScript и вывод внутренних JSON-структур не используются.
+    </p>
+  </article>
+
+  <article class="panel">
+    <div class="eyebrow">UI CONTRACT</div>
+    <h2>Только нужные действия</h2>
+    <p>
+      Редкие и сложные операции будут запускаться как серверные jobs/CLI-команды,
+      а экран будет показывать их состояние и результат.
+    </p>
+  </article>
+</section>
+{% endblock %}

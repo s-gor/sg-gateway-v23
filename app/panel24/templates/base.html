@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}SG-Gateway 23.04{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('panel24.static', filename='panel.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">SG-Gateway</div>
+      <div class="release">23.04 · clean rewrite</div>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <nav class="nav">
+      {% for key, label, subtitle in pages %}
+      <a class="nav-item {{ 'active' if active_page == key else '' }}"
+         href="{{ url_for('panel24.preview_' ~ key) }}">
+        <span>{{ label }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <main class="content">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('panel24.static', filename='panel.js') }}"></script>
+</body>
+</html>
