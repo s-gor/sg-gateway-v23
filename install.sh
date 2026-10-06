@@ -2119,36 +2119,36 @@ assert health_payload.get('service') == 'sg-gateway-panel', health_payload
 assert health_payload.get('status') == 'ok', health_payload
 login = client.post('/login', data={'password': 'smoke-test-password', 'next': '/'})
 assert login.status_code in (302, 303), login.status_code
-for path in ('/', '/system', '/clients', '/connections', '/routing', '/maintenance', '/security', '/help'):
-    response = client.get(path)
-    assert response.status_code == 200, (path, response.status_code, response.get_data(as_text=True)[:500])
-
-# Preview 47 contract: render a real client with a primary access and verify
-# its personal subscription/export routes, not only the empty Clients page.
-from app.clients.repository import create_client, list_devices
-from app.db import connect
-smoke_client_id = create_client('Smoke client', 'mihomo,sgclient')
-assert smoke_client_id, 'Preview 48 smoke client was not created'
-with connect() as connection:
-    connection.execute("UPDATE device_credentials SET status = 'applied'")
-smoke_device = list_devices(smoke_client_id)[0]
-
-detail_path = f'/clients/{smoke_client_id}'
-detail = client.get(detail_path)
-assert detail.status_code == 200, (detail_path, detail.status_code, detail.get_data(as_text=True)[:500])
+root = client.get('/', follow_redirects=False)
+assert root.status_code in (302, 303), (root.status_code, root.get_data(as_text=True)[:500])
+assert '/panel24/system' in str(root.headers.get('Location') or ''), root.headers.get('Location')
 
 for path in (
-    f'/clients/{smoke_client_id}/devices/{smoke_device.id}/protocols/subscription',
-    f'/clients/{smoke_client_id}/devices/{smoke_device.id}/protocols/subscription/qr',
+    '/panel24',
+    '/panel24/system',
+    '/panel24/connections',
+    '/panel24/clients',
+    '/panel24/outbounds',
+    '/panel24/routing',
+    '/panel24/cascade',
+    '/panel24/security',
+    '/panel24/maintenance',
+    '/panel24/help',
 ):
     response = client.get(path)
-    # A fresh offline smoke database has no live Xray/Mihomo listener state,
-    # so subscription generation may legitimately report a conflict instead of a body.
-    # Treat only missing/broken routes (404/5xx) as an installer failure.
-    assert response.status_code in (200, 409), (path, response.status_code, response.get_data(as_text=True)[:500])
-    if response.status_code == 200:
-        assert response.get_data(as_text=True), (path, 'empty HTTP 200 response')
-print('Application pages and Preview 48 device access: OK')
+    assert response.status_code == 200, (path, response.status_code, response.get_data(as_text=True)[:500])
+    body = response.get_data(as_text=True)
+    assert '<pre' not in body, (path, 'raw pre block returned')
+    assert '\\u04' not in body, (path, 'escaped JSON text returned')
+
+# New 23.04 UI deliberately does not render the legacy client-detail templates.
+# Keep a backend smoke check here so installer still catches a broken client DB path.
+from app.clients.repository import create_client, list_devices
+smoke_client_id = create_client('Smoke client', 'mihomo')
+assert smoke_client_id, '23.04 smoke client was not created'
+assert list_devices(smoke_client_id), '23.04 smoke client has no primary device'
+
+print('23.04 clean panel pages and client repository: OK')
 PY
   rm -rf "$test_root"
 }
