@@ -2,35 +2,43 @@
 {% block title %}Maintenance · SG-Gateway{% endblock %}
 {% block content %}
 <header class="page-head">
-  <div><h1>Maintenance</h1><p>Резервные копии, обновления и диагностика.</p></div>
+  <div><h1>Maintenance</h1><p>Backup, restore, update и диагностика как отдельные серверные операции.</p></div>
   <span class="mini-kpi">Версия <strong>{{ maintenance.version }}</strong></span>
 </header>
 <section class="maintenance-grid">
   <article class="panel">
     <div class="eyebrow">BACKUP</div><h2>Резервные копии</h2>
     <div class="big-number">{{ maintenance.backup_count }}</div>
-    <p>Сложные операции будут запускаться как серверные jobs с прогрессом и результатом.</p>
+    <p>Объём: {{ maintenance.backup_total }}</p>
     <div class="card-actions"><button class="btn primary" disabled>Создать backup</button><button class="btn secondary" disabled>Restore</button></div>
   </article>
   <article class="panel">
     <div class="eyebrow">UPDATE</div><h2>Обновление</h2>
-    <p>Панель, cores и runtime обновляются отдельными операциями с проверкой и rollback.</p>
+    <p>Проверка → safety backup → обновление → проверка runtime → rollback при ошибке.</p>
     <div class="card-actions"><button class="btn secondary" disabled>Проверить обновления</button></div>
   </article>
   <article class="panel">
     <div class="eyebrow">DIAGNOSTICS</div><h2>Диагностика</h2>
-    <p>Сбор состояния сервера и журналов без вывода внутренних структур прямо в интерфейс.</p>
+    <p>Состояние служб и журналы собираются в отдельный отчёт, а не выводятся сырым JSON.</p>
     <div class="card-actions"><button class="btn secondary" disabled>Собрать отчёт</button></div>
   </article>
 </section>
-<section class="panel list-panel">
-  <div class="section-head"><div><div class="eyebrow">RECENT</div><h2>Последние операции</h2></div></div>
-  {% for item in maintenance.operations %}
-  <div class="operation-row">
-    <span class="health-dot status-{{ 'ok' if item.status in ['ok','success'] else ('error' if item.status=='error' else 'warning') }}"></span>
-    <div><strong>{{ item.action }}</strong><span class="subline">{{ item.message }}</span></div>
-    <span class="operation-time">{{ item.created_at }}</span>
-  </div>
-  {% else %}<div class="empty-state">Операций пока нет.</div>{% endfor %}
+<section class="maintenance-two-col">
+  <article class="panel list-panel">
+    <div class="section-head"><div><div class="eyebrow">BACKUPS</div><h2>Последние копии</h2></div></div>
+    {% for item in maintenance.backups %}
+    <div class="backup-row"><div><strong>{{ item.name }}</strong><span class="subline">{{ item.kind }}</span></div><div><strong>{{ item.size }}</strong><span class="subline">{{ item.created_at }}</span></div></div>
+    {% else %}<div class="empty-state">Резервных копий пока нет.</div>{% endfor %}
+  </article>
+  <article class="panel list-panel">
+    <div class="section-head"><div><div class="eyebrow">RECENT</div><h2>Последние операции</h2></div></div>
+    {% for item in maintenance.operations %}
+    <div class="operation-row">
+      <span class="health-dot status-{{ 'ok' if item.status in ['ok','success'] else ('error' if item.status=='error' else 'warning') }}"></span>
+      <div><strong>{{ item.action }}</strong><span class="subline">{{ item.message }}</span></div>
+      <span class="operation-time">{{ item.created_at }}</span>
+    </div>
+    {% else %}<div class="empty-state">Операций пока нет.</div>{% endfor %}
+  </article>
 </section>
 {% endblock %}
