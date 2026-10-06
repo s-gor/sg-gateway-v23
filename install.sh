@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-VERSION="0.1.0-023.03"
-INSTALLER_BUILD="02303-full-clean-dual-stack"
+VERSION="0.1.0-023.04"
+INSTALLER_BUILD="02304-clean-v2"
 SOURCE_DIR="${SG_GATEWAY_SOURCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
 INSTALL_TMP_ROOT="${SG_GATEWAY_INSTALL_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"
 PREFIX="/opt/sg-gateway"
 CONFIG_DIR="/etc/sg-gateway"
 DATA_DIR="/var/lib/sg-gateway"
 LOG_DIR="/var/log/sg-gateway"
-INSTALL_LOG="/var/log/sg-gateway-installer-02303.log"
+INSTALL_LOG="/var/log/sg-gateway-installer-02304.log"
 BACKUP_ROOT="/root/sg-gateway-backups"
-RESUME_FILE="/root/sg-gateway-02303-installer-resume.env"
+RESUME_FILE="/root/sg-gateway-02304-installer-resume.env"
 MIHOMO_VERSION="v1.19.29"
 SING_BOX_VERSION="1.13.14"
 WGCF_CLI_VERSION="v0.3.6"
@@ -150,54 +150,29 @@ MANAGED_PATHS=(
 )
 
 
-verify_installed_connections_ui_contract() {
+verify_installed_panel24_contract() {
   local root="${1:-$PREFIX}"
-  local connections="$root/app/web/templates/connections.html"
-  local mihomo="$root/app/web/templates/_mihomo_panel.html"
-  local xray_css="$root/app/web/static/sg-xray-profiles-v2.css"
+  local panel="$root/app/panel24"
   local required=""
 
-  for required in "$connections" "$mihomo" "$xray_css"; do
-    if [[ ! -f "$required" ]]; then
-      printf '[SG-Gateway] Clean-install UI contract failed: missing %s\n' "$required" >&2
+  for required in \
+    "$panel/app.pyc" \
+    "$panel/templates/base.html" \
+    "$panel/templates/login.html" \
+    "$panel/templates/page.html" \
+    "$panel/static/panel.css"; do
+    [[ -f "$required" ]] || {
+      printf '[SG-Gateway] 23.04 clean panel contract failed: missing %s\n' "$required" >&2
       return 1
-    fi
+    }
   done
 
-  if ! grep -Fq 'data-salamander-generate>Новый пароль</button>' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: compact Hysteria2 action is missing.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'data-salamander-generate>Сгенерировать новый</button>' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Hysteria2 action returned.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'Системный порт SG-Gateway' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: Xray fixed listener metadata is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mhv2-compact-endpoint' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo endpoint block is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'Системный порт SG-Gateway' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: Mihomo fixed listener metadata is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mihomo.listener_active' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo listener summary is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mihomo.listener_total' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo listener summary is visible.\n' >&2
-    return 1
-  fi
-  if ! grep -Fq 'grid-template-columns: auto minmax(0, 1fr);' "$xray_css"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: compact Hysteria2 layout is missing.\n' >&2
+  if [[ -d "$root/app/web/templates" || -d "$root/app/web/static" ]]; then
+    printf '[SG-Gateway] 23.04 clean panel contract failed: legacy frontend shipped.\n' >&2
     return 1
   fi
 
-  printf '[SG-Gateway] Clean-install Connections UI contract: OK.\n'
+  printf '[SG-Gateway] 23.04 clean panel contract: OK.\n'
 }
 
 require_root() {
@@ -1216,13 +1191,14 @@ stage_backup_and_prepare() {
   rm -rf "$PREFIX"
   install -d -m 0755 "$PREFIX.new"
   cp -a "$SOURCE_DIR/." "$PREFIX.new/"
+  rm -rf "$PREFIX.new/app/web/templates" "$PREFIX.new/app/web/static"
   activate_packaged_python_bytecode "$PREFIX.new"
   # Vendor archives are installation media, not runtime data. Keep them only
   # in the source/repository and out of /opt to avoid wasting server disk.
   rm -rf "$PREFIX.new/vendor/cores"
   rm -f "$PREFIX.new/install.sh"
   mv "$PREFIX.new" "$PREFIX"
-  verify_installed_connections_ui_contract "$PREFIX"
+  verify_installed_panel24_contract "$PREFIX"
   chown -R root:root "$PREFIX"
   # Normalize the packaged application tree before any unprivileged checks.
   # The payload is code, templates and static assets only; runtime secrets are
@@ -3198,7 +3174,7 @@ MANAGED_PATHS+=(
 
 create_backup() {
   install -d -m 0700 "$BACKUP_ROOT"
-  [[ -n "$BACKUP_DIR" ]] || BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02303"
+  [[ -n "$BACKUP_DIR" ]] || BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02304"
   install -d -m 0700 "$BACKUP_DIR"
 
   local existing=()
@@ -3346,7 +3322,7 @@ stage_prepare_install_context() {
 
   AWG_PORT="$DEFAULT_AWG_PORT"
   AWG3_PORT="$DEFAULT_AWG3_PORT"
-  BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02303"
+  BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02304"
 }
 
 stage_vendor_media_contract() {
