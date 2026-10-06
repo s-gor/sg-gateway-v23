@@ -4,11 +4,12 @@
 <header class="page-head"><div><h1>Практическая справка</h1><p>Короткие инструкции по текущим функциям SG-Gateway.</p></div></header>
 <section class="help-grid">
   {% for item in help.topics %}
-  <article class="panel help-card">
+  <a class="panel help-card help-link" href="{{ url_for('panel24.help_topic', slug=item.slug) }}">
     <div class="eyebrow">{{ item.slug|upper }}</div>
     <h2>{{ item.title }}</h2>
     <p>{{ item.summary }}</p>
-  </article>
+    <span class="more-link">Открыть →</span>
+  </a>
   {% endfor %}
 </section>
 {% endblock %}
