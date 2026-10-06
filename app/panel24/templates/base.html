@@ -12,9 +12,11 @@
       <div class="brand">SG-Gateway</div>
       <div class="release">23.04 · clean rewrite</div>
     </div>
+    {% if is_authenticated %}
     <form class="topbar-actions" method="post" action="{{ url_for('logout') }}">
       <button class="topbar-button">Выйти</button>
     </form>
+    {% endif %}
   </header>
 
   <aside class="sidebar">
