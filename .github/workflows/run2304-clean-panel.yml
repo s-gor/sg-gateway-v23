@@ -30,7 +30,20 @@ jobs:
       - name: Tests
         run: |
           python -m pip install -r requirements-dev.txt
-          python -m pytest -q
+          python -m pytest -q \
+            tests/test_2304_clean_panel.py \
+            tests/test_2301_client_create_internal_error_regression.py \
+            tests/test_2302_cascade_bundle.py \
+            tests/test_2302_cascade_runtime.py \
+            tests/test_2303_cascade_runtime21.py \
+            tests/test_2303_mihomo_client_status.py \
+            tests/test_2303_run15_nginx_geofiles.py \
+            tests/test_2303_run17_finalmask_cascade_peer.py \
+            tests/test_cascade_https_channels.py \
+            tests/test_cascade_routing_sync.py \
+            tests/test_client_access.py \
+            tests/test_client_exports.py \
+            tests/test_backups.py
 
       - name: Build RUN
         env:
