@@ -47,6 +47,7 @@ jobs:
 
       - name: Refresh source integrity manifest
         run: |
+          git reset --hard HEAD
           python - <<'PY'
           from pathlib import Path
           import hashlib
