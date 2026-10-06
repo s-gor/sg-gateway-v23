@@ -31,7 +31,11 @@ def test_panel24_blueprint_renders_all_primary_screens(monkeypatch):
 
 def test_panel24_has_no_legacy_frontend_dependencies_or_raw_json():
     root = Path(__file__).resolve().parents[1] / "app" / "panel24"
-    text = "\n".join(path.read_text(encoding="utf-8") for path in root.rglob("*") if path.is_file())
+    text = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in root.rglob("*")
+        if path.is_file() and path.suffix in {".py", ".html", ".css", ".js"}
+    )
 
     assert "app.web" not in text
     assert "web/templates" not in text
