@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SG-Gateway · Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+</head>
+<body class="login-body">
+  <form class="login-card" method="post">
+    <div class="brand">SG-Gateway</div>
+    <div class="muted">23.04 · clean v2</div>
+    <input type="password" name="password" placeholder="Пароль" autofocus required>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <button>Войти</button>
+  </form>
+</body>
+</html>
