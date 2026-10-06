@@ -1665,7 +1665,7 @@ stage_python_and_source_check() {
 from pathlib import Path
 from jinja2 import Environment
 
-root = Path("app/web/templates")
+root = Path("app/panel24/templates")
 env = Environment()
 for path in sorted(root.rglob("*.html")):
     env.parse(path.read_text(encoding="utf-8"))
