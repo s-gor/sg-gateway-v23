@@ -22,7 +22,3 @@ jobs:
       - run: python -m compileall -q app
       - run: python -m pytest -q
       - run: bash build-run.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sg-gateway-24.01-run
-          path: SG-Gateway-0.1.0-024.01-02401-CLEAN-002.run
