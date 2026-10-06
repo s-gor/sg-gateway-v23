@@ -19,7 +19,7 @@ def build_cascade_view() -> dict:
         if not isinstance(option, dict):
             continue
         channel_id = str(option.get("id") or "")
-        if not channel_id or "reality" in channel_id or channel_id in seen:
+        if not channel_id or channel_id == "reality_tcp" or channel_id in seen:
             continue
         seen.add(channel_id)
         status = str(option.get("status") or "unchecked")
@@ -35,6 +35,19 @@ def build_cascade_view() -> dict:
             "rank": selected.index(channel_id) + 1 if channel_id in selected else None,
             "state": "ok" if ready else ("error" if status == "error" else "off"),
         })
+
+    cards.append({
+        "id": "sgnet",
+        "title": "SG-Net",
+        "engine": "SG",
+        "status": "reserved",
+        "ready": False,
+        "selected": False,
+        "active": False,
+        "rank": None,
+        "state": "reserved",
+        "reserved": True,
+    })
 
     last_test = state.get("last_test") if isinstance(state.get("last_test"), dict) else {}
     return {
