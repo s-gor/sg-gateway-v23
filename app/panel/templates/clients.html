@@ -2,36 +2,93 @@
 {% block title %}Clients · SG-Gateway{% endblock %}
 {% block content %}
 <header class="page-head inline-head">
-  <div><h1>Clients</h1><p>Клиенты и устройства. Максимум 4 устройства на клиента.</p></div>
-  <form method="post" action="/clients/create" class="inline-form"><input name="name" placeholder="Имя клиента" required><button class="primary">Добавить</button></form>
+  <div>
+    <h1>Clients</h1>
+    <p>Клиенты, устройства, ссылки и QR. Максимум 4 устройства на клиента.</p>
+  </div>
+  <form method="post" action="/clients/create" class="inline-form">
+    <input name="name" placeholder="Имя клиента" required>
+    <button class="primary">Добавить клиента</button>
+  </form>
 </header>
+
 <section class="client-grid">
 {% for client in clients %}
 <article class="panel client-card">
   <div class="protocol-head">
-    <div><div class="eyebrow">CLIENT #{{ client.id }}</div><h2>{{ client.name }}</h2></div>
-    <span class="pill {{ 'ok' if client.enabled else 'off' }}">{{ 'ACTIVE' if client.enabled else 'OFF' }}</span>
-  </div>
-  <div class="device-list">
-    {% for device in client.devices %}
-    <div class="device-row">
-      <div><strong>{{ device.name }}</strong><span>{{ device.id }}</span></div>
-      <code>{{ device.token[:12] }}…</code>
+    <div>
+      <div class="eyebrow">CLIENT #{{ client.id }}</div>
+      <h2>{{ client.name }}</h2>
     </div>
-    {% else %}
-    <div class="empty-mini">Устройств пока нет.</div>
-    {% endfor %}
+    <span class="pill {{ 'ok' if client.enabled else 'off' }}">
+      {{ 'ACTIVE' if client.enabled else 'OFF' }}
+    </span>
   </div>
+
+  <form method="post" action="/clients/{{ client.id }}/rename" class="rename-row">
+    <input name="name" value="{{ client.name }}" aria-label="Имя клиента">
+    <button class="secondary">Переименовать</button>
+  </form>
+
+  <div class="device-list">
+  {% for device in client.devices %}
+    <div class="device-card">
+      <div class="device-main">
+        <div>
+          <strong>{{ device.name }}</strong>
+          <span>ID {{ device.id }}</span>
+        </div>
+        <span class="pill {{ 'ok' if device.enabled else 'off' }}">
+          {{ 'ON' if device.enabled else 'OFF' }}
+        </span>
+      </div>
+
+      <div class="device-links">
+        <a class="link-chip" href="/s/{{ device.token }}" target="_blank">Ссылка</a>
+        <a class="link-chip" href="/qr/{{ device.token }}.svg" target="_blank">QR</a>
+        <code>/s/{{ device.token[:10] }}…</code>
+      </div>
+
+      <form method="post" action="/clients/{{ client.id }}/devices/{{ device.id }}/rename" class="rename-row">
+        <input name="name" value="{{ device.name }}" aria-label="Имя устройства">
+        <button class="secondary">Имя</button>
+      </form>
+
+      <div class="device-actions">
+        <form method="post" action="/clients/{{ client.id }}/devices/{{ device.id }}/toggle">
+          <button class="secondary">{{ 'Отключить' if device.enabled else 'Включить' }}</button>
+        </form>
+        <form method="post" action="/clients/{{ client.id }}/devices/{{ device.id }}/delete" onsubmit="return confirm('Удалить устройство?')">
+          <button class="danger">Удалить</button>
+        </form>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-mini">Устройств пока нет.</div>
+  {% endfor %}
+  </div>
+
   <div class="card-actions">
     {% if client.devices|length < 4 %}
-    <form method="post" action="/clients/{{ client.id }}/devices"><input name="name" placeholder="Устройство" required><button class="secondary">+ Устройство</button></form>
+    <form method="post" action="/clients/{{ client.id }}/devices">
+      <input name="name" placeholder="Имя устройства" required>
+      <button class="secondary">+ Устройство</button>
+    </form>
     {% endif %}
-    <form method="post" action="/clients/{{ client.id }}/toggle"><button class="secondary">{{ 'Отключить' if client.enabled else 'Включить' }}</button></form>
-    <form method="post" action="/clients/{{ client.id }}/delete" onsubmit="return confirm('Удалить клиента?')"><button class="danger">Удалить</button></form>
+    <form method="post" action="/clients/{{ client.id }}/toggle">
+      <button class="secondary">{{ 'Отключить клиента' if client.enabled else 'Включить клиента' }}</button>
+    </form>
+    <form method="post" action="/clients/{{ client.id }}/delete" onsubmit="return confirm('Удалить клиента и все устройства?')">
+      <button class="danger">Удалить клиента</button>
+    </form>
   </div>
 </article>
 {% else %}
-<article class="panel"><div class="eyebrow">CLIENTS</div><h2>Клиентов пока нет</h2><p class="muted">Создайте первого клиента сверху.</p></article>
+<article class="panel">
+  <div class="eyebrow">CLIENTS</div>
+  <h2>Клиентов пока нет</h2>
+  <p class="muted">Создайте первого клиента сверху.</p>
+</article>
 {% endfor %}
 </section>
 {% endblock %}
