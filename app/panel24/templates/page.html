@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ page|capitalize }} · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ page|capitalize }}</h1>
+    <p>Новый модуль 23.04. Старый frontend и старые маршруты не используются.</p>
+  </div>
+</header>
+<section class="placeholder-grid">
+  <article class="card">
+    <span class="eyebrow">CLEAN V2</span>
+    <h2>{{ page|capitalize }}</h2>
+    <p>Модуль будет подключён к новому backend-слою 23.04.</p>
+  </article>
+</section>
+{% endblock %}
