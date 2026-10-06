@@ -51,6 +51,11 @@ fi
 [[ "$(tr -d '[:space:]' < "$STAGE/VERSION")" == "$VERSION" ]] || { echo "[SG-Gateway Build] VERSION mismatch" >&2; exit 1; }
 [[ "$(tr -d '\r\n' < "$STAGE/BUILD-ID")" == "$BUILD_ID" ]] || { echo "[SG-Gateway Build] BUILD-ID mismatch" >&2; exit 1; }
 (cd "$STAGE" && sha256sum -c SOURCE-SHA256SUMS >/dev/null)
+
+# 23.04 clean panel: the release payload must not ship the legacy frontend.
+# Keep only backend helpers under app/web that are still imported by server code.
+rm -rf "$STAGE/app/web/templates" "$STAGE/app/web/static"
+
 if [[ -f "$STAGE/vendor/cores/SHA256SUMS" ]]; then
   (cd "$STAGE/vendor/cores" && sha256sum -c SHA256SUMS >/dev/null)
 fi
