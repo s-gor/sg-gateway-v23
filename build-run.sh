@@ -51,6 +51,7 @@ fi
 [[ "$(tr -d '[:space:]' < "$STAGE/VERSION")" == "$VERSION" ]] || { echo "[SG-Gateway Build] VERSION mismatch" >&2; exit 1; }
 [[ "$(tr -d '\r\n' < "$STAGE/BUILD-ID")" == "$BUILD_ID" ]] || { echo "[SG-Gateway Build] BUILD-ID mismatch" >&2; exit 1; }
 (cd "$STAGE" && sha256sum -c SOURCE-SHA256SUMS >/dev/null)
+rm -rf "$STAGE/app/web/templates" "$STAGE/app/web/static"
 if [[ -f "$STAGE/vendor/cores/SHA256SUMS" ]]; then
   (cd "$STAGE/vendor/cores" && sha256sum -c SHA256SUMS >/dev/null)
 fi
@@ -108,7 +109,7 @@ compile_runtime_bytecode() {
   done
 
   [[ -f "$target/app/main.pyc" ]] || { echo "[SG-Gateway Build] Python $version app/main.pyc missing" >&2; exit 1; }
-  [[ -f "$target/app/production.pyc" ]] || { echo "[SG-Gateway Build] Python $version app/production.pyc missing" >&2; exit 1; }
+  [[ -f "$target/app/panel24/app.pyc" ]] || { echo "[SG-Gateway Build] Python $version app/panel24/app.pyc missing" >&2; exit 1; }
 }
 
 compile_runtime_bytecode "3.12" "$PYTHON_312"
@@ -233,9 +234,9 @@ verify_runtime() {
     fail "Public payload содержит readable Python source"
   fi
   [[ -f "$root/app/main.pyc" ]] || fail "Нет compiled app/main.pyc"
-  [[ -f "$root/app/production.pyc" ]] || fail "Нет compiled app/production.pyc"
-  [[ -f "$root/.sg-pyc/3.12/app/main.pyc" ]] || fail "Нет Python 3.12 bytecode bundle"
-  [[ -f "$root/.sg-pyc/3.14/app/main.pyc" ]] || fail "Нет Python 3.14 bytecode bundle"
+  [[ -f "$root/app/panel24/app.pyc" ]] || fail "Нет compiled app/panel24/app.pyc"
+  [[ -f "$root/.sg-pyc/3.12/app/panel24/app.pyc" ]] || fail "Нет Python 3.12 panel24 bytecode bundle"
+  [[ -f "$root/.sg-pyc/3.14/app/panel24/app.pyc" ]] || fail "Нет Python 3.14 panel24 bytecode bundle"
   [[ -f "$root/install.sh" ]] || fail "Нет installer"
 }
 
