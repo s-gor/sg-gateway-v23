@@ -2615,7 +2615,7 @@ stage_firewall_and_network() {
   if grep -q '^Status: active' <<<"$ufw_state"; then
     local rule
     for rule in \
-      "80/tcp" "${PANEL_PORT}/tcp" "443/tcp" "443/udp"; do
+      "22/tcp" "80/tcp" "${PANEL_PORT}/tcp" "443/tcp" "443/udp"; do
       ufw allow "$rule"
     done
   fi
@@ -3520,7 +3520,16 @@ stage_firewall_and_network_02208() {
   local ufw_state=""
   ufw_state="$(ufw status 2>/dev/null || true)"
   if grep -q '^Status: active' <<<"$ufw_state"; then
-    ufw allow "${NAIVEPROXY_PORT}/tcp"
+    # Single Edge: backend/runtime ports stay private. Remove only known
+    # SG-Gateway legacy ingress rules; never touch unrelated user rules.
+    local stale
+    for stale in \
+      587/tcp 587/udp 2099/tcp 2099/udp \
+      8443/tcp 8444/tcp 8445/tcp 8446/udp 9443/tcp \
+      10443/tcp 10443/udp 10444/tcp 10445/tcp 10447/tcp \
+      10448/tcp 10449/tcp 10451/udp 10452/udp 10453/udp; do
+      ufw --force delete allow "$stale" >/dev/null 2>&1 || true
+    done
   fi
 }
 
