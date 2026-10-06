@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Routing · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head inline-head">
+  <div><h1>Routing</h1><p>Правила назначения, outbound и IP family.</p></div>
+</header>
+<section class="panel route-form-panel">
+<form method="post" action="/routing/add" class="routing-form">
+  <input name="name" placeholder="Имя правила" required>
+  <input name="destination" placeholder="Домен / CIDR / geosite" required>
+  <select name="outbound"><option value="direct4">Direct IPv4</option><option value="direct6">Direct IPv6</option><option value="warp">WARP</option><option value="block">Block</option><option value="cascade">Cascade</option></select>
+  <select name="family"><option value="both">Both</option><option value="ipv4">IPv4</option><option value="ipv6">IPv6</option></select>
+  <button class="primary">Добавить правило</button>
+</form>
+</section>
+<section class="panel table-panel">
+<div class="table">
+  <div class="tr th"><span>Правило</span><span>Куда</span><span>Outbound</span><span>IP Family</span><span></span></div>
+  {% for item in routing.rules %}
+  <div class="tr"><span><strong>{{ item.name }}</strong></span><span>{{ item.destination }}</span><span>{{ item.outbound }}</span><span>{{ item.family|upper }}</span><span><form method="post" action="/routing/{{ item.id }}/delete"><button class="tiny danger">Удалить</button></form></span></div>
+  {% else %}
+  <div class="empty-row">Правил пока нет.</div>
+  {% endfor %}
+</div>
+</section>
+{% endblock %}
