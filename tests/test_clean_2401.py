@@ -32,10 +32,12 @@ def test_every_navigation_page_has_own_template():
 
 
 def test_old_frontend_markers_absent():
+    roots = (ROOT / "app", ROOT / "deploy")
     text = "\n".join(
         p.read_text(encoding="utf-8", errors="replace")
-        for p in ROOT.rglob("*")
-        if p.is_file() and p.suffix in {".py", ".html", ".css", ".js"}
+        for base in roots
+        for p in base.rglob("*")
+        if p.is_file() and p.suffix in {".py", ".html", ".css", ".js", ".service"}
     )
     for forbidden in (
         "app.web",
