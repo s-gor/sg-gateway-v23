@@ -1,40 +1,47 @@
 {% extends "base.html" %}
 {% block title %}Connections · SG-Gateway{% endblock %}
 {% block content %}
-<header class="page-head">
-  <div><h1>Connections</h1><p>Рабочие транспортные профили. XHTTP Reality остаётся отдельным профилем.</p></div>
+<header class="page-head connections-head">
+  <div><h1>Connections</h1><p>Все внешние транспорты используют общий 443. Внутренние runtime-порты наружу не публикуются.</p></div>
   <div class="page-kpis">
     <span class="mini-kpi"><strong>{{ connections.active_count }}</strong> готовы</span>
     <span class="mini-kpi"><strong>{{ connections.off_count }}</strong> выключены</span>
-    {% if connections.reserved_count %}<span class="mini-kpi reserved"><strong>{{ connections.reserved_count }}</strong> резерв</span>{% endif %}
-    {% if connections.warning_count %}<span class="mini-kpi warn"><strong>{{ connections.warning_count }}</strong> требуют внимания</span>{% endif %}
+    {% if connections.warning_count %}<span class="mini-kpi warn"><strong>{{ connections.warning_count }}</strong> внимание</span>{% endif %}
   </div>
 </header>
-<section class="panel connection-summary">
-  <div><span class="metric-label">HTTPS / TLS</span><strong>{{ 'READY' if connections.https_ready else 'NOT READY' }}</strong></div>
-  <div><span class="metric-label">Domain</span><strong>{{ connections.domain }}</strong></div>
-  <div><span class="metric-label">XHTTP Reality</span><strong>Доступен</strong></div>
+
+<section class="connection-strip">
+  <div><span>HTTPS / TLS</span><strong>{{ 'READY' if connections.https_ready else 'NOT READY' }}</strong></div>
+  <div><span>Domain</span><strong>{{ connections.domain }}</strong></div>
+  <div><span>Public edge</span><strong>TCP/UDP 443</strong></div>
+  <div><span>SG-Net</span><strong>RESERVED</strong></div>
 </section>
-<section class="protocol-grid">
+
+<section class="protocol-grid compact-grid">
   {% for item in connections.protocols %}
-  <article class="panel protocol-card {{ 'is-reserved' if item.reserved else '' }}">
-    <div class="protocol-top">
+  <article class="protocol-card compact-card {{ 'is-reserved' if item.reserved else '' }}">
+    <div class="compact-top">
       <span class="health-dot status-{{ item.state }}"></span>
-      <div><div class="eyebrow">{{ item.engine }}</div><h2>{{ item.title }}</h2></div>
+      <div class="compact-title"><span>{{ item.engine }}</span><h2>{{ item.title }}</h2></div>
       <span class="transport">{{ item.transport }}</span>
     </div>
-    <div class="protocol-port">{{ item.port }}</div>
-    <div class="endpoint-line">{{ item.endpoint }}</div>
-    <p>{{ item.note }}</p>
-    <div class="protocol-meta">
-      <span>Состояние</span><strong>{{ item.state|upper }}</strong>
-      {% if item.tls_required %}<span>TLS</span><strong>{{ 'READY' if item.tls_ready else 'REQUIRED' }}</strong>{% endif %}
+
+    <div class="compact-endpoint">
+      <strong>{{ item.endpoint }}</strong>
+      {% if not item.reserved %}<span>PUBLIC {{ item.port }}</span>{% endif %}
     </div>
-    {% if item.reserved %}
-    <div class="card-actions"><span class="reserved-note">RESERVED · backend позже</span></div>
-    {% else %}
-    <div class="card-actions"><button class="btn secondary" disabled>Проверить</button><button class="btn secondary" disabled>Операции</button></div>
-    {% endif %}
+
+    <p>{{ item.note }}</p>
+
+    <div class="compact-bottom">
+      {% if item.reserved %}
+        <span class="status-pill status-reserved">RESERVED</span>
+      {% else %}
+        <span class="status-pill status-{{ item.state }}">{{ item.state|upper }}</span>
+        {% if item.tls_required %}<span class="tiny-meta">TLS {{ 'READY' if item.tls_ready else 'REQUIRED' }}</span>{% endif %}
+        <button class="icon-action" disabled title="Операции">•••</button>
+      {% endif %}
+    </div>
   </article>
   {% endfor %}
 </section>
