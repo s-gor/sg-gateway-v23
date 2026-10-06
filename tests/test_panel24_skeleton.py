@@ -78,25 +78,42 @@ def test_panel24_has_no_legacy_frontend_dependencies_or_raw_json():
     assert "localStorage" not in text
 
 
-def test_primary_templates_keep_xhttp_reality_and_sgnet_reserve_but_not_reality_tcp():
+def test_primary_templates_hide_reality_family_and_keep_sgnet_reserve():
     root = Path(__file__).resolve().parents[1] / "app" / "panel24" / "templates"
     visible = "\n".join(path.read_text(encoding="utf-8") for path in root.glob("*.html") if path.name != "page.html")
     assert "Reality TCP" not in visible
-    assert "XHTTP Reality" in visible
+    assert "XHTTP Reality" not in visible
     connections_py = (root.parent / "connections.py").read_text(encoding="utf-8")
     cascade_py = (root.parent / "cascade.py").read_text(encoding="utf-8")
     assert '"SG-Net"' in connections_py
     assert '"SG-Net"' in cascade_py
-    assert '"xhttp_reality"' in connections_py
+    assert '"xhttp_reality"' not in connections_py
     assert '"naiveproxy"' in connections_py
     assert '"sgnet"' in connections_py
     assert '"reality_tcp"' not in connections_py
+    assert '{"reality_tcp", "xhttp_reality"}' in cascade_py
+
+
+def test_connections_cards_are_compact_and_single_edge_public_ports_only():
+    root = Path(__file__).resolve().parents[1]
+    template = (root / "app" / "panel24" / "templates" / "connections.html").read_text(encoding="utf-8")
+    css = (root / "app" / "panel24" / "static" / "panel.css").read_text(encoding="utf-8")
+    view = (root / "app" / "panel24" / "connections.py").read_text(encoding="utf-8")
+    installer = (root / "install.sh").read_text(encoding="utf-8")
+
+    assert "compact-grid" in template
+    assert "repeat(4,minmax(0,1fr))" in css
+    assert "min-height:156px" in css
+    assert "PUBLIC_TCP_PORT" in view and "PUBLIC_UDP_PORT" in view
+    assert "10447" not in view
+    assert '"22/tcp" "80/tcp" "${PANEL_PORT}/tcp" "443/tcp" "443/udp"' in installer
+    assert 'ufw allow "${NAIVEPROXY_PORT}/tcp"' not in installer
 
 
 def test_primary_templates_are_populated():
     root = Path(__file__).resolve().parents[1] / "app" / "panel24" / "templates"
     required = {
-        "connections.html":"protocol-meta",
+        "connections.html":"compact-grid",
         "clients.html":"client_detail",
         "outbounds.html":"warp-panel",
         "routing.html":"routing-template-grid",
