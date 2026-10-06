@@ -1,0 +1,91 @@
+name: 23.04 Clean Rewrite RUN 02
+
+on:
+  push:
+    branches:
+      - 23.04-clean-rewrite
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: 23.04-clean-rewrite
+          fetch-depth: 0
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install test dependencies
+        run: python3.12 -m pip install -r requirements-dev.txt
+
+      - name: Clean panel tests
+        run: |
+          python3.12 -m pytest -q             tests/test_panel24_skeleton.py             tests/test_panel24_system.py
+          bash -n install.sh
+          bash -n build-run.sh
+
+      - name: Refresh source integrity manifest
+        run: |
+          git reset --hard HEAD
+          python3.12 - <<'PY'
+          import hashlib
+          import subprocess
+          from pathlib import Path
+
+          root = Path(".")
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          rows = []
+          for raw in tracked:
+              if not raw:
+                  continue
+              rel = raw.decode()
+              if rel == "SOURCE-SHA256SUMS" or rel.startswith(".github/"):
+                  continue
+              path = root / rel
+              if not path.is_file():
+                  continue
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              rows.append(f"{digest}  {rel}")
+          Path("SOURCE-SHA256SUMS").write_text("\n".join(rows) + "\n", encoding="utf-8")
+          PY
+          git config user.name "SG-Gateway CI"
+          git config user.email "actions@users.noreply.github.com"
+          if ! git diff --quiet -- SOURCE-SHA256SUMS; then
+            git add SOURCE-SHA256SUMS
+            git commit -m "ci: refresh 23.04 clean rewrite integrity manifest"
+            git push origin HEAD:23.04-clean-rewrite
+          fi
+          sha256sum -c SOURCE-SHA256SUMS >/dev/null
+
+      - name: Build RUN 02
+        run: |
+          mkdir -p dist
+          chmod +x build-run.sh
+          ./build-run.sh "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE.run"
+
+      - name: Verify RUN
+        run: |
+          bash "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE.run" --verify-only
+          sha256sum -c "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-SHA256.txt"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete "v23.04-clean-rewrite-02" --cleanup-tag --yes >/dev/null 2>&1 || true
+          gh release create "v23.04-clean-rewrite-02"             "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE.run"             "dist/02-SG-Gateway-0.1.0-023.04-CLEAN-REWRITE-SHA256.txt"             --target "$(git rev-parse HEAD)"             --title "SG-Gateway 23.04 Clean Rewrite 02"             --notes "First visual RUN of the clean 23.04 panel rewrite. New panel24 frontend; legacy app/web templates and static assets are excluded from the public RUN payload."
