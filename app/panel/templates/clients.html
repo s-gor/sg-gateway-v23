@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Clients · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head inline-head">
+  <div><h1>Clients</h1><p>Клиенты и устройства. Максимум 4 устройства на клиента.</p></div>
+  <form method="post" action="/clients/create" class="inline-form"><input name="name" placeholder="Имя клиента" required><button class="primary">Добавить</button></form>
+</header>
+<section class="client-grid">
+{% for client in clients %}
+<article class="panel client-card">
+  <div class="protocol-head">
+    <div><div class="eyebrow">CLIENT #{{ client.id }}</div><h2>{{ client.name }}</h2></div>
+    <span class="pill {{ 'ok' if client.enabled else 'off' }}">{{ 'ACTIVE' if client.enabled else 'OFF' }}</span>
+  </div>
+  <div class="device-list">
+    {% for device in client.devices %}
+    <div class="device-row">
+      <div><strong>{{ device.name }}</strong><span>{{ device.id }}</span></div>
+      <code>{{ device.token[:12] }}…</code>
+    </div>
+    {% else %}
+    <div class="empty-mini">Устройств пока нет.</div>
+    {% endfor %}
+  </div>
+  <div class="card-actions">
+    {% if client.devices|length < 4 %}
+    <form method="post" action="/clients/{{ client.id }}/devices"><input name="name" placeholder="Устройство" required><button class="secondary">+ Устройство</button></form>
+    {% endif %}
+    <form method="post" action="/clients/{{ client.id }}/toggle"><button class="secondary">{{ 'Отключить' if client.enabled else 'Включить' }}</button></form>
+    <form method="post" action="/clients/{{ client.id }}/delete" onsubmit="return confirm('Удалить клиента?')"><button class="danger">Удалить</button></form>
+  </div>
+</article>
+{% else %}
+<article class="panel"><div class="eyebrow">CLIENTS</div><h2>Клиентов пока нет</h2><p class="muted">Создайте первого клиента сверху.</p></article>
+{% endfor %}
+</section>
+{% endblock %}
