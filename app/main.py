@@ -177,6 +177,7 @@ from app.xray.profiles import (
 from app.hostd.client import run_hostd_command
 from app.security.operation_jobs import read_job as read_operation_job
 from app.version import get_release_manifest, get_version
+from app.panel24 import create_panel24_blueprint
 
 
 COUNTRY_OPTIONS = [
@@ -749,6 +750,7 @@ def create_app() -> Flask:
 
     init_db()
     register_awg31(app)
+    app.register_blueprint(create_panel24_blueprint())
 
     @app.before_request
     def protect_panel():
@@ -800,11 +802,7 @@ def create_app() -> Flask:
 
     @app.get("/")
     def dashboard():
-        return render_template(
-            "system.html",
-            active_page="system",
-            **_sg_gateway_system_context(),
-        )
+        return redirect(url_for("panel24.system"))
 
     @app.get("/recovery")
     def recovery():
