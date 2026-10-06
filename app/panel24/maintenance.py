@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.maintenance.backups import list_backups
+from app.maintenance.backups import backup_cleanup_preview, list_backups
 from app.maintenance.operations import list_operations
 from app.version import get_version
 
@@ -14,37 +14,33 @@ def build_maintenance_view() -> dict:
         operations = list_operations()
     except Exception:
         operations = []
+    try:
+        cleanup = backup_cleanup_preview(backups)
+    except Exception:
+        cleanup = None
 
-    recent_backups = []
-    for item in backups[:5]:
-        recent_backups.append({
-            "name": str(getattr(item, "name", "backup")),
-            "created_at": str(getattr(item, "created_at", "")),
-            "size": str(getattr(item, "size", "") or getattr(item, "size_bytes", "")),
-        })
+    recent_backups = [{
+        "name": str(getattr(item, "name", "backup")),
+        "created_at": str(getattr(item, "created_at", "")),
+        "size": str(getattr(item, "size_label", "") or getattr(item, "size_bytes", "")),
+        "kind": str(getattr(item, "kind", "Backup")),
+    } for item in backups[:8]]
 
     recent_ops = []
-    for item in operations[:6]:
-        if isinstance(item, dict):
-            action = item.get("action", "operation")
-            status = item.get("status", "ok")
-            message = item.get("message", "")
-            created_at = item.get("created_at", "")
-        else:
-            action = getattr(item, "action", "operation")
-            status = getattr(item, "status", "ok")
-            message = getattr(item, "message", "")
-            created_at = getattr(item, "created_at", "")
+    for item in operations[:10]:
         recent_ops.append({
-            "action": str(action),
-            "status": str(status),
-            "message": str(message),
-            "created_at": str(created_at),
+            "action": str(getattr(item, "action", "operation")),
+            "target": str(getattr(item, "target", "")),
+            "status": str(getattr(item, "status", "ok")),
+            "message": str(getattr(item, "message", "")),
+            "created_at": str(getattr(item, "created_at", "")),
         })
 
     return {
         "version": get_version(),
         "backup_count": len(backups),
+        "backup_total": str(getattr(cleanup, "total_size_label", "—") if cleanup else "—"),
+        "backup_delete_count": int(getattr(cleanup, "delete_count", 0) if cleanup else 0),
         "backups": recent_backups,
         "operations": recent_ops,
     }
