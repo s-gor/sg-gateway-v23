@@ -3,6 +3,7 @@ from __future__ import annotations
 from app.connections.public_endpoint import public_host
 from app.connections.settings import list_connection_settings
 from app.security.tls import overview as tls_overview
+from app.naiveproxy.runtime import PUBLIC_TCP_PORT as NAIVE_PUBLIC_PORT
 
 
 def _state(enabled: bool, ready: bool = True) -> str:
@@ -43,7 +44,7 @@ def build_connections_view() -> dict:
         ("hysteria2","Hysteria 2","Xray","UDP/TLS",int(xray_cfg.get("hysteria2_port") or 443),bool(getattr(xray,"enabled",False)),https_ready,"UDP/TLS профиль Xray."),
         ("xhttp_tls","XHTTP TLS","Xray","TCP/TLS",int(xray_cfg.get("xhttp_tls_port") or 443),bool(getattr(xray,"enabled",False)),https_ready,"XHTTP через обычный TLS."),
         ("xhttp_reality","XHTTP Reality","Xray","TCP/Reality",int(xray_cfg.get("xhttp_reality_port") or getattr(xray,"port",443) or 443),bool(getattr(xray,"enabled",False)),True,"XHTTP Reality остаётся как отдельный профиль."),
-        ("naiveproxy","NaiveProxy","NaiveProxy","TCP/TLS",int(getattr(naive,"port",10447) if naive else 10447),bool(getattr(naive,"enabled",False)),https_ready,"NaiveProxy на внешнем TCP 443 через SG-Gateway edge."),
+        ("naiveproxy","NaiveProxy","NaiveProxy","TCP/TLS",NAIVE_PUBLIC_PORT,bool(getattr(naive,"enabled",False)),https_ready,"NaiveProxy через общий внешний TCP 443."),
     ]
 
     protocols = []
