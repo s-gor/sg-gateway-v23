@@ -3,7 +3,7 @@
 {% block content %}
 <header class="page-head"><div><h1>Outbounds</h1><p>Явные выходы SG-Gateway.</p></div></header>
 <section class="protocol-grid four">
-{% for item in outbounds.items %}
+{% for item in outbounds['items'] %}
 <article class="protocol-card">
   <div class="protocol-head">
     <div><div class="eyebrow">{{ item.id|upper }}</div><h2>{{ item.title }}</h2></div>
