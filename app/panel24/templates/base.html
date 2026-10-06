@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}SG-Gateway{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div><strong>SG-Gateway</strong><span>23.04 · clean v2</span></div>
+    <form method="post" action="/logout"><button class="logout">Выйти</button></form>
+  </header>
+  <aside class="sidebar">
+    {% for slug, title in pages %}
+      <a href="/{{ slug }}" class="{{ 'active' if active_page == slug else '' }}">{{ title }}</a>
+    {% endfor %}
+  </aside>
+  <main class="content">{% block content %}{% endblock %}</main>
+</body>
+</html>
