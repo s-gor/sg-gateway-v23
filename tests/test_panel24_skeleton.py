@@ -21,12 +21,12 @@ def test_panel24_blueprint_renders_all_primary_screens():
     )
 
     with app.test_client() as client:
-        root = client.get("/panel24-preview")
+        root = client.get("/panel24")
         assert root.status_code == 200
-        assert b"23.04 NEW PANEL" in root.data
+        assert b"System" in root.data
 
         for page in expected:
-            response = client.get(f"/panel24-preview/{page}")
+            response = client.get(f"/panel24/{page}")
             assert response.status_code == 200
 
 
