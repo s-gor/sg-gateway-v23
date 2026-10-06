@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: 23.04-clean-rewrite-run
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -41,7 +45,8 @@ jobs:
 
       - name: Refresh source integrity manifest
         run: |
-          git reset --hard HEAD
+          git fetch origin 23.04-clean-rewrite
+          git reset --hard origin/23.04-clean-rewrite
           python3.12 - <<'PY'
           import hashlib
           import subprocess
@@ -67,7 +72,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           if ! git diff --quiet -- SOURCE-SHA256SUMS; then
             git add SOURCE-SHA256SUMS
-            git commit -m "ci: refresh 23.04 clean rewrite integrity manifest"
+            git commit -m "ci: refresh 23.04 clean rewrite integrity manifest [skip ci]"
             git push origin HEAD:23.04-clean-rewrite
           fi
           sha256sum -c SOURCE-SHA256SUMS >/dev/null
