@@ -48,13 +48,11 @@ def _health_rows():
         # Reality is deliberately not part of the new 23.04 primary UI.
         if "Reality" in name:
             continue
-        rows.append(
-            {
-                "name": name,
-                "status": str(getattr(check, "status", "warning")),
-                "message": str(getattr(check, "message", "")),
-            }
-        )
+        status = str(getattr(check, "status", "warning"))
+        message = str(getattr(check, "message", ""))
+        if name == "Mihomo Multi-Protocol" and status == "error" and "не актив" in message.lower():
+            status = "warning"
+        rows.append({"name": name, "status": status, "message": message})
     return rows
 
 
