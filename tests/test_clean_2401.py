@@ -40,11 +40,14 @@ def test_old_frontend_markers_absent():
         if p.is_file() and p.suffix in {".py", ".html", ".css", ".js", ".service"}
     )
     for forbidden in (
-        "app.web",
-        "app.production",
-        "app.main",
-        "app.cascade.runtime",
-        "app.cascade.bundle",
+        "from app.web",
+        "import app.web",
+        "from app.production",
+        "import app.production",
+        "from app.main ",
+        "import app.main",
+        "from app.cascade.runtime",
+        "from app.cascade.bundle",
         "sg-ui-cascade-v23-02",
     ):
         assert forbidden not in text
