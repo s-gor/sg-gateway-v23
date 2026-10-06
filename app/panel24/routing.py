@@ -16,8 +16,29 @@ def build_routing_view() -> dict:
     geo = _safe(geofiles_overview)
     routing = _safe(routing_templates_overview)
     warp = _safe(warp_overview)
-    return {"cards":[
-        {"title":"Smart Routing","state":"ok" if routing.get("active") or routing.get("applied") else "off","detail":str(routing.get("title") or routing.get("active_template") or "Не применён"),"note":"Применение выполняется серверной операцией с предварительной проверкой."},
-        {"title":"GeoIP / GeoSite","state":"ok" if geo.get("ready") or geo.get("installed") else "warning","detail":str(geo.get("source") or geo.get("source_id") or "Не проверено"),"note":"Файлы обновляются и откатываются атомарно."},
-        {"title":"WARP routing","state":"ok" if warp.get("enabled") or warp.get("ready") else "off","detail":str(warp.get("status") or "Не используется"),"note":"Отдельные IPv4/IPv6 выходы без скрытого fallback."},
-    ]}
+
+    active = routing.get("active") if isinstance(routing.get("active"), dict) else {}
+    candidate = routing.get("candidate") if isinstance(routing.get("candidate"), dict) else {}
+    geo_active = geo.get("active") if isinstance(geo.get("active"), dict) else {}
+    templates = list(routing.get("templates") or [])
+
+    return {
+        "engine_connected": bool(routing.get("engine_connected")),
+        "engine_message": str(routing.get("engine_message") or ""),
+        "geoip_count": int(routing.get("geoip_count") or 0),
+        "geosite_count": int(routing.get("geosite_count") or 0),
+        "active_title": str(active.get("title") or active.get("template_id") or "Не применён"),
+        "candidate_title": str(candidate.get("title") or candidate.get("template_id") or "Нет"),
+        "warp_enabled": bool(warp.get("enabled")),
+        "warp_ipv4": bool(warp.get("ipv4_ready")),
+        "warp_ipv6": bool(warp.get("ipv6_ready")),
+        "geofiles_source": str(geo_active.get("source_title") or geo_active.get("source_id") or "Текущий набор"),
+        "templates": [{
+            "id": str(item.get("template_id") or ""),
+            "title": str(item.get("title") or ""),
+            "summary": str(item.get("summary") or ""),
+            "ready": bool(item.get("ready")),
+            "message": str(item.get("message") or ""),
+            "rule_count": int(item.get("rule_count") or 0),
+        } for item in templates],
+    }
