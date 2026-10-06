@@ -2,22 +2,23 @@
 {% block title %}Clients · SG-Gateway{% endblock %}
 {% block content %}
 <header class="page-head">
-  <div><h1>Clients</h1><p>Клиенты и устройства без технических параметров на первом экране.</p></div>
+  <div><h1>Clients</h1><p>Клиенты и устройства. На первом экране только то, что нужно для управления доступом.</p></div>
   <button class="btn primary" disabled>+ Новый клиент</button>
 </header>
-<section class="summary-grid compact">
-  <article class="metric-card"><span class="metric-label">Всего</span><strong class="metric-value">{{ clients.total }}</strong></article>
+<section class="summary-grid compact clients-summary">
+  <article class="metric-card"><span class="metric-label">Всего клиентов</span><strong class="metric-value">{{ clients.total }}</strong></article>
   <article class="metric-card"><span class="metric-label">Активны</span><strong class="metric-value">{{ clients.enabled }}</strong></article>
+  <article class="metric-card"><span class="metric-label">Устройства</span><strong class="metric-value">{{ clients.devices }}</strong></article>
 </section>
 <section class="panel list-panel">
   <div class="list-head client-row"><span>Клиент</span><span>Устройства</span><span>Протоколы</span><span>Статус</span></div>
   {% for item in clients.rows %}
-  <div class="client-row">
+  <a class="client-row client-link" href="{{ url_for('panel24.client_detail', client_id=item.id) }}">
     <div><strong>{{ item.name }}</strong><span class="subline">{{ item.expires_at }}</span></div>
     <div><strong>{{ item.active_devices }}/{{ item.devices }}</strong><span class="subline">активно</span></div>
-    <div class="chip-row">{% for p in item.protocols %}<span class="chip">{{ p }}</span>{% else %}<span class="muted">—</span>{% endfor %}</div>
+    <div class="chip-row">{% for p in item.protocols %}<span class="chip">{{ p }}</span>{% else %}<span class="muted">Нет активных профилей</span>{% endfor %}</div>
     <div><span class="status-pill status-{{ 'ok' if item.enabled else 'off' }}">{{ 'ON' if item.enabled else 'OFF' }}</span></div>
-  </div>
+  </a>
   {% else %}<div class="empty-state">Клиентов пока нет.</div>{% endfor %}
 </section>
 {% endblock %}
