@@ -2,26 +2,40 @@
 {% block title %}Cascade · SG-Gateway{% endblock %}
 {% block content %}
 <header class="page-head">
-  <div><h1>Cascade</h1><p>Gateway A → Gateway B. Только реальные каналы, без Reality.</p></div>
+  <div><h1>Cascade</h1><p>Gateway A → Gateway B. Выбор и контроль реальных каналов без Reality.</p></div>
   <span class="status-pill status-{{ 'ok' if cascade.enabled else 'off' }}">{{ 'ACTIVE' if cascade.enabled else 'OFF' }}</span>
 </header>
 <section class="cascade-summary">
   <article class="metric-card"><span class="metric-label">Роль</span><strong class="metric-value metric-text">{{ cascade.role or 'Не выбрана' }}</strong></article>
-  <article class="metric-card"><span class="metric-label">Ready</span><strong class="metric-value">{{ cascade.ready_count }}</strong></article>
+  <article class="metric-card"><span class="metric-label">Ready</span><strong class="metric-value">{{ cascade.ready_count }}/{{ cascade.required_count }}</strong></article>
   <article class="metric-card"><span class="metric-label">Active</span><strong class="metric-value metric-text">{{ cascade.active or '—' }}</strong></article>
+  <article class="metric-card"><span class="metric-label">Mode</span><strong class="metric-value metric-text">{{ cascade.mode }}</strong></article>
+</section>
+<section class="cascade-peer-grid">
+  <article class="panel">
+    <div class="eyebrow">PEER</div><h2>{{ cascade.peer_name }}</h2>
+    <div class="detail-row"><span>Address</span><strong>{{ cascade.peer_address }}</strong></div>
+    <div class="detail-row"><span>Country</span><strong>{{ cascade.peer_country }}</strong></div>
+    <div class="detail-row"><span>IPv4</span><strong>{{ 'READY' if cascade.ipv4_ready else 'OFF' }}</strong></div>
+    <div class="detail-row"><span>IPv6</span><strong>{{ 'READY' if cascade.ipv6_ready else 'OFF' }}</strong></div>
+    <div class="detail-row"><span>Последний тест</span><strong>{{ cascade.last_test }}</strong></div>
+  </article>
+  <article class="panel cascade-visual">
+    <div class="cascade-node"><span>Gateway A</span></div>
+    <div class="cascade-line"><strong>{{ cascade.active or 'Нет активного канала' }}</strong></div>
+    <div class="cascade-node"><span>{{ cascade.peer_name }}</span></div>
+  </article>
 </section>
 <section class="panel">
-  <div class="section-head inline"><div><div class="eyebrow">CHANNELS</div><h2>Каналы Cascade</h2></div><button class="btn primary" disabled>Настроить</button></div>
+  <div class="section-head inline"><div><div class="eyebrow">CHANNELS</div><h2>Каналы Cascade</h2></div><div class="card-actions compact-actions"><button class="btn secondary" disabled>Проверить все</button><button class="btn primary" disabled>Изменить выбор</button></div></div>
   <div class="channel-grid">
   {% for item in cascade.channels %}
     <div class="channel-card {{ 'is-active' if item.active else '' }} {{ 'is-selected' if item.selected else '' }}">
       <div class="channel-rank">{{ item.rank or '—' }}</div>
-      <div><strong>{{ item.title }}</strong><span class="subline">{{ item.id }}</span></div>
-      {% if item.active %}<span class="status-pill status-ok">ACTIVE</span>{% elif item.selected %}<span class="status-pill">SELECTED</span>{% endif %}
+      <div><strong>{{ item.title }}</strong><span class="subline">{{ item.engine }} · {{ item.status }}</span></div>
+      {% if item.active %}<span class="status-pill status-ok">ACTIVE</span>{% elif item.ready %}<span class="status-pill status-ok">READY</span>{% elif item.selected %}<span class="status-pill status-warning">SELECTED</span>{% else %}<span class="status-pill status-off">OFF</span>{% endif %}
     </div>
-  {% else %}
-    <div class="empty-state">Bundle ещё не импортирован или каналы недоступны.</div>
-  {% endfor %}
+  {% else %}<div class="empty-state">Bundle ещё не импортирован или каналы недоступны.</div>{% endfor %}
   </div>
 </section>
 {% endblock %}
