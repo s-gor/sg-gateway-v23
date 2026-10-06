@@ -1,6 +1,6 @@
 {
-  "build": "STABLE-02301",
-  "channel": "stable-02301",
+  "build": "CLEAN-02304-02",
+  "channel": "clean-02304-02",
   "client_access_model": {
     "hysteria_auth_per_device": true,
     "independent_enable_disable": true,
@@ -250,7 +250,7 @@
     "sg_admin_enter_defaults_to_yes": true,
     "stage9_exact_failure_logging": true,
     "template_endpoint_audit": true,
-    "version": "02301",
+    "version": "02304",
     "warp_panel_port_v017": true,
     "xhttp_reality_stream_one_migration": true
   },
@@ -279,7 +279,7 @@
     },
     "panel": {
       "automatic_rollback": true,
-      "channel": "stable-02301",
+      "channel": "clean-02304-02",
       "full_code_backup": true,
       "health_checks": [
         "sg-hostd",
@@ -293,7 +293,7 @@
         "cores"
       ],
       "requirements_change_blocks_panel_only_update": true,
-      "source": "github-stable-02301",
+      "source": "github-clean-02304-02",
       "staging": true
     }
   },
@@ -480,7 +480,7 @@
     ],
     "xray_status_cards_theme_fixed": true
   },
-  "version": "0.1.0-023.03",
+  "version": "0.1.0-023.04",
   "vless_sg_panel_port": {
     "client_contract": {
       "fingerprint_normalized": true,
