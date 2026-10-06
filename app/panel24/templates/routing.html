@@ -1,18 +1,22 @@
 {% extends "base.html" %}
 {% block title %}Routing · SG-Gateway{% endblock %}
 {% block content %}
-<header class="page-head"><div><h1>Routing</h1><p>Только основные режимы. Сложные изменения выполняются серверной операцией.</p></div></header>
-<section class="protocol-grid three">
-  {% for item in routing.cards %}
-  <article class="panel protocol-card">
-    <div class="protocol-top">
-      <span class="health-dot status-{{ item.state }}"></span>
-      <div><div class="eyebrow">ROUTING</div><h2>{{ item.title }}</h2></div>
-    </div>
-    <div class="outbound-detail">{{ item.detail }}</div>
-    <p>{{ item.note }}</p>
-    <div class="card-actions"><button class="btn secondary" disabled>Открыть</button><button class="btn secondary" disabled>Проверить</button></div>
+<header class="page-head"><div><h1>Routing</h1><p>Маршрутизация как набор понятных режимов, без ручного JSON.</p></div><span class="status-pill status-{{ 'ok' if routing.engine_connected else 'warning' }}">{{ 'CONNECTED' if routing.engine_connected else 'CHECK' }}</span></header>
+<section class="summary-grid routing-summary">
+  <article class="metric-card"><span class="metric-label">Active</span><strong class="metric-value metric-text">{{ routing.active_title }}</strong></article>
+  <article class="metric-card"><span class="metric-label">Candidate</span><strong class="metric-value metric-text">{{ routing.candidate_title }}</strong></article>
+  <article class="metric-card"><span class="metric-label">GeoIP</span><strong class="metric-value">{{ routing.geoip_count }}</strong></article>
+  <article class="metric-card"><span class="metric-label">GeoSite</span><strong class="metric-value">{{ routing.geosite_count }}</strong></article>
+</section>
+<section class="panel routing-engine"><div class="eyebrow">ENGINE</div><h2>Managed Routing</h2><p>{{ routing.engine_message }}</p><div class="chip-row"><span class="chip">GeoFiles: {{ routing.geofiles_source }}</span><span class="chip">WARP4 {{ 'ON' if routing.warp_ipv4 else 'OFF' }}</span><span class="chip">WARP6 {{ 'ON' if routing.warp_ipv6 else 'OFF' }}</span></div></section>
+<section class="routing-template-grid">
+  {% for item in routing.templates %}
+  <article class="panel routing-template">
+    <div class="protocol-top"><span class="health-dot status-{{ 'ok' if item.ready else 'warning' }}"></span><div><div class="eyebrow">{{ item.rule_count }} RULES</div><h2>{{ item.title }}</h2></div></div>
+    <p>{{ item.summary }}</p>
+    <div class="notice-line">{{ item.message }}</div>
+    <div class="card-actions"><button class="btn secondary" disabled>Предпросмотр</button><button class="btn primary" disabled>Применить</button></div>
   </article>
-  {% endfor %}
+  {% else %}<div class="empty-state">Шаблоны маршрутизации не найдены.</div>{% endfor %}
 </section>
 {% endblock %}
