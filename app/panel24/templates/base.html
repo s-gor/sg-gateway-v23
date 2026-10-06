@@ -21,7 +21,7 @@
 
   <aside class="sidebar">
     <nav class="nav">
-      {% for key, label, subtitle in pages %}
+      {% for key, label in pages %}
       <a class="nav-item {{ 'active' if active_page == key else '' }}"
          href="{{ url_for('panel24.preview_' ~ key) }}">
         <span>{{ label }}</span>
