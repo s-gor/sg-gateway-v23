@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Cascade · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head inline-head">
+  <div><h1>Cascade</h1><p>Gateway A → Gateway B. Четыре приоритетных канала.</p></div>
+  {% if cascade.role %}<span class="pill {{ 'ok' if cascade.enabled else 'off' }}">{{ 'ACTIVE' if cascade.enabled else 'OFF' }}</span>{% endif %}
+</header>
+
+{% if not cascade.role %}
+<section class="role-grid">
+  <form method="post" action="/cascade/role" class="panel role-card">
+    <input type="hidden" name="role" value="a">
+    <div class="role-letter">A</div><div><div class="eyebrow">GATEWAY A</div><h2>Входной сервер</h2><p class="muted">Принимает клиентов и отправляет трафик через Gateway B.</p></div>
+    <button class="primary">Выбрать Gateway A</button>
+  </form>
+  <form method="post" action="/cascade/role" class="panel role-card">
+    <input type="hidden" name="role" value="b">
+    <div class="role-letter">B</div><div><div class="eyebrow">GATEWAY B</div><h2>Выходной сервер</h2><p class="muted">Предоставляет Gateway A транспортные каналы.</p></div>
+    <button class="primary">Выбрать Gateway B</button>
+  </form>
+</section>
+{% else %}
+<section class="metrics">
+  <article class="metric"><span>Role</span><strong>Gateway {{ cascade.role|upper }}</strong></article>
+  <article class="metric"><span>Ready</span><strong>{{ cascade.ready_count }}/4</strong></article>
+  <article class="metric"><span>Active</span><strong>{{ cascade.active or '—' }}</strong></article>
+  <article class="metric"><span>Peer</span><strong>{{ cascade.peer_name or '—' }}</strong></article>
+</section>
+
+{% if cascade.role == 'a' %}
+<section class="panel compact-panel">
+  <div class="eyebrow">PEER</div><h2>Gateway B</h2>
+  <form method="post" action="/cascade/peer" class="routing-form peer-form">
+    <input name="name" value="{{ cascade.peer_name }}" placeholder="Имя Gateway B" required>
+    <input name="address" value="{{ cascade.peer_address }}" placeholder="IP / hostname" required>
+    <button class="secondary">Сохранить peer</button>
+  </form>
+</section>
+<section class="panel">
+  <div class="protocol-head"><div><div class="eyebrow">CHANNELS</div><h2>Выберите ровно 4 канала</h2></div></div>
+  <form method="post" action="/cascade/channels">
+    <div class="protocol-grid cascade-grid">
+      {% for item in cascade.channels_view %}
+      <label class="protocol-card selectable {{ 'reserved' if item.reserved|default(false) else '' }}">
+        {% if not item.reserved|default(false) %}<input type="checkbox" name="channels" value="{{ item.id }}" {% if item.selected %}checked{% endif %}>{% endif %}
+        <div class="protocol-head"><div><div class="eyebrow">#{{ item.rank or '—' }}</div><h2>{{ item.title }}</h2></div>
+          {% if item.reserved|default(false) %}<span class="pill neutral">RESERVED</span>{% elif item.active %}<span class="pill ok">ACTIVE</span>{% elif item.ready %}<span class="pill ok">READY</span>{% elif item.selected %}<span class="pill warn">SELECTED</span>{% else %}<span class="pill off">OFF</span>{% endif %}
+        </div>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="card-actions end"><button class="primary">Сохранить 4 канала</button></div>
+  </form>
+</section>
+<section class="panel compact-panel">
+  <form method="post" action="/cascade/toggle"><input type="hidden" name="enabled" value="{{ '0' if cascade.enabled else '1' }}"><button class="{{ 'secondary' if cascade.enabled else 'primary' }}">{{ 'Отключить Cascade' if cascade.enabled else 'Включить Cascade' }}</button></form>
+</section>
+{% else %}
+<section class="panel">
+  <div class="eyebrow">GATEWAY B</div><h2>Каналы Gateway B</h2>
+  <div class="protocol-grid cascade-grid">
+  {% for item in cascade.channels_view %}
+    <article class="protocol-card {{ 'reserved' if item.reserved|default(false) else '' }}">
+      <div class="protocol-head"><div><h2>{{ item.title }}</h2></div>{% if item.reserved|default(false) %}<span class="pill neutral">RESERVED</span>{% else %}<span class="pill off">NOT TESTED</span>{% endif %}</div>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
