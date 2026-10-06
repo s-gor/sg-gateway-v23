@@ -81,3 +81,29 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-f
 .protocol-card.is-reserved{border-style:dashed;background:#fafbfc}.protocol-card.is-reserved .eyebrow,.protocol-card.is-reserved h2,.protocol-card.is-reserved .protocol-port{color:#68727d}
 .reserved-note{font-size:11px;font-weight:850;letter-spacing:.06em;color:#7a838c}
 .channel-card.is-reserved{border-style:dashed;background:#fafbfc;color:#6f7881}
+
+/* 23.04 compact Connections */
+.connections-head{margin-bottom:12px}
+.connection-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.connection-strip>div{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.connection-strip span{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.connection-strip strong{font-size:12px;text-align:right;overflow-wrap:anywhere}
+.protocol-grid.compact-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.compact-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px 14px;min-height:156px;display:flex;flex-direction:column;box-shadow:0 3px 12px rgba(20,30,40,.035)}
+.compact-card.is-reserved{border-style:dashed;background:#fafbfc}
+.compact-top{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:9px;align-items:center}
+.compact-title span{display:block;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.compact-title h2{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em}
+.compact-card .transport{padding:4px 6px;font-size:9px;white-space:nowrap}
+.compact-endpoint{margin:12px 0 7px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.compact-endpoint strong{font-size:13px;overflow-wrap:anywhere}
+.compact-endpoint span{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.05em}
+.compact-card p{font-size:11px;line-height:1.35;min-height:30px}
+.compact-bottom{margin-top:auto;padding-top:10px;display:flex;align-items:center;gap:7px}
+.compact-bottom .status-pill{padding:5px 7px;font-size:9px}
+.tiny-meta{font-size:9px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+.icon-action{margin-left:auto;border:0;background:#f1f3f5;color:#727b84;border-radius:7px;width:28px;height:26px;font-weight:900;line-height:1}
+.icon-action:disabled{opacity:.65}
+@media(max-width:1280px){.protocol-grid.compact-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.connection-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.protocol-grid.compact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.protocol-grid.compact-grid,.connection-strip{grid-template-columns:1fr}.compact-card{min-height:142px}}
