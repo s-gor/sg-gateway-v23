@@ -83,9 +83,10 @@ def test_primary_templates_keep_xhttp_reality_and_sgnet_reserve_but_not_reality_
     visible = "\n".join(path.read_text(encoding="utf-8") for path in root.glob("*.html") if path.name != "page.html")
     assert "Reality TCP" not in visible
     assert "XHTTP Reality" in visible
-    assert "SG-Net" in visible
-
     connections_py = (root.parent / "connections.py").read_text(encoding="utf-8")
+    cascade_py = (root.parent / "cascade.py").read_text(encoding="utf-8")
+    assert '"SG-Net"' in connections_py
+    assert '"SG-Net"' in cascade_py
     assert '"xhttp_reality"' in connections_py
     assert '"naiveproxy"' in connections_py
     assert '"sgnet"' in connections_py
