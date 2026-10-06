@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Connections · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Connections</h1><p>Публичные протоколы SG-Gateway через Single Edge 443.</p></div></header>
+<section class="metrics">
+  <article class="metric"><span>Public TCP</span><strong>443</strong></article>
+  <article class="metric"><span>Public UDP</span><strong>443</strong></article>
+  <article class="metric"><span>Active</span><strong>{{ connections.active_count }}</strong></article>
+  <article class="metric"><span>Reserved</span><strong>SG-Net</strong></article>
+</section>
+<section class="protocol-grid">
+{% for item in connections.protocols %}
+<article class="protocol-card {{ 'reserved' if item.reserved|default(false) else '' }}">
+  <div class="protocol-head">
+    <div><div class="eyebrow">{{ item.transport }}</div><h2>{{ item.title }}</h2></div>
+    {% if item.reserved|default(false) %}
+      <span class="pill neutral">RESERVED</span>
+    {% elif item.active %}
+      <span class="pill ok">ACTIVE</span>
+    {% else %}
+      <span class="pill off">OFF</span>
+    {% endif %}
+  </div>
+  <div class="protocol-port">443</div>
+  <div class="muted smalltext">{{ item.unit or 'Будущий SG transport' }}</div>
+</article>
+{% endfor %}
+</section>
+{% endblock %}
