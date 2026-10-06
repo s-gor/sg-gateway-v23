@@ -745,8 +745,8 @@ def create_app() -> Flask:
     config = load_config()
     app = Flask(
         __name__,
-        template_folder="web/templates",
-        static_folder="web/static",
+        template_folder="web24/templates",
+        static_folder="web24/static",
     )
     app.secret_key = config.secret_key
 
