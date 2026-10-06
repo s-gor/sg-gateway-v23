@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Maintenance · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Maintenance</h1><p>Сервисы и состояние новой установки 24.01.</p></div></header>
+<section class="metrics">
+  <article class="metric"><span>Services</span><strong>{{ maintenance.active_count }}/{{ maintenance.total_count }}</strong></article>
+  <article class="metric"><span>Data</span><strong>{{ maintenance.data_dir }}</strong></article>
+  <article class="metric"><span>Version</span><strong>24.01</strong></article>
+  <article class="metric"><span>State</span><strong>{{ 'OK' if maintenance.active_count == maintenance.total_count else 'CHECK' }}</strong></article>
+</section>
+<section class="panel table-panel">
+  <div class="table">
+    <div class="tr th"><span>Service</span><span>Status</span></div>
+    {% for item in maintenance.services %}
+    <div class="tr two"><span>{{ item.unit }}</span><span><span class="pill {{ 'ok' if item.active else 'off' }}">{{ 'ACTIVE' if item.active else 'OFF' }}</span></span></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
