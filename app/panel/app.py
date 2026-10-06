@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, Response, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from app.cascade import configure_peer, overview as cascade_overview, select_channels, set_enabled, set_role
-from app.clients import add_device, create_client, delete_client, list_clients, toggle_client
+from app.clients import add_device, create_client, delete_client, delete_device, device_by_token, list_clients, rename_client, rename_device, subscription_text, toggle_client, toggle_device
 from app.config import load_config
 from app.connections import overview as connections_overview
 from app.help_content import overview as help_overview
@@ -109,6 +109,14 @@ def create_app() -> Flask:
             pass
         return redirect("/clients")
 
+    @app.post("/clients/<int:client_id>/rename")
+    def clients_rename(client_id: int):
+        try:
+            rename_client(client_id, request.form.get("name", ""))
+        except (KeyError, ValueError):
+            pass
+        return redirect("/clients")
+
     @app.post("/clients/<int:client_id>/toggle")
     def clients_toggle(client_id: int):
         try:
@@ -116,6 +124,52 @@ def create_app() -> Flask:
         except KeyError:
             pass
         return redirect("/clients")
+
+    @app.post("/clients/<int:client_id>/devices/<device_id>/rename")
+    def devices_rename(client_id: int, device_id: str):
+        try:
+            rename_device(client_id, device_id, request.form.get("name", ""))
+        except (KeyError, ValueError):
+            pass
+        return redirect("/clients")
+
+    @app.post("/clients/<int:client_id>/devices/<device_id>/toggle")
+    def devices_toggle(client_id: int, device_id: str):
+        try:
+            toggle_device(client_id, device_id)
+        except KeyError:
+            pass
+        return redirect("/clients")
+
+    @app.post("/clients/<int:client_id>/devices/<device_id>/delete")
+    def devices_delete(client_id: int, device_id: str):
+        try:
+            delete_device(client_id, device_id)
+        except KeyError:
+            pass
+        return redirect("/clients")
+
+    @app.get("/s/<token>")
+    def device_subscription(token: str):
+        found = device_by_token(token)
+        if found is None:
+            return Response("Not found\n", status=404, mimetype="text/plain")
+        client, device = found
+        return Response(subscription_text(client, device), mimetype="text/plain")
+
+    @app.get("/qr/<token>.svg")
+    def device_qr(token: str):
+        found = device_by_token(token)
+        if found is None:
+            return Response("Not found\n", status=404, mimetype="text/plain")
+        import io
+        import qrcode
+        import qrcode.image.svg
+        payload = request.url_root.rstrip("/") + "/s/" + token
+        image = qrcode.make(payload, image_factory=qrcode.image.svg.SvgPathImage)
+        stream = io.BytesIO()
+        image.save(stream)
+        return Response(stream.getvalue(), mimetype="image/svg+xml")
 
     @app.post("/clients/<int:client_id>/delete")
     def clients_delete(client_id: int):
