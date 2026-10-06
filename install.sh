@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-VERSION="0.1.0-023.03"
-INSTALLER_BUILD="02303-full-clean-dual-stack"
+VERSION="0.1.0-023.04"
+INSTALLER_BUILD="02304-clean-panel-rewrite"
 SOURCE_DIR="${SG_GATEWAY_SOURCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
 INSTALL_TMP_ROOT="${SG_GATEWAY_INSTALL_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"
 PREFIX="/opt/sg-gateway"
 CONFIG_DIR="/etc/sg-gateway"
 DATA_DIR="/var/lib/sg-gateway"
 LOG_DIR="/var/log/sg-gateway"
-INSTALL_LOG="/var/log/sg-gateway-installer-02303.log"
+INSTALL_LOG="/var/log/sg-gateway-installer-02304.log"
 BACKUP_ROOT="/root/sg-gateway-backups"
-RESUME_FILE="/root/sg-gateway-02303-installer-resume.env"
+RESUME_FILE="/root/sg-gateway-02304-installer-resume.env"
 MIHOMO_VERSION="v1.19.29"
 SING_BOX_VERSION="1.13.14"
 WGCF_CLI_VERSION="v0.3.6"
@@ -152,52 +152,27 @@ MANAGED_PATHS=(
 
 verify_installed_connections_ui_contract() {
   local root="${1:-$PREFIX}"
-  local connections="$root/app/web/templates/connections.html"
-  local mihomo="$root/app/web/templates/_mihomo_panel.html"
-  local xray_css="$root/app/web/static/sg-xray-profiles-v2.css"
+  local panel="$root/app/panel24"
   local required=""
 
-  for required in "$connections" "$mihomo" "$xray_css"; do
+  for required in     "$panel/blueprint.pyc"     "$panel/templates/base.html"     "$panel/templates/system.html"     "$panel/templates/connections.html"     "$panel/static/panel.css"     "$panel/static/panel.js"; do
     if [[ ! -f "$required" ]]; then
-      printf '[SG-Gateway] Clean-install UI contract failed: missing %s\n' "$required" >&2
+      printf '[SG-Gateway] Clean-panel contract failed: missing %s\n' "$required" >&2
       return 1
     fi
   done
 
-  if ! grep -Fq 'data-salamander-generate>Новый пароль</button>' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: compact Hysteria2 action is missing.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'data-salamander-generate>Сгенерировать новый</button>' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Hysteria2 action returned.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'Системный порт SG-Gateway' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: Xray fixed listener metadata is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mhv2-compact-endpoint' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo endpoint block is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'Системный порт SG-Gateway' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: Mihomo fixed listener metadata is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mihomo.listener_active' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo listener summary is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mihomo.listener_total' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo listener summary is visible.\n' >&2
-    return 1
-  fi
-  if ! grep -Fq 'grid-template-columns: auto minmax(0, 1fr);' "$xray_css"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: compact Hysteria2 layout is missing.\n' >&2
+  if [[ -d "$root/app/web/templates" || -d "$root/app/web/static" ]]; then
+    printf '[SG-Gateway] Clean-panel contract failed: legacy frontend directories are present.\n' >&2
     return 1
   fi
 
-  printf '[SG-Gateway] Clean-install Connections UI contract: OK.\n'
+  if grep -R -Fq '|tojson' "$panel/templates"; then
+    printf '[SG-Gateway] Clean-panel contract failed: raw JSON rendering returned.\n' >&2
+    return 1
+  fi
+
+  printf '[SG-Gateway] Clean-panel UI contract: OK.\n'
 }
 
 require_root() {
