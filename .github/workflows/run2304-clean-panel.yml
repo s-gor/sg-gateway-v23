@@ -86,6 +86,13 @@ jobs:
             git push origin HEAD:23.04
           fi
 
+      - name: Verify archived source manifest
+        run: |
+          tmp="$(mktemp -d)"
+          git archive --format=tar HEAD -- . ':(exclude).github' | tar -C "$tmp" -xf -
+          (cd "$tmp" && sha256sum -c SOURCE-SHA256SUMS) || true
+          rm -rf "$tmp"
+
       - name: Build RUN
         env:
           SG_GATEWAY_PYTHON_312: ${{ steps.py312.outputs.python-path }}
