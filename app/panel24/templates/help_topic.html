@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ topic.title }} · SG-Gateway{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><a class="back-link" href="{{ url_for('panel24.help') }}">← Практическая справка</a><h1>{{ topic.title }}</h1><p>{{ topic.summary }}</p></div>
+</header>
+<section class="panel article-card">
+  {% for paragraph in topic.body %}<p>{{ paragraph }}</p>{% endfor %}
+</section>
+{% endblock %}
