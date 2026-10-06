@@ -2,7 +2,7 @@
 {% block title %}Cascade · SG-Gateway{% endblock %}
 {% block content %}
 <header class="page-head">
-  <div><h1>Cascade</h1><p>Gateway A → Gateway B. Выбор и контроль реальных каналов без Reality.</p></div>
+  <div><h1>Cascade</h1><p>Gateway A → Gateway B. VLESS Reality TCP убран; XHTTP Reality остаётся.</p></div>
   <span class="status-pill status-{{ 'ok' if cascade.enabled else 'off' }}">{{ 'ACTIVE' if cascade.enabled else 'OFF' }}</span>
 </header>
 <section class="cascade-summary">
@@ -30,10 +30,10 @@
   <div class="section-head inline"><div><div class="eyebrow">CHANNELS</div><h2>Каналы Cascade</h2></div><div class="card-actions compact-actions"><button class="btn secondary" disabled>Проверить все</button><button class="btn primary" disabled>Изменить выбор</button></div></div>
   <div class="channel-grid">
   {% for item in cascade.channels %}
-    <div class="channel-card {{ 'is-active' if item.active else '' }} {{ 'is-selected' if item.selected else '' }}">
+    <div class="channel-card {{ 'is-active' if item.active else '' }} {{ 'is-selected' if item.selected else '' }} {{ 'is-reserved' if item.reserved|default(false) else '' }}">
       <div class="channel-rank">{{ item.rank or '—' }}</div>
       <div><strong>{{ item.title }}</strong><span class="subline">{{ item.engine }} · {{ item.status }}</span></div>
-      {% if item.active %}<span class="status-pill status-ok">ACTIVE</span>{% elif item.ready %}<span class="status-pill status-ok">READY</span>{% elif item.selected %}<span class="status-pill status-warning">SELECTED</span>{% else %}<span class="status-pill status-off">OFF</span>{% endif %}
+      {% if item.reserved|default(false) %}<span class="status-pill status-reserved">RESERVED</span>{% elif item.active %}<span class="status-pill status-ok">ACTIVE</span>{% elif item.ready %}<span class="status-pill status-ok">READY</span>{% elif item.selected %}<span class="status-pill status-warning">SELECTED</span>{% else %}<span class="status-pill status-off">OFF</span>{% endif %}
     </div>
   {% else %}<div class="empty-state">Bundle ещё не импортирован или каналы недоступны.</div>{% endfor %}
   </div>
