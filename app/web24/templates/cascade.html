@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<div class="page-head"><div><h1>Cascade</h1><p>Gateway A → Gateway B</p></div>{% if cascade.role %}<form method="post" action="/cascade/role/clear"><button data-confirm="Текущая конфигурация Cascade будет удалена. Продолжить?">Изменить роль</button></form>{% endif %}</div>
+{% if not cascade.role %}
+<section class="card"><h2>Выберите роль</h2><div class="row"><form method="post" action="/cascade/role"><input type="hidden" name="role" value="client"><button class="primary">Gateway A · сервер клиентов</button></form><form method="post" action="/cascade/role"><input type="hidden" name="role" value="exit"><button>Gateway B · выходной сервер</button></form></div></section>
+{% else %}
+<div class="grid">
+<section class="card s4"><h2>{{ 'Gateway A' if cascade.role=='client' else 'Gateway B' }}</h2><dl class="kv"><dt>Configured</dt><dd>{{ cascade.configured }}</dd><dt>Enabled</dt><dd>{{ cascade.enabled }}</dd><dt>Active</dt><dd>{{ cascade.active_channel or '—' }}</dd><dt>Ready</dt><dd>{{ cascade.ready_count or 0 }}/{{ cascade.required_count or 4 }}</dd></dl><div class="row" style="margin-top:14px"><form method="post" action="/cascade/enable"><button class="primary">Включить</button></form><form method="post" action="/cascade/disable"><button>Выключить</button></form><form method="post" action="/cascade/remove"><button class="danger" data-confirm="Удалить Cascade?">Удалить</button></form></div></section>
+<section class="card s8"><div class="row between"><div><h2 style="margin-bottom:2px">Каналы Cascade</h2><div class="muted">Первые четыре позиции слева = приоритет 1–4.</div></div><div class="row"><form method="post" action="/cascade/refresh-channels"><button>Обновить B</button></form><form method="post" action="/cascade/test-all"><button>Проверить</button></form><button class="primary" form="cascade-select">Сохранить</button></div></div>
+<form id="cascade-select" data-cascade-form method="post" action="/cascade/service-channels"><input type="hidden" name="channels_order" value="{{ (cascade.selected_channels or cascade.priority or [])|join(',') }}"></form>
+{% set left=['reality_tcp','xhttp_reality','awg31','mieru',none,none] %}
+{% set right=['anytls','tuic','naiveproxy','xhttp_tls','hysteria2','sgnet'] %}
+{% set titles={'reality_tcp':'Reality TCP','xhttp_reality':'XHTTP Reality','awg31':'AmneziaWG 3.1','mieru':'Mieru','anytls':'AnyTLS','tuic':'TUIC','naiveproxy':'NaiveProxy','xhttp_tls':'XHTTP TLS','hysteria2':'Hysteria 2','sgnet':'SG-Net'} %}
+{% set available=cascade.available_channels or [] %}{% set active=cascade.active_channel or '' %}
+<div class="cascade-grid" data-cascade-grid style="margin-top:16px">
+<div class="cascade-col">{% for id in left %}<div class="cascade-slot" data-slot="{{ loop.index0 }}">{% if id %}<div class="cascade-card {{ 'active' if active==id else '' }}" data-channel="{{ id }}"><span class="rank" data-rank></span><span class="cascade-title">{{ titles[id] }}</span><span class="meta">{{ 'READY' if id in available else '—' }}</span></div>{% endif %}</div>{% endfor %}</div>
+<div class="cascade-col">{% for id in right %}<div class="cascade-slot" data-slot="{{ 6+loop.index0 }}">{% if id %}<div class="cascade-card {{ 'active' if active==id else '' }}" data-channel="{{ id }}"><span class="rank" data-rank hidden></span><span class="cascade-title">{{ titles[id] }}</span><span class="meta">{% if id=='sgnet' %}РЕЗЕРВ{% elif id in available %}READY{% else %}НЕ ГОТОВ{% endif %}</span></div>{% endif %}</div>{% endfor %}</div>
+</div></section>
+<section class="card s12"><h2>Состояние</h2><pre class="code">{{ cascade|tojson(indent=2) }}</pre></section></div>
+{% endif %}{% endblock %}
