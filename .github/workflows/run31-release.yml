@@ -2,7 +2,7 @@ name: SG-Gateway RUN34 Release
 
 on:
   push:
-    branches: [fix/run34-unified-connections-cards]
+    branches: [fix/run33-reality-removed-panel-cleanup]
   workflow_dispatch:
 
 permissions:
