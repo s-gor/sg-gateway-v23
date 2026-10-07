@@ -8,7 +8,7 @@ from typing import Any
 
 
 _XRAY_PROFILE_IDS = frozenset(
-    {"reality_tcp", "xhttp_reality", "xhttp_tls", "hysteria2"}
+    {"xhttp_tls", "hysteria2"}
 )
 _CAPTURE_WARNINGS: ContextVar[bool] = ContextVar(
     "sg_gateway_xray_capture_stale_warnings", default=False
@@ -54,7 +54,7 @@ def install(client_runtime) -> None:
             config = client_runtime._json(copied.get("config_json"))
             selected = config.get("profiles")
             if not isinstance(selected, list) or not selected:
-                selected = ["reality_tcp", "xhttp_reality"]
+                selected = sorted(enabled_profiles)
             selected_ids = [str(profile_id) for profile_id in selected]
 
             disabled_ids = [
