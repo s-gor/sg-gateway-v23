@@ -14,8 +14,6 @@
     "profile_storage": "derived-from-device-credentials-and-server-endpoints",
     "public_subscription_url_per_device": true,
     "server_endpoint_parameters_shared": [
-      "reality_public_key",
-      "short_id",
       "sni",
       "path",
       "vless_client_encryption"
@@ -37,14 +35,14 @@
     "credentials_preserved_during_migration": true,
     "credentials_preserved_on_rollback": true,
     "default_access_bundle": [
-      "xhttp_reality",
-      "mieru",
+      "xray_xhttp_tls",
+      "xray_hysteria2",
       "sgclient"
     ],
-    "default_profile": "xhttp_reality",
+    "default_profile": "xray_xhttp_tls",
     "first_access": [
-      "xhttp_reality",
-      "mieru",
+      "xray_xhttp_tls",
+      "xray_hysteria2",
       "sgclient"
     ],
     "first_client": "sg-admin",
@@ -251,8 +249,7 @@
     "stage9_exact_failure_logging": true,
     "template_endpoint_audit": true,
     "version": "02301",
-    "warp_panel_port_v017": true,
-    "xhttp_reality_stream_one_migration": true
+    "warp_panel_port_v017": true
   },
   "maintenance_updates": {
     "cores": {
@@ -311,12 +308,11 @@
   "name": "sg-gateway",
   "network_contract": {
     "after_certificate_default_sni": "https-placeholder",
-    "before_certificate_default_sni": "reality",
+    "before_certificate_default_sni": "https-placeholder",
     "browser_https_placeholder_internal": "127.0.0.1:7444",
     "http_placeholder_port": 80,
     "panel_default_port": 63443,
-    "public_sni_router_port": 443,
-    "reality_internal_listener": "127.0.0.1:7443"
+    "public_sni_router_port": 443
   },
   "next_development_line": "0.1.0-023.02",
   "portable_full_backup": {
@@ -433,16 +429,6 @@
     "sg-gateway-singbox",
     "nginx"
   ],
-  "sg_gateway_015": {
-    "automatic_client_creation": false,
-    "base": "full backend/UI from Preview 54 (UI lineage preserved from Preview 47)",
-    "migration_from": "SG-Gateway 013 minimal confirmed EC2 base",
-    "panel_credentials": "013 PBKDF2 password hash and session secret are preserved; no password prompt during migration",
-    "panel_port": 63443,
-    "ui": "all Flask routes, handlers, databases and templates installed together; not a CSS overlay",
-    "xray_contract": "VLESS Reality TCP + XHTTP Reality + XTLS Vision; server auto, client stream-one",
-    "xray_preservation": "Reality X25519, ShortID and full ML-KEM-768 pair from 013 are preserved"
-  },
   "source_integrity": {
     "build_run_verified": true,
     "ci_verified": true,
@@ -481,26 +467,6 @@
     "xray_status_cards_theme_fixed": true
   },
   "version": "0.1.0-023.03",
-  "vless_sg_panel_port": {
-    "client_contract": {
-      "fingerprint_normalized": true,
-      "reality_tcp_type": "tcp",
-      "spider_x": "/",
-      "xhttp_client_mode": "stream-one"
-    },
-    "clients_storage_changed": false,
-    "scope": [
-      "VLESS Reality TCP",
-      "VLESS XHTTP Reality"
-    ],
-    "server_contract": {
-      "flow": "xtls-rprx-vision",
-      "reality_destination_key": "dest",
-      "reality_tcp_network": "tcp",
-      "xhttp_server_mode": "auto"
-    },
-    "source": "SG-Panel Preview 9 FIX36"
-  },
   "warp": {
     "actions": [
       "export-json",
@@ -607,7 +573,6 @@
   "xray": {
     "bootstrap_version": "v26.6.27",
     "channel": "bootstrap-pinned-updatable",
-    "default_client_xhttp_reality_mode": "stream-one",
     "exports": {
       "links": true,
       "qr_mlkem768": true,
@@ -645,7 +610,7 @@
       "prerelease": false,
       "stable": false,
       "official_channels_locked": true,
-      "lock_reason": "reality-x25519-compat"
+      "lock_reason": "xhttp-tls-mlkem-compat"
     },
     "vless_authentication": "ML-KEM-768",
     "vless_encryption": true,
