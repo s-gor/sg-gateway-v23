@@ -48,7 +48,8 @@
       if (!fresh || !live) throw new Error("disk card not found");
 
       live.innerHTML = fresh.innerHTML;
-      setStatus(manual ? "Обновлено только что" : "Автообновление: 60 сек");
+      document.dispatchEvent(new CustomEvent("sg:system-card-updated", { detail: { card: "disk" } }));
+      setStatus("Обновлено только что");
     } catch (_) {
       setStatus("Не удалось обновить");
     } finally {
