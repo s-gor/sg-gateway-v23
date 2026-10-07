@@ -134,7 +134,7 @@ def seed_or_migrate() -> None:
                 "anytls_enabled": False,
                 "anytls_port": 9443,
                 "tuic_enabled": False,
-                "tuic_port": 10443,
+                "tuic_port": 10453,
             }
         )
     _save("mihomo", mihomo_host, mihomo_port, mihomo_config)
