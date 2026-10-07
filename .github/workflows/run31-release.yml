@@ -1,4 +1,4 @@
-name: SG-Gateway RUN36 Release
+name: SG-Gateway RUN37 Release
 
 on:
   push:
@@ -27,25 +27,25 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Build RUN36
+      - name: Build RUN37
         env:
           SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
           SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
           SG_GATEWAY_SKIP_SOURCE_VERIFY: "1"
         run: |
           bash ./build-run.sh
-          mv SG-Gateway-0.1.0-023.03-FULL.run 36-SG-Gateway-0.1.0-023.03-MIHOMO-HEALTH-FIX.run
-          sha256sum 36-SG-Gateway-0.1.0-023.03-MIHOMO-HEALTH-FIX.run > 36-SG-Gateway-0.1.0-023.03-MIHOMO-HEALTH-FIX-SHA256.txt
-          cat 36-SG-Gateway-0.1.0-023.03-MIHOMO-HEALTH-FIX-SHA256.txt
+          mv SG-Gateway-0.1.0-023.03-FULL.run 37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS.run
+          sha256sum 37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS.run > 37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS-SHA256.txt
+          cat 37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS-SHA256.txt
 
-      - name: Publish RUN36 release asset
+      - name: Publish RUN37 release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete run36-mihomo-health-fix --cleanup-tag -y || true
-          gh release create run36-mihomo-health-fix \
+          gh release delete run37-warp-in-connections --cleanup-tag -y || true
+          gh release create run37-warp-in-connections \
             --target "${GITHUB_SHA}" \
-            --title "SG-Gateway 23.03 RUN36 Mihomo Health Fix" \
-            --notes "RUN36 fixes Mihomo health classification for pending and disabled protocol states." \
-            36-SG-Gateway-0.1.0-023.03-MIHOMO-HEALTH-FIX.run \
-            36-SG-Gateway-0.1.0-023.03-MIHOMO-HEALTH-FIX-SHA256.txt
+            --title "SG-Gateway 23.03 RUN37 WARP in Connections" \
+            --notes "RUN37 moves WARP into Connections, removes Outbounds from the sidebar, and keeps WARP actions available from the compact card." \
+            37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS.run \
+            37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS-SHA256.txt
