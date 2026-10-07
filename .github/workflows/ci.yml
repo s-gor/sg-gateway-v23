@@ -18,7 +18,15 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt pytest
-      - run: bash -n install.sh build-run.sh
+      - run: bash -n install.sh build-run.sh build-web24-update.sh
       - run: python -m compileall -q app
       - run: python -m pytest -q
       - run: bash build-run.sh
+      - run: bash build-web24-update.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web24-clients-run
+          path: |
+            03-SG-Gateway-0.1.0-024.01-WEB24-CLIENTS.run
+            03-SG-Gateway-0.1.0-024.01-WEB24-CLIENTS.run.sha256
+          retention-days: 1
