@@ -145,21 +145,6 @@
     ensureDiskLogPath();
   }
 
-  let scheduled = false;
-  function scheduleApply() {
-    if (scheduled) return;
-    scheduled = true;
-    window.requestAnimationFrame(() => {
-      scheduled = false;
-      applyAll();
-    });
-  }
-
   document.addEventListener("DOMContentLoaded", applyAll);
-
-  const observer = new MutationObserver(scheduleApply);
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-  });
+  document.addEventListener("sg:system-card-updated", applyAll);
 })();
