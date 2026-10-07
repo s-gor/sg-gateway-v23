@@ -502,7 +502,7 @@
   };
 
   refresh();
-  window.setInterval(refresh, 5000);
+  window.setInterval(() => { if (!document.hidden) refresh(); }, 10000);
 })();
 
 
@@ -786,5 +786,5 @@
     refreshReadiness(true);
   });
 
-  window.setInterval(() => refreshReadiness(false), 15000);
+  window.setInterval(() => { if (!document.hidden) refreshReadiness(false); }, 30000);
 })();
