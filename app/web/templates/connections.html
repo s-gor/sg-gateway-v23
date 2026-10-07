@@ -29,7 +29,9 @@
   + (1 if xhttp and not xhttp.enabled else 0)
   + (1 if hysteria and not hysteria.enabled else 0)
 %}
-{% set warning_count = 7 - ready_count - disabled_count %}
+{% set ready_count = ready_count + (1 if warp.enabled else 0) %}
+{% set disabled_count = disabled_count + (1 if warp.installed and not warp.enabled else 0) %}
+{% set warning_count = 8 - ready_count - disabled_count %}
 
 <section class="sgc-page">
   <header class="sgc-head">
@@ -194,6 +196,55 @@
       </footer>
     </article>
 
+    <article class="sgc-card {{ 'is-ok' if warp.enabled else ('is-off' if warp.installed else 'is-warn') }}" id="warp">
+      <header>
+        <div class="sgc-engine"><i></i><span>WARP</span></div>
+        <span class="sgc-transport">WIREGUARD</span>
+      </header>
+      <h2>Cloudflare WARP</h2>
+      <p>Outbound для Routing без отдельного системного VPN-интерфейса.</p>
+      <footer>
+        <span class="sgc-state {{ 'ok' if warp.enabled else ('off' if warp.installed else 'warn') }}">
+          {{ 'OK' if warp.enabled else ('OFF' if warp.installed else 'NOT INSTALLED') }}
+        </span>
+        <div class="sgc-card-controls">
+          <label class="sgc-switch" title="WARP On/Off">
+            <input type="checkbox" data-sgc-toggle="warp" {% if warp.enabled %}checked{% endif %}>
+            <span></span>
+          </label>
+          <details class="sgc-more">
+            <summary aria-label="Действия WARP" title="Действия WARP">•••</summary>
+            <div class="sgc-more-menu">
+              {% if warp.installed %}
+              <form method="post" action="{{ url_for('outbounds_warp_test') }}">
+                <button type="submit">Проверить</button>
+              </form>
+              <a href="{{ url_for('outbounds_warp_json') }}">WARP JSON</a>
+              <form method="post" action="{{ url_for('outbounds_warp_recreate') }}"
+                    data-sg-confirm="Пересоздать WARP-реквизиты? Новый outbound будет проверен до замены текущего."
+                    data-sg-confirm-title="Пересоздать WARP"
+                    data-sg-confirm-button="Пересоздать">
+                <button type="submit">Пересоздать</button>
+              </form>
+              <form method="post" action="{{ url_for('outbounds_warp_remove') }}"
+                    data-sg-confirm="Удалить WARP outbound и локальные реквизиты? Удаление невозможно, пока Routing использует WARP."
+                    data-sg-confirm-title="Удалить WARP"
+                    data-sg-confirm-button="Удалить"
+                    data-sg-confirm-tone="danger">
+                <button type="submit" class="danger">Удалить</button>
+              </form>
+              {% else %}
+              <form method="post" action="{{ url_for('outbounds_warp_create') }}">
+                <button type="submit">Создать WARP</button>
+              </form>
+              {% endif %}
+              <a href="{{ url_for('routing') }}">Открыть Routing</a>
+            </div>
+          </details>
+        </div>
+      </footer>
+    </article>
+
     <article class="sgc-card is-reserved">
       <header>
         <div class="sgc-engine"><i></i><span>SG</span></div>
@@ -221,6 +272,10 @@
     <input type="hidden" name="tuic_udp_relay_mode" value="{{ mihomo.settings.tuic_udp_relay_mode }}">
     <input type="hidden" name="tuic_alpn" value="{{ mihomo.settings.tuic_alpn }}">
   </form>
+
+  <form id="sgc-warp-toggle-form" method="post"
+        action="{{ url_for('outbounds_warp_disable') if warp.enabled else (url_for('outbounds_warp_enable') if warp.installed else url_for('outbounds_warp_create')) }}"
+        hidden></form>
 
   <form id="sgc-xray-form" method="post" action="{{ url_for('update_xray_profiles') }}" hidden>
     <input type="hidden" name="action" value="apply">
@@ -258,6 +313,15 @@
       }
       lock(input);
       document.getElementById('sgc-xray-form')?.submit();
+    });
+  });
+
+  document.querySelectorAll('[data-sgc-toggle="warp"]').forEach(input => {
+    input.addEventListener('change', () => {
+      lock(input);
+      const form = document.getElementById('sgc-warp-toggle-form');
+      if (form?.requestSubmit) form.requestSubmit();
+      else form?.submit();
     });
   });
 
