@@ -136,7 +136,7 @@ def _hysteria2_outbound(uri: str) -> dict:
 def xray_outbound(channel: dict) -> dict:
     channel_id = str(channel.get("id") or "").strip()
     payload = str(channel.get("payload") or "").strip()
-    if channel_id in {"reality_tcp", "xhttp_reality", "xhttp_tls"}:
+    if channel_id == "xhttp_tls":
         return _vless_outbound(payload, channel_id)
     if channel_id == "hysteria2":
         return _hysteria2_outbound(payload)
