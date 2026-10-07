@@ -10,10 +10,10 @@ def _document() -> dict:
     return {
         "gateway_a": "sg-gateway-fr",
         "gateway_a_address": "198.51.100.20",
-        "selected_channels": ["tuic", "reality_tcp", "naiveproxy", "anytls"],
-        "priority": ["tuic", "reality_tcp", "naiveproxy", "anytls"],
+        "selected_channels": ["tuic", "xhttp_tls", "naiveproxy", "anytls"],
+        "priority": ["tuic", "xhttp_tls", "naiveproxy", "anytls"],
         "active_channel": "tuic",
-        "ready_channels": ["tuic", "reality_tcp", "naiveproxy", "anytls"],
+        "ready_channels": ["tuic", "xhttp_tls", "naiveproxy", "anytls"],
         "enabled": True,
         "reported_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -84,7 +84,8 @@ def test_live_gateway_b_ui_contract():
     assert 'request.headers.get("X-Forwarded-For")' in main
     assert '@app.get("/cascade/peer-live")' in main
     assert 'fetch("/cascade/peer-live"' in javascript
-    assert 'window.setInterval(refresh, 5000)' in javascript
+    assert 'window.setInterval' not in javascript
+    assert 'window.setTimeout(async () => { await refresh(); schedulePeerRefresh(); }, 30000)' in javascript
 
 
 def test_peer_control_https_uses_certificate_domain(monkeypatch):
