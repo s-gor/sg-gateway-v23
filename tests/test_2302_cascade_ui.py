@@ -91,7 +91,7 @@ def test_routing_exposes_verified_cascade_actions():
 def test_cascade_dashboard_has_four_real_channel_slots():
     source = Path("app/cascade/bundle.py").read_text(encoding="utf-8")
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    for channel_id in ("reality_tcp", "xhttp_reality", "awg31", "mieru"):
+    for channel_id in ("awg31", "mieru", "xhttp_tls", "hysteria2"):
         assert f'("{channel_id}",' in source
     assert "for channel in cascade.channels" in template
     assert "for channel in cascade_server.channels" in template
@@ -120,7 +120,7 @@ def test_cascade_uses_unified_four_of_ten_visual_priority():
     assert "data-cascade-grid-priority" in template
     assert "data-cascade-grid-slot" in template
     assert "sg-cascade-v23-02.js" in template
-    assert 'const defaultSelected = ["awg31", "reality_tcp", "xhttp_reality", "mieru"]' in js
+    assert 'const defaultSelected = ["awg31", "mieru", "xhttp_tls", "hysteria2"]' in js
     assert "dragstart" in js
     assert "drop" in js
     assert "localStorage" in js
