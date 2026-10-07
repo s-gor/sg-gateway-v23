@@ -12,7 +12,6 @@
     apply('[data-sg-memory-card="1"]','.sv1-peer-progress-memory .sv1-peer-progress-track > span');
     apply('[data-sg-disk-card="1"]','.sv1-disk-bar > span');
   }
-  let scheduled=false; const schedule=()=>{if(scheduled)return; scheduled=true; requestAnimationFrame(()=>{scheduled=false;all();});};
-  document.addEventListener('DOMContentLoaded',all);
-  new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  document.addEventListener("DOMContentLoaded", all);
+  document.addEventListener("sg:system-card-updated", all);
 })();
