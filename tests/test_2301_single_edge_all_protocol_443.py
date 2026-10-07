@@ -21,7 +21,10 @@ def test_xray_hysteria_is_private_and_public_export_is_443():
     exports = (ROOT / "app/clients/exports.py").read_text(encoding="utf-8")
     assert "HYSTERIA2_UDP_INTERNAL_PORT" in runtime
     assert '"listen": "127.0.0.1"' in runtime
-    assert '"reality_tcp", "xhttp_reality", "xhttp_tls", "hysteria2"' in exports
+    assert '"xhttp_tls"' in exports
+    assert '"hysteria2"' in exports
+    assert '"reality_tcp"' not in exports
+    assert '"xhttp_reality"' not in exports
     hysteria = exports[exports.index('elif profile_id == "hysteria2":'):exports.index('\n    else:\n        body = ""', exports.index('elif profile_id == "hysteria2":'))]
     assert "endpoint = format_host_port(host, public_profile_port)" in hysteria
     assert "endpoint = format_host_port(host, profile.port)" not in hysteria
@@ -115,8 +118,6 @@ def test_hysteria2_single_edge_forces_managed_salamander(monkeypatch):
 
     current_config = {
         "fingerprint": "firefox",
-        "reality_tcp_enabled": True,
-        "xhttp_reality_enabled": False,
         "xhttp_tls_enabled": False,
         "hysteria2_enabled": True,
         "hysteria2_port": 443,
@@ -137,9 +138,6 @@ def test_hysteria2_single_edge_forces_managed_salamander(monkeypatch):
         {
             "host": "vpn.example",
             "fingerprint": "firefox",
-            "reality_tcp_enabled": "on",
-            "xhttp_reality_path": "/sg-xhttp-reality",
-            "xhttp_reality_mode": "stream-one",
             "xhttp_tls_path": "/sg-xhttp-tls",
             "xhttp_tls_mode": "auto",
             "hysteria2_enabled": "on",
