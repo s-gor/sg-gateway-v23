@@ -16,6 +16,7 @@
       const next = doc.querySelector('[data-sg-memory-card="1"]');
       if (!next) throw new Error("memory card missing in response");
       current.replaceWith(next);
+      document.dispatchEvent(new CustomEvent("sg:system-card-updated", { detail: { card: "memory" } }));
     } catch (err) {
       console.warn("SG-Gateway memory refresh:", err);
       if (button) button.disabled = false;
