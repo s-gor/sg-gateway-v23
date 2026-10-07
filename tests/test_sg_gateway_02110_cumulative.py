@@ -16,7 +16,8 @@ def test_02110_version_and_exact_placeholder() -> None:
     assert manifest["version"] == version
     assert manifest["rebuild_policy"]["baseline"] == "0.1.0-021.12"
     assert manifest["network_contract"]["public_sni_router_port"] == 443
-    assert manifest["network_contract"]["reality_internal_listener"] == "127.0.0.1:7443"
+    assert "reality_internal_listener" not in manifest["network_contract"]
+    assert manifest["network_contract"]["before_certificate_default_sni"] == "https-placeholder"
     assert manifest["network_contract"]["browser_https_placeholder_internal"] == "127.0.0.1:7444"
 
 
