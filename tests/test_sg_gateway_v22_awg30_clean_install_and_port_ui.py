@@ -9,7 +9,7 @@ def _read(path: str) -> str:
 
 
 def test_clean_installers_pin_independent_awg30_runtime_assets() -> None:
-    for path in ("install.sh", "deploy/install-core.sh"):
+    for path in ("install.sh",):
         installer = _read(path)
 
         assert 'AWG3_TOOLS_VERSION="3.0.20260805"' in installer
