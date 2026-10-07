@@ -263,7 +263,7 @@ def test_mieru(channel: dict, timeout: int = 25) -> dict:
 
 def test_channel(channel: dict, timeout: int = 25) -> dict:
     channel_id = str(channel.get("id") or "")
-    if channel_id in {"reality_tcp", "xhttp_reality", "xhttp_tls", "hysteria2"}:
+    if channel_id in {"xhttp_tls", "hysteria2"}:
         return test_xray(channel, timeout)
     if channel_id in {"anytls", "tuic", "naiveproxy"}:
         return test_singbox(channel, timeout)
