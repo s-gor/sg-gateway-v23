@@ -14,8 +14,6 @@ from app.config import load_config
 
 
 CHANNEL_TITLES = {
-    "reality_tcp": "Reality TCP",
-    "xhttp_reality": "XHTTP Reality",
     "awg31": "AmneziaWG 3.1",
     "mieru": "Mieru",
     "xhttp_tls": "XHTTP TLS",
