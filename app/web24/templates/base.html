@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}SG-Gateway{% endblock %}</title>
+
+  <link rel="stylesheet" href="{{ url_for('web24_static', filename='app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web24_static', filename='sg-panel-shell-v1.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web24_static', filename='sg-ui-foundation-v22-08.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web24_static', filename='sg-ui-layout-v22-08.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web24_static', filename='sg-ui-components-v22-08.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web24_static', filename='web24-bridge.css') }}">
+  {% block page_styles %}{% endblock %}
+</head>
+
+<body class="sg-body page-{{ active_page|default('system') }}">
+<div class="sg-shell" id="sg-shell">
+  <aside class="sg-sidebar" aria-label="Главное меню">
+    <header class="sg-brand">
+      <div class="sg-brand-mark" aria-hidden="true"><span>SG</span></div>
+      <div class="sg-brand-copy">
+        <div class="sg-brand-name">SG-Gateway</div>
+        <div class="sg-brand-note">24.01</div>
+      </div>
+    </header>
+
+    <nav class="sg-nav" aria-label="Основные разделы">
+      {% for slug,title in pages %}
+      <a class="sg-nav-item {{ 'active' if active_page == slug else '' }}" href="/{{ slug }}">
+        <span class="sg-nav-icon" aria-hidden="true">
+          {% if slug == 'system' %}
+          <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+          {% elif slug == 'clients' %}
+          <svg viewBox="0 0 24 24"><path d="M16 20v-1.7c0-2-1.8-3.6-4-3.6s-4 1.6-4 3.6V20M12 11.3a3.7 3.7 0 1 0 0-7.3 3.7 3.7 0 0 0 0 7.3ZM19 8v6M22 11h-6"/></svg>
+          {% elif slug == 'connections' %}
+          <svg viewBox="0 0 24 24"><path d="M7 7h10v4H7zM5 17h14v3H5zM9 11v6M15 11v6M12 3v4"/></svg>
+          {% elif slug == 'outbounds' %}
+          <svg viewBox="0 0 24 24"><path d="M4 6h10M10 3l4 3-4 3M20 18H10M14 15l-4 3 4 3M7 12h10"/></svg>
+          {% elif slug == 'cascade' %}
+          <svg viewBox="0 0 24 24"><path d="M5 6h6v4H5zM13 14h6v4h-6zM11 8h3a3 3 0 0 1 3 3v3M13 16h-3a3 3 0 0 1-3-3v-3"/></svg>
+          {% elif slug == 'routing' %}
+          <svg viewBox="0 0 24 24"><path d="M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM18 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM8 6h4a6 6 0 0 1 6 6v4M8 6v12h8"/></svg>
+          {% elif slug == 'security' %}
+          <svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.8 2.9 8.1 7 10 4.1-1.9 7-5.2 7-10V6l-7-3Zm0 5v5M12 17h.01"/></svg>
+          {% elif slug == 'maintenance' %}
+          <svg viewBox="0 0 24 24"><path d="M5 6c0-1.1 3.1-2 7-2s7 .9 7 2-3.1 2-7 2-7-.9-7-2Zm0 0v6c0 1.1 3.1 2 7 2s7-.9 7-2V6M5 12v6c0 1.1 3.1 2 7 2s7-.9 7-2v-6"/></svg>
+          {% else %}
+          <svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm-2.3-13a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.4 1.1-1.4 2.3M12 17h.01"/></svg>
+          {% endif %}
+        </span>
+        <span class="sg-nav-copy">
+          <strong>{{ title }}</strong>
+          <small>
+            {% if slug == 'system' %}Ресурсы и состояние
+            {% elif slug == 'clients' %}Пользователи и доступы
+            {% elif slug == 'connections' %}Транспорты и протоколы
+            {% elif slug == 'outbounds' %}Direct · WARP · Block
+            {% elif slug == 'routing' %}Правила и маршруты
+            {% elif slug == 'cascade' %}Gateway A → Gateway B
+            {% elif slug == 'security' %}Доступ и защита
+            {% elif slug == 'maintenance' %}Копии, журналы, обновления
+            {% else %}Документация{% endif %}
+          </small>
+        </span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <div class="sg-sidebar-spacer"></div>
+
+    <section class="web24-server-card">
+      <div><span class="web24-live-dot"></span> SG-GATEWAY</div>
+      <strong>24.01</strong>
+      <small>Новая архитектура</small>
+    </section>
+
+    <form class="web24-logout" method="post" action="/logout">
+      <button type="submit">
+        <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg>
+        <span>Выйти</span>
+      </button>
+    </form>
+  </aside>
+
+  <section class="sg-workspace">
+    <header class="sg-global-topbar web24-topbar">
+      <div class="web24-topbar-title">
+        <span class="web24-live-dot"></span>
+        <strong>SG-Gateway 24.01</strong>
+      </div>
+      <div class="web24-topbar-right">
+        <span>Панель активна</span>
+        <span class="web24-top-separator"></span>
+        <span>sg-admin</span>
+      </div>
+    </header>
+
+    <main class="content sg-content web24-content">
+      {% block content %}{% endblock %}
+    </main>
+  </section>
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
