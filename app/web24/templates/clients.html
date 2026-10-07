@@ -1,0 +1,382 @@
+{% extends "base.html" %}
+{% block title %}SG-Gateway · Clients{% endblock %}
+
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('web24_static', filename='sg-ui-clients-v22-08.css') }}">
+<link rel="stylesheet" href="{{ url_for('web24_static', filename='sg-clients-visual-v2.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set ns = namespace(client_count=0, device_count=0, active_devices=0, disabled_devices=0) %}
+{% for client in clients %}
+  {% set ns.client_count = ns.client_count + 1 %}
+  {% for device in client.devices %}
+    {% set ns.device_count = ns.device_count + 1 %}
+    {% if client.enabled and device.enabled %}
+      {% set ns.active_devices = ns.active_devices + 1 %}
+    {% else %}
+      {% set ns.disabled_devices = ns.disabled_devices + 1 %}
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+
+<section class="cv2-page web24-clients sg-ui-page" data-sg-ui-page="clients">
+  <header class="cv2-heading sg-ui-page-head">
+    <div class="cv2-heading-copy">
+      <div class="cv2-kicker"><span></span> SG-GATEWAY / CLIENTS</div>
+      <h1>Clients</h1>
+      <p>Клиенты и их устройства. Ссылки, QR и управление доступны внутри карточки клиента.</p>
+    </div>
+    <div class="cv2-heading-actions">
+      <button class="button primary cv2-button-main" type="button" data-open-client-form>
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Добавить клиента
+      </button>
+    </div>
+  </header>
+
+  <section class="cv2-summary">
+    <article class="cv2-summary-card">
+      <div class="cv2-summary-icon">
+        <svg viewBox="0 0 24 24"><path d="M16 20v-1.7c0-2-1.8-3.6-4-3.6s-4 1.6-4 3.6V20M12 11.3a3.7 3.7 0 1 0 0-7.3 3.7 3.7 0 0 0 0 7.3ZM19 8v6M22 11h-6"/></svg>
+      </div>
+      <div class="cv2-summary-content">
+        <div class="cv2-summary-label">Клиенты</div>
+        <div class="cv2-summary-value">{{ ns.client_count }}</div>
+        <div class="cv2-summary-note">Всего создано</div>
+      </div>
+    </article>
+
+    <article class="cv2-summary-card">
+      <div class="cv2-summary-icon">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="10" rx="2"/><path d="M7 20h5M9.5 14v6"/><rect x="17" y="8" width="4" height="9" rx="1"/></svg>
+      </div>
+      <div class="cv2-summary-content">
+        <div class="cv2-summary-label">Устройства</div>
+        <div class="cv2-summary-value">{{ ns.device_count }}</div>
+        <div class="cv2-summary-note">До 4 на клиента</div>
+      </div>
+    </article>
+
+    <article class="cv2-summary-card cv2-summary-card-green">
+      <div class="cv2-summary-icon">
+        <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+      </div>
+      <div class="cv2-summary-content">
+        <div class="cv2-summary-label">Активны</div>
+        <div class="cv2-summary-value cv2-summary-good">{{ ns.active_devices }}</div>
+        <div class="cv2-summary-note">Доступ разрешён</div>
+      </div>
+    </article>
+
+    <article class="cv2-summary-card cv2-summary-card-violet">
+      <div class="cv2-summary-icon">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </div>
+      <div class="cv2-summary-content">
+        <div class="cv2-summary-label">Отключены</div>
+        <div class="cv2-summary-value">{{ ns.disabled_devices }}</div>
+        <div class="cv2-summary-note">Доступ остановлен</div>
+      </div>
+    </article>
+  </section>
+
+  <section class="cv2-filter-panel sg-ui-section sg-ui-card" data-sg-section="clients-filters">
+    <label class="cv2-filter-field cv2-filter-search">
+      <span>ПОИСК</span>
+      <div class="cv2-input-wrap">
+        <input id="cv2-search" type="search" placeholder="Имя клиента или устройства" autocomplete="off">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      </div>
+    </label>
+
+    <label class="cv2-filter-field">
+      <span>СТАТУС</span>
+      <select id="cv2-status">
+        <option value="all">Все состояния</option>
+        <option value="enabled">Активные</option>
+        <option value="disabled">Отключённые</option>
+      </select>
+    </label>
+
+    <label class="cv2-filter-field">
+      <span>СОРТИРОВКА</span>
+      <select id="cv2-sort">
+        <option value="newest">Сначала новые</option>
+        <option value="oldest">Сначала старые</option>
+        <option value="name">По имени</option>
+      </select>
+    </label>
+
+    <div class="cv2-filter-buttons">
+      <button class="button primary" id="cv2-apply" type="button">Применить</button>
+      <button class="button" id="cv2-reset" type="button">Сбросить</button>
+    </div>
+
+    <div class="cv2-filter-footer">
+      Показано <strong id="cv2-visible-count">{{ clients|length }}</strong> из <strong>{{ clients|length }}</strong>
+    </div>
+  </section>
+
+  {% if clients %}
+  <section class="cv2-list-panel sg-ui-section sg-ui-card" data-sg-section="clients-list">
+    <div class="cv2-table-scroll">
+      <table class="cv2-table web24-client-table">
+        <thead>
+          <tr>
+            <th>Клиент</th>
+            <th>Статус</th>
+            <th>Устройства</th>
+            <th>Создан</th>
+            <th class="cv2-actions-heading">Действие</th>
+          </tr>
+        </thead>
+        <tbody id="cv2-table-body">
+        {% for client in clients %}
+          {% set enabled_devices = client.devices | selectattr('enabled') | list | length if client.enabled else 0 %}
+          <tr class="cv2-row web24-client-row"
+              data-client-id="{{ client.id }}"
+              data-client-name="{{ client.name|e }}"
+              data-client-search="{{ client.name|lower }} {% for device in client.devices %}{{ device.name|lower }} {% endfor %}"
+              data-client-enabled="{{ 'enabled' if client.enabled else 'disabled' }}">
+            <td>
+              <div class="cv2-client-cell">
+                <span class="cv2-state-dot {{ 'online' if client.enabled else 'offline' }}"></span>
+                <div class="cv2-client-copy">
+                  <strong>{{ client.name }}</strong>
+                  <small>Client #{{ client.id }}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="cv2-pill {{ 'success' if client.enabled else 'danger' }}">
+                {{ 'Активен' if client.enabled else 'Отключён' }}
+              </span>
+            </td>
+            <td>
+              <div class="web24-device-count">
+                <strong>{{ client.devices|length }}</strong>
+                <span>всего</span>
+                <small>{{ enabled_devices }} активно</small>
+              </div>
+            </td>
+            <td><span class="cv2-expiry">{{ client.created_at[:10] if client.created_at else '—' }}</span></td>
+            <td>
+              <div class="cv2-row-actions">
+                <button class="button primary cv2-open-button web24-open-client" type="button" data-client-toggle="{{ client.id }}">Открыть</button>
+              </div>
+            </td>
+          </tr>
+          <tr class="web24-client-detail-row" data-client-detail="{{ client.id }}" hidden>
+            <td colspan="5">
+              <div class="web24-client-detail">
+                <header class="web24-client-detail-head">
+                  <div>
+                    <div class="cv2-kicker"><span></span> CLIENT #{{ client.id }}</div>
+                    <h2>{{ client.name }}</h2>
+                    <p>{{ client.devices|length }} устройств · {{ enabled_devices }} активны</p>
+                  </div>
+                  <div class="web24-client-admin-actions">
+                    <form method="post" action="/clients/{{ client.id }}/toggle">
+                      <button class="button small" type="submit">{{ 'Отключить клиента' if client.enabled else 'Включить клиента' }}</button>
+                    </form>
+                    <form method="post" action="/clients/{{ client.id }}/delete" onsubmit="return confirm('Удалить клиента и все устройства?')">
+                      <button class="button small danger" type="submit">Удалить</button>
+                    </form>
+                  </div>
+                </header>
+
+                <form method="post" action="/clients/{{ client.id }}/rename" class="web24-client-rename">
+                  <label>
+                    <span>ИМЯ КЛИЕНТА</span>
+                    <input name="name" value="{{ client.name }}" maxlength="80" required>
+                  </label>
+                  <button class="button small" type="submit">Сохранить имя</button>
+                </form>
+
+                <div class="web24-devices">
+                  {% for device in client.devices %}
+                  <article class="web24-device-card">
+                    <div class="web24-device-main">
+                      <span class="web24-device-icon">
+                        <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>
+                      </span>
+                      <div>
+                        <strong>{{ device.name }}</strong>
+                        <small>Создано {{ device.created_at[:10] if device.created_at else '—' }}</small>
+                      </div>
+                      <span class="cv2-pill {{ 'success' if client.enabled and device.enabled else 'danger' }}">
+                        {{ 'Активно' if client.enabled and device.enabled else 'Отключено' }}
+                      </span>
+                    </div>
+
+                    <div class="web24-device-links">
+                      <a class="button small" href="/qr/{{ device.token }}.svg" target="_blank">QR</a>
+                      <button class="button small web24-copy-sub" type="button" data-url="/s/{{ device.token }}">Копировать</button>
+                      <a class="button small" href="/s/{{ device.token }}" download>Скачать</a>
+                    </div>
+
+                    <div class="web24-device-actions">
+                      <form method="post" action="/clients/{{ client.id }}/devices/{{ device.id }}/rename">
+                        <input name="name" value="{{ device.name }}" maxlength="80" required>
+                        <button class="button small" type="submit">Переименовать</button>
+                      </form>
+                      <form method="post" action="/clients/{{ client.id }}/devices/{{ device.id }}/toggle">
+                        <button class="button small" type="submit">{{ 'Отключить' if device.enabled else 'Включить' }}</button>
+                      </form>
+                      <form method="post" action="/clients/{{ client.id }}/devices/{{ device.id }}/delete" onsubmit="return confirm('Удалить устройство?')">
+                        <button class="button small danger" type="submit">Удалить</button>
+                      </form>
+                    </div>
+                  </article>
+                  {% else %}
+                  <div class="web24-no-devices">Устройств пока нет.</div>
+                  {% endfor %}
+                </div>
+
+                {% if client.devices|length < 4 %}
+                <form method="post" action="/clients/{{ client.id }}/devices" class="web24-add-device">
+                  <label>
+                    <span>НОВОЕ УСТРОЙСТВО</span>
+                    <input name="name" placeholder="Имя устройства" maxlength="80" required>
+                  </label>
+                  <button class="button primary small" type="submit">Добавить устройство</button>
+                  <small>Можно добавить ещё {{ 4 - client.devices|length }}</small>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer class="cv2-list-footer">
+      <span>Показано: <strong id="cv2-footer-count">{{ clients|length }}</strong></span>
+      <span>Всего клиентов: <strong>{{ clients|length }}</strong></span>
+    </footer>
+  </section>
+  {% else %}
+  <section class="cv2-list-panel web24-empty-clients">
+    <div class="cv2-empty">
+      <div>
+        <div class="cv2-empty-icon">SG</div>
+        <h2>Клиентов пока нет</h2>
+        <p>Создайте первого клиента.</p>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+</section>
+
+<dialog class="cv2-dialog" id="cv2-dialog">
+  <form method="post" action="/clients/create" class="cv2-create-form">
+    <header class="cv2-dialog-head">
+      <div>
+        <div class="cv2-kicker"><span></span> НОВЫЙ КЛИЕНТ</div>
+        <h2>Добавить клиента</h2>
+        <p>Устройства добавляются после создания клиента.</p>
+      </div>
+      <button class="cv2-dialog-close" type="button" data-close-client-form>×</button>
+    </header>
+    <label>
+      <span>Имя клиента</span>
+      <input type="text" name="name" maxlength="80" required placeholder="Например: Сергей" autocomplete="off">
+    </label>
+    <div class="cv2-dialog-actions">
+      <button class="button" type="button" data-close-client-form>Отмена</button>
+      <button class="button primary" type="submit">Создать</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const rows = [...document.querySelectorAll('.web24-client-row')];
+  const search = document.getElementById('cv2-search');
+  const status = document.getElementById('cv2-status');
+  const sort = document.getElementById('cv2-sort');
+  const body = document.getElementById('cv2-table-body');
+  const countTop = document.getElementById('cv2-visible-count');
+  const countBottom = document.getElementById('cv2-footer-count');
+
+  function detailFor(row) {
+    return document.querySelector('[data-client-detail="' + row.dataset.clientId + '"]');
+  }
+
+  function filterRows() {
+    const query = (search?.value || '').trim().toLocaleLowerCase('ru');
+    const wantedStatus = status?.value || 'all';
+    let visible = 0;
+    rows.forEach(row => {
+      const matchesQuery = !query || (row.dataset.clientSearch || '').includes(query);
+      const matchesStatus = wantedStatus === 'all' || row.dataset.clientEnabled === wantedStatus;
+      const show = matchesQuery && matchesStatus;
+      row.hidden = !show;
+      const detail = detailFor(row);
+      if (!show && detail) detail.hidden = true;
+      if (show) visible += 1;
+    });
+    if (countTop) countTop.textContent = visible;
+    if (countBottom) countBottom.textContent = visible;
+  }
+
+  function sortRows() {
+    if (!body) return;
+    const mode = sort?.value || 'newest';
+    [...rows].sort((a,b) => {
+      if (mode === 'name') return a.dataset.clientName.localeCompare(b.dataset.clientName, 'ru');
+      return mode === 'oldest'
+        ? Number(a.dataset.clientId) - Number(b.dataset.clientId)
+        : Number(b.dataset.clientId) - Number(a.dataset.clientId);
+    }).forEach(row => {
+      const detail = detailFor(row);
+      body.appendChild(row);
+      if (detail) body.appendChild(detail);
+    });
+    filterRows();
+  }
+
+  document.querySelectorAll('[data-client-toggle]').forEach(button => {
+    button.addEventListener('click', () => {
+      const detail = document.querySelector('[data-client-detail="' + button.dataset.clientToggle + '"]');
+      if (!detail) return;
+      detail.hidden = !detail.hidden;
+      button.textContent = detail.hidden ? 'Открыть' : 'Закрыть';
+    });
+  });
+
+  document.getElementById('cv2-apply')?.addEventListener('click', sortRows);
+  document.getElementById('cv2-reset')?.addEventListener('click', () => {
+    if (search) search.value = '';
+    if (status) status.value = 'all';
+    if (sort) sort.value = 'newest';
+    sortRows();
+  });
+  search?.addEventListener('input', filterRows);
+
+  const dialog = document.getElementById('cv2-dialog');
+  document.querySelectorAll('[data-open-client-form]').forEach(button => button.addEventListener('click', () => dialog?.showModal()));
+  document.querySelectorAll('[data-close-client-form]').forEach(button => button.addEventListener('click', () => dialog?.close()));
+  dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+
+  document.querySelectorAll('.web24-copy-sub').forEach(button => {
+    button.addEventListener('click', async () => {
+      const value = location.origin + button.dataset.url;
+      try {
+        await navigator.clipboard.writeText(value);
+        const old = button.textContent;
+        button.textContent = 'Скопировано';
+        setTimeout(() => button.textContent = old, 1200);
+      } catch (_) {
+        window.prompt('Скопируйте ссылку:', value);
+      }
+    });
+  });
+
+  sortRows();
+})();
+</script>
+{% endblock %}
