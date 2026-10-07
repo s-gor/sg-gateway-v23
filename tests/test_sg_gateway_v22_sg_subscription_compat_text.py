@@ -193,7 +193,7 @@ def test_fragment_replacement_and_awg_profile_order() -> None:
     assert unquote(urlsplit(value).fragment) == "Новая метка"
     assert subscription._with_fragment("plain-text", "ignored") == "plain-text"
     assert subscription.canonical_profile_ids() == (
-        "xray_reality_tcp", "xray_xhttp_tls", "xray_xhttp_tls", "xray_hysteria2",
+        "xray_xhttp_tls", "xray_hysteria2",
         "amneziawg", "amneziawg3", "amneziawg31", "mieru", "anytls", "tuic",
         "naiveproxy",
     )
