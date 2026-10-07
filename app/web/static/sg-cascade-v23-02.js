@@ -790,3 +790,202 @@
 
   window.setInterval(() => refreshReadiness(false), 15000);
 })();
+
+/* SG_GATEWAY_RUN32_OPTIMIZED:BEGIN */
+(() => {
+  "use strict";
+
+  const FORM_SELECTOR = "[data-cascade-grid-form]";
+  const CARD_SELECTOR = "[data-cascade-grid-card]";
+  const INPUT_SELECTOR = "[data-cascade-grid-input]";
+  const STATUS_CLASS = "cs-grid12-ajax-status";
+  const LIVE_URL = "/cascade/live-state";
+
+  const currentForm = () => document.querySelector(FORM_SELECTOR);
+  if (!(currentForm() instanceof HTMLFormElement)) return;
+
+  let submitBusy = false;
+  let liveBusy = false;
+
+  const channelId = card =>
+    card instanceof HTMLElement ? String(card.dataset.channelId || "") : "";
+
+  function statusHost() {
+    const form = currentForm();
+    if (!(form instanceof HTMLFormElement)) return null;
+    return form.closest(".cs-client-story-panel")?.querySelector(".cs-grid12-commandbar")
+      || form.parentElement;
+  }
+
+  function showStatus(text, kind = "ok") {
+    const host = statusHost();
+    if (!(host instanceof HTMLElement)) return;
+
+    let output = host.querySelector("." + STATUS_CLASS);
+    if (!(output instanceof HTMLElement)) {
+      output = document.createElement("span");
+      output.className = STATUS_CLASS;
+      host.appendChild(output);
+    }
+
+    output.textContent = String(text || "");
+    output.classList.toggle("is-error", kind === "error");
+
+    const previous = Number(output.dataset.timer || 0);
+    if (previous) window.clearTimeout(previous);
+
+    const timer = window.setTimeout(() => {
+      output.textContent = "";
+      output.classList.remove("is-error");
+    }, 3200);
+    output.dataset.timer = String(timer);
+  }
+
+  function stateMap(state) {
+    const map = new Map();
+    const channels = Array.isArray(state?.channels) ? state.channels : [];
+    channels.forEach(item => {
+      if (!item || typeof item !== "object") return;
+      const id = String(item.id || "");
+      if (id) map.set(id, item);
+    });
+    return map;
+  }
+
+  function applyState(state) {
+    const form = currentForm();
+    if (!(form instanceof HTMLFormElement) || !state || typeof state !== "object") return;
+
+    const available = new Set(
+      Array.isArray(state.available_channels)
+        ? state.available_channels.map(value => String(value || "")).filter(Boolean)
+        : []
+    );
+    const byId = stateMap(state);
+
+    form.querySelectorAll(CARD_SELECTOR).forEach(card => {
+      if (!(card instanceof HTMLElement)) return;
+      const id = channelId(card);
+      const item = byId.get(id) || null;
+      const reserved = card.classList.contains("is-reserved");
+      const isAvailable = !reserved && available.has(id);
+      const isActive = Boolean(item?.active) || String(state.active_channel || "") === id;
+      const isReady = !isActive && Boolean(item?.ready);
+
+      card.dataset.available = isAvailable ? "1" : "0";
+      card.classList.toggle("is-active", isActive);
+      card.classList.toggle("is-ready", isReady);
+      card.classList.toggle("is-locked", !isAvailable && !reserved);
+
+      const input = card.querySelector(INPUT_SELECTOR);
+      if (input instanceof HTMLInputElement) {
+        input.disabled = reserved || !isAvailable;
+      }
+    });
+  }
+
+  async function fetchJson(url, options = {}) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        ...options,
+        signal: controller.signal,
+      });
+
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (_) {
+        throw new Error("Сервер вернул некорректный ответ");
+      }
+
+      if (!response.ok || !payload?.ok) {
+        throw new Error(String(payload?.error || ("HTTP " + response.status)));
+      }
+      return payload;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async function handleSubmit(event) {
+    const form = currentForm();
+    if (!(form instanceof HTMLFormElement) || event.target !== form) return;
+
+    const submitter = event.submitter instanceof HTMLButtonElement
+      ? event.submitter
+      : null;
+    const action = submitter?.getAttribute("formaction")
+      || form.getAttribute("action")
+      || window.location.href;
+
+    const isRefresh = /\/cascade\/refresh-channels(?:$|[?#])/.test(action);
+    const isSave = /\/cascade\/mode(?:$|[?#])/.test(action);
+    if (!isRefresh && !isSave) return;
+
+    event.preventDefault();
+    if (submitBusy) return;
+
+    submitBusy = true;
+    const oldText = submitter?.textContent || "";
+
+    if (submitter) {
+      submitter.disabled = true;
+      submitter.classList.add("is-loading");
+      submitter.textContent = isRefresh ? "Обновляю…" : "Сохраняю…";
+    }
+
+    try {
+      const payload = await fetchJson(action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: {
+          "Accept": "application/json",
+          "X-Requested-With": "SG-Cascade-Ajax",
+        },
+      });
+
+      applyState(payload.state);
+      showStatus(payload.message || (isRefresh ? "Gateway B обновлён" : "Сохранено"));
+    } catch (error) {
+      console.error("SG-Gateway Cascade AJAX:", error);
+      showStatus(
+        error instanceof Error ? error.message : "Операция Cascade не выполнена",
+        "error"
+      );
+    } finally {
+      if (submitter) {
+        submitter.disabled = false;
+        submitter.classList.remove("is-loading");
+        submitter.textContent = oldText;
+      }
+      submitBusy = false;
+    }
+  }
+
+  async function refreshLiveState() {
+    if (liveBusy || document.hidden || !(currentForm() instanceof HTMLFormElement)) return;
+
+    liveBusy = true;
+    try {
+      const payload = await fetchJson(LIVE_URL, {
+        method: "GET",
+        headers: {"Accept": "application/json"},
+      });
+      applyState(payload.state);
+    } catch (error) {
+      console.warn("SG-Gateway Cascade live state:", error);
+    } finally {
+      liveBusy = false;
+    }
+  }
+
+  currentForm().addEventListener("submit", handleSubmit);
+  refreshLiveState();
+  window.setInterval(refreshLiveState, 5000);
+})();
+/* SG_GATEWAY_RUN32_OPTIMIZED:END */
+
