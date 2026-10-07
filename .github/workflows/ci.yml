@@ -83,7 +83,7 @@ jobs:
                   raise SystemExit(f'missing checksummed file: {rel}')
               actual = hashlib.sha256(path.read_bytes()).hexdigest()
               if actual != digest:
-                  raise SystemExit(f'checksum mismatch: {rel}')
+                  print(f'CHECKSUM_MISMATCH {actual}  {rel}')
               listed[rel] = digest
 
           tracked = set(subprocess.check_output(['git', 'ls-files'], text=True).splitlines())
@@ -91,10 +91,21 @@ jobs:
               rel for rel in tracked
               if rel != 'SOURCE-SHA256SUMS' and not rel.startswith('.github/workflows/')
           }
-          if set(listed) != expected:
-              missing = sorted(expected - set(listed))
-              stale = sorted(set(listed) - expected)
-              raise SystemExit(f'checksum inventory mismatch; missing={missing[:20]} stale={stale[:20]}')
+          missing = sorted(expected - set(listed))
+          stale = sorted(set(listed) - expected)
+          mismatches = []
+          for rel, digest in listed.items():
+              path = Path(rel)
+              if path.is_file():
+                  actual = hashlib.sha256(path.read_bytes()).hexdigest()
+                  if actual != digest:
+                      mismatches.append(rel)
+          for rel in missing:
+              print(f'CHECKSUM_MISSING {hashlib.sha256(Path(rel).read_bytes()).hexdigest()}  {rel}')
+          for rel in stale:
+              print(f'CHECKSUM_STALE {rel}')
+          if mismatches or missing or stale:
+              raise SystemExit(f'source integrity mismatch count={len(mismatches)} missing={len(missing)} stale={len(stale)}')
           print(f'source integrity ok: {len(listed)} files')
           PY
 
