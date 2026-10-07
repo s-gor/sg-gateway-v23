@@ -314,14 +314,6 @@ def _prepare(form: Any) -> PreparedXraySettings:
         "hysteria2_port": int(current["hysteria2_port"]),
     }
 
-    if not any(
-        values[key]
-        for key in (
-            "xhttp_tls_enabled",
-            "hysteria2_enabled",
-        )
-    ):
-        raise XrayProfilesError("Должен оставаться включён хотя бы один Xray-профиль")
     if (values["xhttp_tls_enabled"] or values["hysteria2_enabled"]) and not tls_ready:
         raise XrayProfilesError("Сначала настройте HTTPS в Security")
     if values["xhttp_tls_enabled"] and not _vless_encryption_ready(config.get("vless_encryption")):
