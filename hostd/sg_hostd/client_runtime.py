@@ -27,15 +27,12 @@ from app.single_edge import (
     PUBLIC_TCP_PORT,
     PUBLIC_UDP_PORT,
     TUIC_UDP_INTERNAL_PORT,
-    XHTTP_REALITY_DEFAULT_SNI,
-    XHTTP_REALITY_DEFAULT_TARGET,
 )
 from app.xray.encryption import VlessEncryptionError, normalize_pair
 from app.xray.profiles import REALITY_TCP_FLOW, XRAY_MINIMUM_VERSION, overview as xray_profiles_overview
 from app.xray.salamander import SalamanderError, merge_finalmask
 from app.xray.settings_transactions import begin as begin_settings_transaction, commit as commit_settings_transaction, pending as pending_settings_transaction, rollback as rollback_settings_transaction, update_candidate_config as update_settings_candidate_config
 from app.maintenance.udp443_compat import normalise_hysteria2_config
-from app.xray.sg_panel_vless import reality_tcp_inbound, xhttp_reality_inbound
 
 
 class ClientRuntimeError(RuntimeError):
@@ -997,7 +994,7 @@ def _render_xray_config(rows) -> str:
     enabled_profiles = {
         item.id for item in profiles["profiles"] if item.enabled
     }
-    if {"xhttp_reality", "xhttp_tls"} & enabled_profiles:
+    if "xhttp_tls" in enabled_profiles:
         if not vless_decryption:
             raise ClientRuntimeError(
                 "Не найден серверный ключ VLESS Encryption. "
@@ -1016,8 +1013,6 @@ def _render_xray_config(rows) -> str:
     public_listen = "::"
 
     grouped: dict[str, list[dict[str, Any]]] = {
-        "reality_tcp": [],
-        "xhttp_reality": [],
         "xhttp_tls": [],
         "hysteria2": [],
     }
@@ -1029,8 +1024,18 @@ def _render_xray_config(rows) -> str:
                 f"Xray: отсутствует UUID клиента {row['client_name']}"
             )
         selected = config.get("profiles")
-        if not isinstance(selected, list) or not selected:
-            selected = ["reality_tcp", "xhttp_reality"]
+        if isinstance(selected, list):
+            selected = [
+                str(item) for item in selected
+                if str(item) in grouped
+            ]
+        else:
+            selected = []
+        if not selected:
+            selected = [
+                profile_id for profile_id in ("xhttp_tls", "hysteria2")
+                if profile_id in enabled_profiles
+            ]
         email = f"sg-client-{row['client_id']}@sg-gateway"
         for profile_id in [str(item) for item in selected]:
             if profile_id not in grouped:
@@ -1049,7 +1054,7 @@ def _render_xray_config(rows) -> str:
                 grouped[profile_id].append(
                     {"auth": str(config.get("hysteria_auth") or user_id), "email": email, "level": 0}
                 )
-            elif profile_id in {"reality_tcp", "xhttp_reality", "xhttp_tls"}:
+            elif profile_id == "xhttp_tls":
                 grouped[profile_id].append(
                     {"id": user_id, "email": email, "flow": REALITY_TCP_FLOW}
                 )
@@ -1062,37 +1067,6 @@ def _render_xray_config(rows) -> str:
         "routeOnly": True,
     }
     inbounds: list[dict[str, Any]] = []
-
-    if "reality_tcp" in enabled_profiles:
-        profile = by_id["reality_tcp"]
-        # SG_GATEWAY_PLACEHOLDER_80_443_V1
-        inbound = reality_tcp_inbound(
-            clients=grouped["reality_tcp"],
-            port=profile.port,
-            listen="127.0.0.1",
-            dest=target,
-            server_name=server_name,
-            private_key=private_key,
-            short_id=short_id,
-        )
-        inbound["sniffing"] = sniffing
-        inbounds.append(inbound)
-
-    if "xhttp_reality" in enabled_profiles:
-        profile = by_id["xhttp_reality"]
-        inbound = xhttp_reality_inbound(
-            clients=grouped["xhttp_reality"],
-            port=profile.port,
-            path=profile.path,
-            decryption=vless_decryption,
-            dest=XHTTP_REALITY_DEFAULT_TARGET,
-            server_name=XHTTP_REALITY_DEFAULT_SNI,
-            private_key=private_key,
-            short_id=short_id,
-            listen="127.0.0.1",
-        )
-        inbound["sniffing"] = sniffing
-        inbounds.append(inbound)
 
     tls_needed = bool({"xhttp_tls", "hysteria2"} & enabled_profiles)
     if tls_needed:
