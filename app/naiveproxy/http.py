@@ -38,6 +38,71 @@ def register_naiveproxy_http(app) -> None:
             methods=["GET"],
         )
 
+    if "naiveproxy_toggle" not in app.view_functions:
+        def toggle():
+            payload = request.get_json(silent=True)
+            if not isinstance(payload, dict) or "enabled" not in payload:
+                return jsonify({"ok": False, "message": "enabled is required"}), 400
+
+            enabled = bool(payload.get("enabled"))
+            if not enabled:
+                result = run_hostd_command("naiveproxy.stop", timeout=60)
+                return jsonify({
+                    "ok": result.status == "ok",
+                    "message": result.message or "NaiveProxy выключен",
+                    "runtime": result.payload,
+                }), (200 if result.status == "ok" else 503)
+
+            tls = tls_overview()
+            domain = str(tls.get("domain") or "").strip()
+            if not tls.get("https_ready") or not domain:
+                return jsonify({"ok": False, "message": "Сначала настройте HTTPS в Security"}), 409
+
+            previous = get_connection_settings("naiveproxy")
+            config = dict(previous.config)
+            config.update({
+                "domain": domain,
+                "certificate_path": str(tls.get("certificate_path") or ""),
+                "private_key_path": f"/etc/letsencrypt/live/{domain}/privkey.pem",
+            })
+            if not update_connection_settings(
+                "naiveproxy",
+                domain,
+                int(previous.port or DEFAULT_PORT),
+                config,
+            ):
+                return jsonify({"ok": False, "message": "Настройки NaiveProxy отклонены"}), 400
+
+            result = run_hostd_command("naiveproxy.sync", timeout=60)
+            if result.status != "ok":
+                if str(previous.host or "").strip():
+                    update_connection_settings(
+                        "naiveproxy",
+                        previous.host,
+                        previous.port,
+                        dict(previous.config),
+                    )
+                else:
+                    _restore_connection_settings(previous)
+                return jsonify({
+                    "ok": False,
+                    "message": result.message or "NaiveProxy не включён",
+                    "runtime": result.payload,
+                }), 503
+
+            return jsonify({
+                "ok": True,
+                "message": result.message or "NaiveProxy включён",
+                "runtime": result.payload,
+            }), 200
+
+        app.add_url_rule(
+            "/api/naiveproxy/toggle",
+            endpoint="naiveproxy_toggle",
+            view_func=toggle,
+            methods=["POST"],
+        )
+
     if "naiveproxy_settings" not in app.view_functions:
         def settings_update():
             payload = request.get_json(silent=True)
