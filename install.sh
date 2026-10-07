@@ -44,15 +44,11 @@ PUBLIC_EDGE_PORT="443"
 DEFAULT_XRAY_PORT="443"
 DEFAULT_AWG_PORT="585"
 DEFAULT_AWG3_PORT="586"
-DEFAULT_REALITY_TARGET="www.bing.com:443"
-DEFAULT_REALITY_SNI="www.bing.com"
-SG_GATEWAY_XHTTP_REALITY_SNI="${SG_GATEWAY_XHTTP_REALITY_SNI:-www.cloudflare.com}"
 SG_GATEWAY_TLS_EDGE_SNI="${SG_GATEWAY_TLS_EDGE_SNI:-}"
 NAIVEPROXY_INTERNAL_PORT="10447"
 SG_GATEWAY_TLS_EDGE_ROUTE=""
 [[ -n "$SG_GATEWAY_TLS_EDGE_SNI" ]] && SG_GATEWAY_TLS_EDGE_ROUTE="${SG_GATEWAY_TLS_EDGE_ROUTE}"
 MIHOMO_PORT="10448"
-XHTTP_REALITY_PORT="10444"
 XHTTP_TLS_PORT="10445"
 HYSTERIA2_PORT="10452"
 ANYTLS_PORT="10449"
@@ -60,7 +56,6 @@ ANYTLS_ALPN="sg-anytls"
 TUIC_PORT="10453"
 HOSTD_PORT="8090"
 BACKEND_PORT="18080"
-REALITY_INTERNAL_PORT="10443"
 PLACEHOLDER_TLS_INTERNAL_PORT="7444"
 UDP_EDGE_SERVICE="sg-gateway-udp-edge.service"
 
@@ -76,8 +71,6 @@ CURRENT_LABEL="Подготовка"
 PANEL_PORT=""
 XRAY_PORT=""
 AWG_PORT=""
-REALITY_TARGET=""
-REALITY_SNI=""
 ADMIN_PASSWORD=""
 ADMIN_PASSWORD_HASH=""
 PUBLIC_ADDRESS=""
@@ -940,7 +933,6 @@ load_resume_state() {
   valid_port "${PANEL_PORT:-}" || return 1
   valid_port "${XRAY_PORT:-}" || return 1
   valid_port "${AWG_PORT:-}" || return 1
-  [[ -n "${REALITY_TARGET:-}" && -n "${REALITY_SNI:-}" ]] || return 1
   [[ -n "${ADMIN_PASSWORD:-}" || -n "${ADMIN_PASSWORD_HASH:-}" ]] || return 1
   [[ -n "${PUBLIC_ADDRESS:-}" && -n "${SECRET_KEY:-}" ]] || return 1
   valid_public_ipv4 "$PUBLIC_ADDRESS" || fail "SG-Gateway 013: не удалось определить публичный IPv4"
@@ -962,8 +954,6 @@ detect_existing_install() {
   PANEL_PORT="$(env_value "$runtime_file" SG_GATEWAY_PANEL_PORT)"
   XRAY_PORT="$(env_value "$runtime_file" SG_GATEWAY_XRAY_PORT)"
   AWG_PORT="$(env_value "$runtime_file" SG_GATEWAY_AWG_PORT)"
-  REALITY_TARGET="$(env_value "$runtime_file" SG_GATEWAY_REALITY_TARGET)"
-  REALITY_SNI="$(env_value "$runtime_file" SG_GATEWAY_REALITY_SNI)"
   PUBLIC_ADDRESS="$(env_value "$runtime_file" SG_GATEWAY_PUBLIC_ADDRESS || true)"
   local stored_server_name=""
   stored_server_name="$(env_value "$runtime_file" SG_GATEWAY_SERVER_NAME || true)"
@@ -984,7 +974,6 @@ detect_existing_install() {
   valid_port "$PANEL_PORT" || return 1
   valid_port "$XRAY_PORT" || return 1
   valid_port "$AWG_PORT" || return 1
-  [[ -n "$REALITY_TARGET" && -n "$REALITY_SNI" ]] || return 1
   if ! valid_public_ipv4 "$PUBLIC_ADDRESS"; then
     PUBLIC_ADDRESS="$(detect_public_ip || true)"
   fi
@@ -1025,8 +1014,6 @@ detect_minimal_013_install() {
   XRAY_PORT="$(env_value "$public_file" SG_TCP_PORT || true)"
   AWG_PORT="$DEFAULT_AWG_PORT"
   AWG3_PORT="$DEFAULT_AWG3_PORT"
-  REALITY_TARGET="$(env_value "$xray_file" SG_REALITY_TARGET || true)"
-  REALITY_SNI="$(env_value "$public_file" SG_REALITY_SNI || true)"
   PUBLIC_ADDRESS="$(env_value "$public_file" SG_PUBLIC_HOST || true)"
   SERVER_NAME="$(normalize_hostname "$(env_value "$public_file" SG_SERVER_NAME || true)")"
   COUNTRY_CODE="$(env_value "$public_file" SG_COUNTRY_CODE || true)"
@@ -1037,15 +1024,10 @@ detect_minimal_013_install() {
   SECRET_KEY="$(env_value "$panel_file" SG_PANEL_SESSION_SECRET || true)"
   [[ -n "$ADMIN_PASSWORD_HASH" && -n "$SECRET_KEY" ]] || fail "SG-Gateway 013: не удалось сохранить пароль/сессионный ключ панели"
 
-  MIGRATION_XRAY_PRIVATE="$(env_value "$xray_file" SG_REALITY_PRIVATE_KEY || true)"
-  MIGRATION_XRAY_PUBLIC="$(env_value "$public_file" SG_REALITY_PUBLIC_KEY || true)"
-  MIGRATION_XRAY_SHORT_ID="$(env_value "$public_file" SG_REALITY_SHORT_ID || true)"
   MIGRATION_VLESS_ENCRYPTION="$(env_value "$xray_file" SG_VLESS_ENCRYPTION || true)"
   MIGRATION_VLESS_DECRYPTION="$(env_value "$xray_file" SG_VLESS_DECRYPTION || true)"
 
   XRAY_PORT="$DEFAULT_XRAY_PORT"
-  [[ -n "$REALITY_TARGET" ]] || REALITY_TARGET="$DEFAULT_REALITY_TARGET"
-  [[ -n "$REALITY_SNI" ]] || REALITY_SNI="$DEFAULT_REALITY_SNI"
   if ! valid_public_ipv4 "$PUBLIC_ADDRESS"; then
     PUBLIC_ADDRESS="$(detect_public_ip || true)"
   fi
@@ -1059,7 +1041,6 @@ detect_minimal_013_install() {
   fi
   [[ "$COUNTRY_CODE" =~ ^([a-z]{2}|unknown)$ ]] || COUNTRY_CODE="unknown"
 
-  [[ -n "$MIGRATION_XRAY_PRIVATE" && -n "$MIGRATION_XRAY_PUBLIC" && -n "$MIGRATION_XRAY_SHORT_ID" ]] || fail "SG-Gateway 013: не найдены подтверждённые Reality keys/ShortID"
   [[ -n "$MIGRATION_VLESS_ENCRYPTION" && -n "$MIGRATION_VLESS_DECRYPTION" ]] || fail "SG-Gateway 013: не найдена подтверждённая ML-KEM-768 пара"
   if ! PYTHONPATH="$SOURCE_DIR" python3 - "$MIGRATION_VLESS_ENCRYPTION" "$MIGRATION_VLESS_DECRYPTION" <<'PY013PAIR'
 import sys
@@ -1187,8 +1168,6 @@ collect_automatic_parameters() {
   XRAY_PORT="$DEFAULT_XRAY_PORT"
   AWG_PORT="$DEFAULT_AWG_PORT"
   AWG3_PORT="$DEFAULT_AWG3_PORT"
-  REALITY_TARGET="$DEFAULT_REALITY_TARGET"
-  REALITY_SNI="$DEFAULT_REALITY_SNI"
   CREATE_SG_ADMIN="1"
 
   read_password
@@ -1966,11 +1945,8 @@ SG_GATEWAY_COUNTRY_CODE=${COUNTRY_CODE}
 SG_GATEWAY_CREATE_SG_ADMIN=${CREATE_SG_ADMIN}
 SG_GATEWAY_PANEL_PORT=${PANEL_PORT}
 SG_GATEWAY_XRAY_PORT=${XRAY_PORT}
-SG_GATEWAY_REALITY_INTERNAL_PORT=${REALITY_INTERNAL_PORT}
 SG_GATEWAY_AWG_PORT=${AWG_PORT}
 SG_GATEWAY_MIHOMO_PORT=${MIHOMO_PORT}
-SG_GATEWAY_REALITY_TARGET=${REALITY_TARGET}
-SG_GATEWAY_REALITY_SNI=${REALITY_SNI}
 SG_GATEWAY_XRAY_INSTALLED_BY_SG=1
 SG_GATEWAY_XRAY_REQUIRED_VERSION=${XRAY_REQUIRED_VERSION}
 SG_GATEWAY_XRAY_MINIMUM_VERSION=${XRAY_MINIMUM_VERSION}
@@ -1985,13 +1961,10 @@ SG_GATEWAY_WGCF_INSTALLED_BY_SG=1
 SG_GATEWAY_WGCF_VERSION=${WGCF_CLI_VERSION}
 EOF
 
-  local xray_keys xray_private xray_public xray_pair short_id awg_private awg_public
+  local awg_private awg_public
   local vless_pair="" vless_encryption="" vless_decryption="" vless_auth=""
   local h1 h2 h3 h4
   if (( MIGRATE_MINIMAL_013 == 1 )); then
-    xray_private="$MIGRATION_XRAY_PRIVATE"
-    xray_public="$MIGRATION_XRAY_PUBLIC"
-    short_id="$MIGRATION_XRAY_SHORT_ID"
     vless_encryption="$MIGRATION_VLESS_ENCRYPTION"
     vless_decryption="$MIGRATION_VLESS_DECRYPTION"
     vless_auth="mlkem768"
@@ -1999,50 +1972,15 @@ EOF
     while [[ "$h2" == "$h1" ]]; do h2="$(random_header)"; done
     while [[ "$h3" == "$h1" || "$h3" == "$h2" ]]; do h3="$(random_header)"; done
     while [[ "$h4" == "$h1" || "$h4" == "$h2" || "$h4" == "$h3" ]]; do h4="$(random_header)"; done
-    echo "SG-Gateway 013: рабочие Reality/ML-KEM ключи сохранены; AWG-ключи созданы для полного интерфейса."
+    echo "SG-Gateway 013: рабочая ML-KEM пара сохранена; AWG-ключи созданы для полного интерфейса."
   elif (( UPDATE_MODE == 1 )) && [[ -f "$CONFIG_DIR/engine-secrets.env" ]]; then
-    xray_private="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_XRAY_PRIVATE_KEY)"
-    xray_public="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_XRAY_PUBLIC_KEY)"
-    short_id="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_XRAY_SHORT_ID)"
     vless_encryption="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_ENCRYPTION || true)"
     vless_decryption="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_DECRYPTION || true)"
     vless_auth="$(env_value "$CONFIG_DIR/engine-secrets.env" SG_GATEWAY_VLESS_AUTH || true)"
-    [[ -n "$xray_private" && -n "$xray_public" && -n "$short_id" ]] || { echo "Не удалось прочитать существующие ключи Xray" >&2; return 1; }
     # AWG2/AWG3.0 legacy secrets are no longer part of the active runtime.
     # AWG3.1 is provisioned independently at Stage 17, so a retry/update must
     # not fail merely because old SG_GATEWAY_AWG_* values are absent.
   else
-    if ! xray_keys="$(xray x25519 2>&1)"; then
-      echo "xray x25519 завершился с ошибкой:" >&2
-      printf '%s\n' "$xray_keys" >&2
-      return 1
-    fi
-    if ! xray_pair="$(XRAY_X25519_OUTPUT="$xray_keys" python3 - <<'PYXRAY'
-import os
-import re
-import sys
-
-output = os.environ.get("XRAY_X25519_OUTPUT", "")
-private_match = re.search(r"(?m)^PrivateKey:\s*(\S+)\s*$", output)
-public_match = re.search(
-    r"(?m)^(?:Password\s*\(PublicKey\)|PublicKey):\s*(\S+)\s*$",
-    output,
-)
-if not private_match or not public_match:
-    print("Не удалось разобрать вывод xray x25519; ожидались PrivateKey и Password (PublicKey)/PublicKey.", file=sys.stderr)
-    print(output, file=sys.stderr)
-    raise SystemExit(1)
-print(private_match.group(1).strip())
-print(public_match.group(1).strip())
-PYXRAY
-    )"; then
-      return 1
-    fi
-    xray_private="$(printf '%s\n' "$xray_pair" | sed -n '1p')"
-    xray_public="$(printf '%s\n' "$xray_pair" | sed -n '2p')"
-    [[ -n "$xray_private" && -n "$xray_public" ]] || { echo "Xray вернул пустой Reality key pair" >&2; return 1; }
-    short_id="$(openssl rand -hex 8)"
-
     h1="$(random_header)"; h2="$(random_header)"; h3="$(random_header)"; h4="$(random_header)"
     while [[ "$h2" == "$h1" ]]; do h2="$(random_header)"; done
     while [[ "$h3" == "$h1" || "$h3" == "$h2" ]]; do h3="$(random_header)"; done
@@ -2084,9 +2022,6 @@ PYXRAY
   vless_auth="mlkem768"
 
   cat > "$CONFIG_DIR/engine-secrets.env" <<EOF
-SG_GATEWAY_XRAY_PRIVATE_KEY=${xray_private}
-SG_GATEWAY_XRAY_PUBLIC_KEY=${xray_public}
-SG_GATEWAY_XRAY_SHORT_ID=${short_id}
 SG_GATEWAY_VLESS_ENCRYPTION=${vless_encryption}
 SG_GATEWAY_VLESS_DECRYPTION=${vless_decryption}
 SG_GATEWAY_VLESS_AUTH=${vless_auth}
@@ -2120,10 +2055,6 @@ EOF
     SG_GATEWAY_SERVER_NAME="$SERVER_NAME" \
     SG_GATEWAY_COUNTRY_CODE="$COUNTRY_CODE" \
     SG_SEED_XRAY_PORT="$XRAY_PORT" \
-    SG_SEED_REALITY_TARGET="$REALITY_TARGET" \
-    SG_SEED_REALITY_SNI="$REALITY_SNI" \
-    SG_SEED_XRAY_PUBLIC_KEY="$xray_public" \
-    SG_SEED_XRAY_SHORT_ID="$short_id" \
     SG_SEED_VLESS_ENCRYPTION="$vless_encryption" \
     "$PREFIX/.venv/bin/python" -m app.install_seed
 
@@ -2560,13 +2491,10 @@ PYNGINXMAIN
 
   cat > /etc/nginx/stream-conf.d/sg-gateway-443.conf <<EOF
 # SG_GATEWAY_PLACEHOLDER_80_443_V3
-# Before a certificate exists, unknown SNI remains on the Reality listener.
 map \$ssl_preread_server_name \$sg_gateway_sni_backend {
     hostnames;
-    ${REALITY_SNI} 127.0.0.1:${REALITY_INTERNAL_PORT};
-    ${SG_GATEWAY_XHTTP_REALITY_SNI} 127.0.0.1:${XHTTP_REALITY_PORT};
 ${SG_GATEWAY_TLS_EDGE_ROUTE}
-    default 127.0.0.1:${REALITY_INTERNAL_PORT};
+    default 127.0.0.1:${PLACEHOLDER_TLS_INTERNAL_PORT};
 }
 
 map \$ssl_preread_protocol \$sg_gateway_protocol_backend {
@@ -3150,24 +3078,12 @@ stage9_verify_nginx() {
   local nginx_dump="" socket_dump=""
   nginx_dump="$(nginx -T 2>&1)"
   grep -Fq 'include /etc/nginx/stream-conf.d/sg-gateway-443.conf;' <<<"$nginx_dump"
-  grep -Fq "${REALITY_SNI} 127.0.0.1:${REALITY_INTERNAL_PORT};" /etc/nginx/stream-conf.d/sg-gateway-443.conf
   socket_dump="$(ss -lntp 2>/dev/null)"
   grep -Eq '(^|[[:space:]])[^[:space:]]*:443[[:space:]].*nginx' <<<"$socket_dump"
   if [[ -s /usr/local/etc/xray/config.json ]]; then
     set_xray_config_permissions
     systemctl is-active --quiet xray.service
-    python3 - /usr/local/etc/xray/config.json "$REALITY_INTERNAL_PORT" <<'PYXRAYLISTENER'
-import json, sys
-path, expected = sys.argv[1], int(sys.argv[2])
-config = json.load(open(path, encoding="utf-8"))
-inbound = next((item for item in config.get("inbounds", []) if item.get("tag") == "sg-vless-reality-tcp"), None)
-assert inbound is not None, "Reality TCP inbound is missing"
-assert inbound.get("listen") == "127.0.0.1", inbound.get("listen")
-assert int(inbound.get("port", 0)) == expected, inbound.get("port")
-print(f"Reality TCP internal listener: 127.0.0.1:{expected}")
-PYXRAYLISTENER
-    socket_dump="$(ss -lntp 2>/dev/null)"
-    grep -Eq "127\.0\.0\.1:${REALITY_INTERNAL_PORT}[[:space:]].*xray" <<<"$socket_dump"
+    /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json >/dev/null
   fi
   if [[ -f /etc/mihomo/config.yaml ]]; then
     /usr/local/bin/mihomo -t -f /etc/mihomo/config.yaml >/dev/null
@@ -3235,7 +3151,7 @@ run_awg31_stage3a_migration() {
 }
 
 print_sg_admin_status() {
-  printf '[SG-Gateway] Профили sg-admin: Reality TCP, XHTTP Reality, AmneziaWG, Mieru\n'
+  printf '[SG-Gateway] Профили sg-admin: AmneziaWG 3.1, Mieru; XHTTP TLS доступен после настройки HTTPS\n'
   [[ "$CREATE_SG_ADMIN" == "1" ]] || return 0
   printf '[SG-Gateway] Первый клиент sg-admin: создан\n'
   printf '[SG-Gateway] Профили: Clients → sg-admin\n'
