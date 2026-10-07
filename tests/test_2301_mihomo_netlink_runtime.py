@@ -15,7 +15,7 @@ def test_mihomo_service_allows_netlink_route_lookup():
 
 
 def test_clean_install_installs_managed_mihomo_unit():
-    install = (ROOT / "deploy" / "install-core.sh").read_text(encoding="utf-8")
+    install = (ROOT / "install.sh").read_text(encoding="utf-8")
     assert (
         'install -m 0644 "$PREFIX/deploy/mihomo.service" '
         "/etc/systemd/system/mihomo.service"
