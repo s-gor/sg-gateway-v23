@@ -879,6 +879,7 @@
 
       const input = card.querySelector(INPUT_SELECTOR);
       if (input instanceof HTMLInputElement) {
+        // Preserve the user's four current choices during live polling.
         input.disabled = reserved || !isAvailable;
       }
     });
