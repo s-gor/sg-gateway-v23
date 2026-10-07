@@ -906,8 +906,6 @@ save_resume_state() {
 PANEL_PORT=$(printf '%q' "$PANEL_PORT")
 XRAY_PORT=$(printf '%q' "$XRAY_PORT")
 AWG_PORT=$(printf '%q' "$AWG_PORT")
-REALITY_TARGET=$(printf '%q' "$REALITY_TARGET")
-REALITY_SNI=$(printf '%q' "$REALITY_SNI")
 ADMIN_PASSWORD=$(printf '%q' "$ADMIN_PASSWORD")
 ADMIN_PASSWORD_HASH=$(printf '%q' "$ADMIN_PASSWORD_HASH")
 PUBLIC_ADDRESS=$(printf '%q' "$PUBLIC_ADDRESS")
