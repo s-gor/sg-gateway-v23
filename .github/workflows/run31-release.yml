@@ -1,4 +1,4 @@
-name: SG-Gateway RUN34 Release
+name: SG-Gateway RUN35 Release
 
 on:
   push:
@@ -27,25 +27,25 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Build RUN34
+      - name: Build RUN35
         env:
           SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
           SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
           SG_GATEWAY_SKIP_SOURCE_VERIFY: "1"
         run: |
           bash ./build-run.sh
-          mv SG-Gateway-0.1.0-023.03-FULL.run 34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS.run
-          sha256sum 34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS.run > 34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS-SHA256.txt
-          cat 34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS-SHA256.txt
+          mv SG-Gateway-0.1.0-023.03-FULL.run 35-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-INSTALL-FIX.run
+          sha256sum 35-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-INSTALL-FIX.run > 35-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-INSTALL-FIX-SHA256.txt
+          cat 35-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-INSTALL-FIX-SHA256.txt
 
-      - name: Publish RUN34 release asset
+      - name: Publish RUN35 release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete run34-unified-connections-cards --cleanup-tag -y || true
-          gh release create run34-unified-connections-cards \
+          gh release delete run35-unified-connections-install-fix --cleanup-tag -y || true
+          gh release create run35-unified-connections-install-fix \
             --target "${GITHUB_SHA}" \
-            --title "SG-Gateway 23.03 RUN34 Unified Connections Cards" \
-            --notes "RUN34 unified compact Connections cards with per-protocol On/Off controls." \
-            34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS.run \
-            34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS-SHA256.txt
+            --title "SG-Gateway 23.03 RUN35 Unified Connections Install Fix" \
+            --notes "RUN35 unified compact Connections cards with per-protocol On/Off controls and corrected clean-install UI contract." \
+            35-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-INSTALL-FIX.run \
+            35-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-INSTALL-FIX-SHA256.txt
