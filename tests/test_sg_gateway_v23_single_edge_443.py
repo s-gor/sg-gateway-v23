@@ -32,7 +32,7 @@ def test_xhttp_tls_uses_public_tls_domain_and_public_443_exports():
     assert '"listen": "127.0.0.1"' in runtime
     assert "_working_tls_domain()" in exports
     assert "PUBLIC_TCP_PORT" in exports
-    assert "xray_xhttp_tls" in exports
+    assert '"xray-xhttp-tls"' in exports
     assert "xhttp_reality" not in runtime
 
 
