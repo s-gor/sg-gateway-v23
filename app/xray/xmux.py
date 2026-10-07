@@ -213,7 +213,6 @@ def state_from_config(config: Mapping[str, Any]) -> dict[str, Any]:
         "reduced": dict(XMUX_REDUCED_PRESET),
         "manual": manual,
         "error": error,
-        "reality_client_mode": "stream-one",
         "tls_client_mode": str(config.get("xhttp_tls_mode") or "auto"),
     }
 
@@ -243,7 +242,6 @@ def update_from_form(form: Any) -> dict[str, Any]:
     candidate = dict(config)
     candidate["xhttp_xmux_mode"] = mode
     candidate["xhttp_extra_client_json"] = extra
-    candidate["xhttp_reality_mode"] = "stream-one"
     candidate.pop("xhttp_xmux_preset_revision", None)
 
     # Persist the concrete XMUX object for every mode. The mode remains a
