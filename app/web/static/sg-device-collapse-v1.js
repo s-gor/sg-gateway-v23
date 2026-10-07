@@ -4,8 +4,6 @@
 
   const interactiveSelector = 'button, a, input, select, textarea, label, form, details, summary, dialog';
   const protocolOrder = [
-    'xray_xhttp_tls',
-    'xray_hysteria2',
     'amneziawg',
     'amneziawg3',
     'amneziawg31',
