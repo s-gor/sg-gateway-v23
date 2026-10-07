@@ -1,5 +1,8 @@
 name: 24.01 CI
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: ["24.01"]
@@ -23,10 +26,13 @@ jobs:
       - run: python -m pytest -q
       - run: bash build-run.sh
       - run: bash build-web24-update.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: web24-clients-run
-          path: |
-            03-SG-Gateway-0.1.0-024.01-WEB24-CLIENTS.run
-            03-SG-Gateway-0.1.0-024.01-WEB24-CLIENTS.run.sha256
-          retention-days: 1
+      - name: Publish WEB24 RUN branch
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan artifacts/web24-03
+          git rm -rf . >/dev/null 2>&1 || true
+          git add -f 03-SG-Gateway-0.1.0-024.01-WEB24-CLIENTS.run 03-SG-Gateway-0.1.0-024.01-WEB24-CLIENTS.run.sha256
+          git commit -m "03 WEB24 Clients RUN"
+          git push -f origin HEAD:refs/heads/artifacts/web24-03
