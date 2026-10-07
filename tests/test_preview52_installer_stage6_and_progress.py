@@ -138,11 +138,11 @@ def test_installer_uses_sg_panel_progress_contract_and_one_error_path():
     assert "etc/hostname" in INSTALLER and "etc/hosts" in INSTALLER
 
 
-def test_stage6_update_forces_active_reality_public_key_and_short_id(tmp_path: Path):
+def test_stage6_update_purges_retired_reality_public_key_and_short_id(tmp_path: Path):
     env = _seed_env(tmp_path, update=True)
     database = Path(env["SG_GATEWAY_DATA_DIR"]) / "sg-gateway.sqlite"
-    # Create the database once, then inject valid-looking but stale values from
-    # an interrupted installation. Preview 54 must not preserve them.
+    # Create the database once, then inject retired Reality identity fields.
+    # RUN33 must remove them on update instead of carrying dead state forward.
     first = subprocess.run(
         [sys.executable, "-m", "app.install_seed"],
         cwd=ROOT,
@@ -180,8 +180,8 @@ def test_stage6_update_forces_active_reality_public_key_and_short_id(tmp_path: P
         "SELECT config_json FROM connection_settings WHERE engine = 'xray'"
     ).fetchone()
     config = json.loads(row[0])
-    assert config["public_key"] == "real-xray-public-key"
-    assert config["short_id"] == "0123456789abcdef"
+    assert "public_key" not in config
+    assert "short_id" not in config
     assert connection.execute(
         "SELECT COUNT(*) FROM clients WHERE name = 'sg-admin'"
     ).fetchone()[0] == 1
