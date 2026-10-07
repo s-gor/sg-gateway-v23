@@ -32,7 +32,7 @@ def _base_config(fingerprint: str = "firefox") -> dict:
         "hysteria2_port": 443,
         "hysteria2_obfs_mode": "gecko",
         "hysteria2_finalmask": {},
-        "vless_encryption": "mlkem768x25519plus.native/xorpub/random.5min.0rtt",
+        "vless_encryption": "mlkem768x25519plus.native.0rtt.100-111-1111.75-0-111.50-0-3333.Q0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0M",
     }
 
 
