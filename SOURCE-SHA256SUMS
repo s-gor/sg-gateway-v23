@@ -239,7 +239,7 @@ f26a153db572cf7f27afe0af34e21dd7a6f0946ceb8e1f4cf4fb576c5d2200ab  app/web/static
 618510eb253df69e8b59185c215ab15af4e5e79013472756fe79b08df2730808  app/web/static/sg-security-v2.css
 2b47dfb91c2db714271654c5634b85d2fc61e6eca6af476576f66262155fbdcb  app/web/static/sg-subscription-verified-v1.css
 2a7d55e2a595e6eb4abb5ff8bdc4f49b36a85351e13f5ef908d1781b1934548e  app/web/static/sg-system-activity-v3.css
-054197a43a8294f099268ea02cb016558db87aaf4347b301a340f17a1b98680f  app/web/static/sg-system-activity-v3.js
+4f7fc6a14e3f822727d286094f1e36a63feb75a264d4c99e9c540db7c22d2333  app/web/static/sg-system-activity-v3.js
 2ffd2566a52a48a9ab3fb981d3f88794e46fb99bb81377689f47f5e3014a9b4b  app/web/static/sg-system-cards-human-labels-v1.js
 cda2555702136dfc314bf318219487a8a15fa16fd7fdc241cee6d466e21ead13  app/web/static/sg-system-cpu-summary-header-v1.css
 6f727d2edd77f4bfd70ace073b0fec5ebbef50b769597c80c725ef8bf22aa9be  app/web/static/sg-system-cpu-summary-header-v1.js
@@ -299,7 +299,7 @@ d7660b9723a44e7b087e33da54f4e891f79554bee06767e032a39a8d4bff253f  app/web/templa
 63ac86803f4f634699f93d2478b4a9477e8232f894f5e0a24014420b1d261f61  app/web/templates/recovery.html
 808093e7fdf92ae0a2119e624d042adcd4b8cf8780f81ac59e0357d322f0a875  app/web/templates/routing.html
 b3bf3de79074c57a5fd91b3b38a2b3f7256eb2a15ed6b82341d9bed5f6ba840e  app/web/templates/security.html
-dacf85f27bfebd7c55ed872df7866541eef88483cd85bdecd9dee763b22e9422  app/web/templates/system.html
+1e7dc29d198bc7f436a12783b305fbede9e7e2f33a545d92cbbff55c7c7d446f  app/web/templates/system.html
 cf75c144e0ba5dc5e99ade34cdbab5f81bc80045b5fcfecf63d08a75ebe871ed  app/xray/__init__.py
 9d975ca24725a1f756af001ed7e9f3d1e13c3961f5cb906b1566863e7f44c6c9  app/xray/encryption.py
 ff8887110fb8114de6131aa7b4e178a5992ba0a93ec0c282c9d4f8c86b71c182  app/xray/profiles.py
