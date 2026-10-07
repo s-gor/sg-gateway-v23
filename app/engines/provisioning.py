@@ -12,7 +12,7 @@ from app.security.tls import overview as tls_overview
 
 
 ANYTLS_PORT = 9443
-TUIC_PORT = 10443
+TUIC_PORT = 10453
 AWG3_AWG = "/opt/sg-gateway/awg3/bin/awg"
 AWG3_AWG_QUICK = "/opt/sg-gateway/awg3/bin/awg-quick"
 AWG3_GO = "/opt/sg-gateway/awg3/bin/amneziawg-go"
