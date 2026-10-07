@@ -96,6 +96,9 @@ def seed_or_migrate() -> None:
     vless_encryption = _text("SG_SEED_VLESS_ENCRYPTION")
     xray = get_connection_settings("xray")
     xray_config = dict(xray.config)
+    # RUN33: retired Reality identity must not survive update/restore seeds.
+    xray_config.pop("public_key", None)
+    xray_config.pop("short_id", None)
     xray_host = str(xray.host or "").strip() or public_host
     xray_port = _port(xray.port, _port(_text("SG_SEED_XRAY_PORT"), 443))
     xray_config.setdefault("xhttp_tls_mode", "auto")
