@@ -1,8 +1,8 @@
-name: SG-Gateway RUN31 Release
+name: SG-Gateway RUN33 Release
 
 on:
   push:
-    branches: [fix/run30-cascade-selection-polish]
+    branches: [fix/run33-reality-removed-panel-cleanup]
   workflow_dispatch:
 
 permissions:
@@ -27,19 +27,24 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Build verified RUN31
+      - name: Build RUN33
         env:
           SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
           SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
         run: |
           bash ./build-run.sh
-          mv SG-Gateway-0.1.0-023.03-FULL.run 31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN.run
-          sha256sum 31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN.run > 31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN-SHA256.txt
-          cat 31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN-SHA256.txt
+          mv SG-Gateway-0.1.0-023.03-FULL.run 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run
+          sha256sum 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run > 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
+          cat 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
 
-      - name: Publish private release asset
+      - name: Publish RUN33 release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete run31-cascade-selection-refresh-green --cleanup-tag -y || true
-          gh release create run31-cascade-selection-refresh-green             --target "${GITHUB_SHA}"             --title "SG-Gateway 23.03 RUN31 Cascade Selection Refresh Green"             --notes "RUN31: fixed Cascade 4-channel selection persistence, partial readiness refresh without full-page reload, and active-only channel highlighting. Full CI green before release."             31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN.run             31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN-SHA256.txt
+          gh release delete run33-reality-removed-panel-cleanup --cleanup-tag -y || true
+          gh release create run33-reality-removed-panel-cleanup \
+            --target "${GITHUB_SHA}" \
+            --title "SG-Gateway 23.03 RUN33 Reality Removed Panel Cleanup" \
+            --notes "RUN33 test build from the cleaned 23.03 branch. VLESS Reality TCP and XHTTP Reality removed; XHTTP TLS retained." \
+            33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run \
+            33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
