@@ -131,8 +131,6 @@
   let selectionOrder = (form.dataset.selectionOrder || "").split(",").map(x => x.trim()).filter(Boolean);
 
   const names = {
-    reality_tcp: "Reality TCP",
-    xhttp_reality: "XHTTP Reality",
     awg31: "AmneziaWG 3.1",
     mieru: "Mieru",
     xhttp_tls: "XHTTP TLS",
@@ -522,7 +520,7 @@
   const orderInput = form.querySelector("[data-cascade-grid-order]");
   const priorityInput = form.querySelector("[data-cascade-grid-priority]");
   const submit = document.querySelector("[data-cascade-grid-submit]");
-  const defaultSelected = ["awg31", "reality_tcp", "xhttp_reality", "mieru"];
+  const defaultSelected = ["awg31", "mieru", "xhttp_tls", "hysteria2"];
   const storageKey = "sg-cascade-grid12-v1:" + location.host;
 
   let dragged = null;
