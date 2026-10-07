@@ -15,8 +15,6 @@ def test_device_protocol_order_matches_certificate_availability() -> None:
     match = re.search(r"const protocolOrder = \[(.*?)\];", body, re.DOTALL)
     assert match is not None
     assert re.findall(r"'([^']+)'", match.group(1)) == [
-        "xray_reality_tcp",
-        "xray_xhttp_reality",
         "amneziawg",
         "amneziawg3",
         "amneziawg31",
