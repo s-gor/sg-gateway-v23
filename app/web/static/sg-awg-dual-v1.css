@@ -100,11 +100,7 @@
 .page-connections .awgd-v31-service-actions form { margin: 0; }
 .page-connections .awgd-v31-service-actions .button { min-height: 34px; padding: 7px 11px; }
 
-/* Compact Xray parameters and aligned Reality settings. */
-.page-connections .xps2-parameter-row[data-profile-panel="reality_tcp"],
-.page-connections .xps2-parameter-row[data-profile-panel="xhttp_reality"] {
-  display: none !important;
-}
+/* Compact Xray parameters. */
 .page-connections .xps2-parameter-row[data-fingerprint-panel] {
   display: flex !important;
   align-items: center;
