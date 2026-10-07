@@ -222,18 +222,8 @@ def build_access_cards(
                 selected = [str(item) for item in value["profiles"]]
         except (TypeError, ValueError, json.JSONDecodeError):
             selected = []
-        selected = selected or ["reality_tcp", "xhttp_reality"]
+        selected = selected or ["xhttp_tls", "hysteria2"]
         definitions = {
-            "reality_tcp": (
-                "xray-reality-tcp",
-                "VLESS Reality TCP",
-                "Основной VLESS Reality inbound с XTLS Vision.",
-            ),
-            "xhttp_reality": (
-                "xray-xhttp-reality",
-                "VLESS XHTTP Reality",
-                "Отдельный XHTTP inbound с защитой REALITY.",
-            ),
             "xhttp_tls": (
                 "xray-xhttp-tls",
                 "VLESS XHTTP TLS",
@@ -272,7 +262,7 @@ def build_access_cards(
                 continue
             kind, title, description = definition
             try:
-                if profile_id in {"xhttp_reality", "xhttp_tls"} and getattr(profile, "mode", ""):
+                if profile_id == "xhttp_tls" and getattr(profile, "mode", ""):
                     description = f"{description} Клиентский mode: {profile.mode}."
                 ready = bool(profile.enabled and profile.ready)
                 status = _status(client, device, xray, ready=ready)
