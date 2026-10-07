@@ -1441,41 +1441,47 @@ def health_status() -> dict[str, str]:
             "status": "idle",
             "message": "Не используется: Mihomo не установлен",
         }
-    if not state["service_enabled"] and not state["service_active"]:
-        if state["client_count"]:
-            return {
-                "status": "warning",
-                "message": (
-                    f"Служба выключена; доступ Mihomo выбран для "
-                    f"{state['client_count']} устройств"
-                ),
-            }
+
+    protocols = list(state["protocols"])
+    active = [item for item in protocols if item["active"]]
+    pending = [item for item in protocols if item["pending"]]
+    broken = [item for item in protocols if item["state"] == "error"]
+    desired = [item for item in protocols if item["desired_enabled"]]
+
+    # Connections owns desired/apply state. A protocol selected in the UI but
+    # not applied yet is not a runtime failure.
+    if broken:
+        names = ", ".join(item["label"] for item in broken)
         return {
             "status": "error",
-            "message": "Mihomo установлен, но runtime не запущен",
+            "message": f"Применённый listener не работает: {names}",
         }
-    if not state["config_exists"]:
+
+    if pending:
+        names = ", ".join(item["label"] for item in pending)
         return {
             "status": "warning",
-            "message": "Mihomo включён, но конфигурация ещё не применена",
+            "message": f"Есть неприменённые изменения: {names}",
         }
-    if not state["service_active"]:
+
+    if not desired and not active:
         return {
-            "status": "error",
-            "message": "Mihomo включён, но mihomo.service не активен",
+            "status": "idle",
+            "message": f"{state['version']}; все Mihomo-профили выключены",
         }
-    protocols = [
-        item["label"] for item in state["protocols"] if item["active"]
-    ]
-    if not state["client_count"]:
+
+    if desired and not active:
+        names = ", ".join(item["label"] for item in desired)
         return {
-            "status": "ok",
-            "message": f"{state['version']}; runtime готов; активных клиентов нет",
+            "status": "warning",
+            "message": f"Ожидают запуска: {names}",
         }
+
+    names = ", ".join(item["label"] for item in active)
     return {
         "status": "ok",
         "message": (
-            f"{state['version']}; активны: {', '.join(protocols)}; "
+            f"{state['version']}; активны: {names or 'нет'}; "
             f"клиентов: {state['client_count']}"
         ),
     }
