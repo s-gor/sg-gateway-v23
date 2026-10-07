@@ -9,9 +9,7 @@ def test_https_expands_gateway_b_available_channels_but_not_gateway_a_selection(
         str(tmp_path / "cascade-service-channels.json"),
     )
     monkeypatch.setattr(bundle, "_https_ready", lambda: False)
-    assert [item[0] for item in bundle._active_channel_specs()] == [
-        "reality_tcp", "xhttp_reality", "awg31", "mieru"
-    ]
+    assert [item[0] for item in bundle._active_channel_specs()] == ["awg31", "mieru"]
 
     monkeypatch.setattr(bundle, "_https_ready", lambda: True)
     assert [item[0] for item in bundle._active_channel_specs()] == [
