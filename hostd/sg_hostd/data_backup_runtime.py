@@ -503,7 +503,7 @@ def _rebind_client_credentials(database: sqlite3.Connection) -> None:
             payload["server_name"] = tls_domain
         elif engine == "tuic":
             payload["host"] = public_host
-            payload["port"] = 10443
+            payload["port"] = 10453
             payload["server_name"] = tls_domain
 
         database.execute(
