@@ -69,5 +69,4 @@
     refreshDisk(true);
   });
 
-  window.setInterval(() => refreshDisk(false), 60000);
 })();
