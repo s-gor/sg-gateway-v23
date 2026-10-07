@@ -642,24 +642,10 @@ def _repair_deployment_configs() -> None:
                         "hysteria_auth": str(config.get("hysteria_auth") or user_id),
                         "host": xray_settings.host or public_address,
                         "port": int(xray_settings.port),
-                        "security": "reality",
-                        "type": "tcp",
-                        "flow": xray_settings.config.get(
-                            "flow",
-                            "xtls-rprx-vision",
-                        ),
                         "fingerprint": xray_settings.config.get(
                             "fingerprint",
                             "firefox",
                         ),
-                        "server_name": xray_settings.config.get(
-                            "server_name",
-                            runtime.get("SG_GATEWAY_REALITY_SNI", "bing.com"),
-                        ),
-                        "public_key": xray_public
-                        or xray_settings.config.get("public_key", ""),
-                        "short_id": xray_short_id
-                        or xray_settings.config.get("short_id", ""),
                         "vless_encryption": vless_encryption,
                     }
                 )
@@ -973,8 +959,6 @@ def _preserve_live_hysteria_finalmask(settings, settings_config: dict[str, Any])
 def _render_xray_config(rows) -> str:
     secrets = _read_env(ENGINE_SECRETS)
     runtime = _read_env(RUNTIME_ENV)
-    private_key = secrets.get("SG_GATEWAY_XRAY_PRIVATE_KEY", "").strip()
-    short_id = secrets.get("SG_GATEWAY_XRAY_SHORT_ID", "").strip()
     vless_decryption = secrets.get("SG_GATEWAY_VLESS_DECRYPTION", "").strip()
     raw_vless_encryption = secrets.get("SG_GATEWAY_VLESS_ENCRYPTION", "").strip()
     if raw_vless_encryption or vless_decryption:
@@ -984,9 +968,6 @@ def _render_xray_config(rows) -> str:
             )
         except VlessEncryptionError as exc:
             raise ClientRuntimeError(str(exc)) from exc
-    if not private_key or not short_id:
-        raise ClientRuntimeError("Не найдены серверные ключи Xray Reality")
-
     settings = get_connection_settings("xray")
     settings_config = _preserve_live_hysteria_finalmask(settings, dict(settings.config))
     profiles = xray_profiles_overview()
@@ -1000,16 +981,6 @@ def _render_xray_config(rows) -> str:
                 "Не найден серверный ключ VLESS Encryption. "
                 "Повторите установку текущей версии SG-Gateway."
             )
-    server_name = str(
-        settings_config.get("server_name")
-        or runtime.get("SG_GATEWAY_REALITY_SNI")
-        or "bing.com"
-    ).strip()
-    target = str(
-        settings_config.get("target")
-        or runtime.get("SG_GATEWAY_REALITY_TARGET")
-        or "bing.com:443"
-    ).strip()
     public_listen = "::"
 
     grouped: dict[str, list[dict[str, Any]]] = {
@@ -1351,7 +1322,7 @@ def _apply_xray(*, force_profiles: bool = False) -> EngineResult:
             previous,
             runtime_restored=restored,
         )
-        return EngineResult(engine, False, f"Xray Reality: {exc}", len(rows))
+        return EngineResult(engine, False, f"Xray: {exc}", len(rows))
 
 
 def _apply_mihomo() -> EngineResult:
