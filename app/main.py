@@ -830,12 +830,7 @@ def create_app() -> Flask:
 
     @app.get("/outbounds")
     def outbounds():
-        return render_template(
-            "outbounds.html",
-            active_page="outbounds",
-            warp=warp_overview(),
-            custom_outbounds=[],
-        )
+        return redirect(url_for("connections") + "#warp")
 
     @app.get("/cascade")
     def cascade():
@@ -1169,7 +1164,7 @@ def create_app() -> Flask:
             flash(result.message or success_default, "success")
         else:
             flash(f"WARP: {result.message or 'операция не выполнена'}", "error")
-        return redirect(url_for("outbounds") + "#warp")
+        return redirect(url_for("connections") + "#warp")
 
     @app.post("/outbounds/warp/create")
     @app.post("/routing/warp/install")
@@ -1207,7 +1202,7 @@ def create_app() -> Flask:
         document = result.payload.get("document") if result.status == "ok" else ""
         if not isinstance(document, str) or not document.strip():
             flash(f"WARP: {result.message or 'JSON недоступен'}", "error")
-            return redirect(url_for("outbounds") + "#warp")
+            return redirect(url_for("connections") + "#warp")
         return Response(
             document,
             mimetype="application/json",
@@ -1961,6 +1956,7 @@ def create_app() -> Flask:
             xray_settings=settings_map["xray"],
             xray_profiles=xray_profiles_overview(),
             mihomo=mihomo_overview(),
+            warp=warp_overview(),
             client_total=count_clients(),
         )
 
