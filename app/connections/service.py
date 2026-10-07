@@ -96,7 +96,7 @@ def list_connections(*, settings_map=None) -> list[ConnectionSummary]:
         port=(
             f"TCP {mihomo_settings.config.get('mieru_port', mihomo_settings.port)} / "
             f"{mihomo_settings.config.get('anytls_port', 8443)} · "
-            f"UDP {mihomo_settings.config.get('tuic_port', 10443)}"
+            f"UDP {mihomo_settings.config.get('tuic_port', 10453)}"
         ),
         clients=counts.get("mihomo", 0),
         note=f"Адрес: {mihomo_host}; Mieru / AnyTLS / TUIC v5",
