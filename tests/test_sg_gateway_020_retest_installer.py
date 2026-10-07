@@ -118,4 +118,6 @@ def test_final_success_block_does_not_dump_credentials() -> None:
     assert "BEGIN PRIVATE KEY" not in final
     assert "Пароль:       %s" not in final
     assert "print_sg_admin_status" in final
-    assert "Профили sg-admin: Reality TCP, XHTTP Reality, AmneziaWG, Mieru" in INSTALL
+    assert "Reality TCP" not in INSTALL
+    assert "XHTTP Reality" not in INSTALL
+    assert "XHTTP TLS" in INSTALL
