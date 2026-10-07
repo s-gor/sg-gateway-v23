@@ -14,8 +14,6 @@ SG_ROUTER_SUBSCRIPTION_FORMAT = "sg-router-subscription"
 SG_ROUTER_SUBSCRIPTION_VERSION = 1
 
 _PROFILE_SPECS = (
-    ("xray_reality_tcp", "xray_reality_tcp", "xray-reality-tcp", "VLESS Reality TCP", "vless", "uri"),
-    ("xray_xhttp_reality", "xray_xhttp_reality", "xray-xhttp-reality", "VLESS XHTTP Reality", "vless", "uri"),
     ("xray_xhttp_tls", "xray_xhttp_tls", "xray-xhttp-tls", "VLESS XHTTP TLS", "vless", "uri"),
     ("xray_hysteria2", "xray_hysteria2", "hysteria2", "Hysteria 2", "hysteria2", "uri"),
     ("amneziawg", "amneziawg", "amneziawg", "AmneziaWG 2.0", "amneziawg", "config"),
@@ -28,8 +26,6 @@ _PROFILE_SPECS = (
 )
 
 _COMPATIBLE_PROFILE_IDS = (
-    "xray_reality_tcp",
-    "xray_xhttp_reality",
     "xray_xhttp_tls",
     "xray_hysteria2",
     "mieru",
@@ -39,8 +35,6 @@ _COMPATIBLE_PROFILE_IDS = (
 )
 
 _COMPACT_PROFILE_NAMES = {
-    "xray_reality_tcp": "VLESS",
-    "xray_xhttp_reality": "XHTTP",
     "xray_xhttp_tls": "XHTTP-TLS",
     "xray_hysteria2": "HYSTERIA2",
     "amneziawg": "AWG",
