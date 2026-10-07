@@ -30,7 +30,7 @@ def _base_config(fingerprint: str = "firefox") -> dict:
         "xhttp_tls_mode": "auto",
         "hysteria2_enabled": False,
         "hysteria2_port": 443,
-        "hysteria2_obfs_mode": "gecko",
+        "hysteria2_obfs_mode": "none",
         "hysteria2_finalmask": {},
         "vless_encryption": "mlkem768x25519plus.native.0rtt.100-111-1111.75-0-111.50-0-3333.Q0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0M",
     }
@@ -43,7 +43,7 @@ def _form(fingerprint: str) -> dict:
         "xhttp_tls_enabled": "1",
         "xhttp_tls_path": "/sg-xhttp-tls",
         "xhttp_tls_mode": "auto",
-        "hysteria2_obfs_mode": "gecko",
+        "hysteria2_obfs_mode": "none",
     }
 
 
