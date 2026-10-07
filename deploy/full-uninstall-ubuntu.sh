@@ -13,11 +13,10 @@ AWG_PORT="585"
 AWG3_PORT="586"
 AWG31_PORT="587"
 MIHOMO_PORT="2099"
-XHTTP_REALITY_PORT="8444"
 XHTTP_TLS_PORT="8445"
 HYSTERIA2_PORT="8446"
 ANYTLS_PORT="9443"
-TUIC_PORT="10443"
+TUIC_PORT="10453"
 NAIVEPROXY_PORT="8447"
 TLS_DOMAIN=""
 
@@ -124,8 +123,6 @@ required = (
     "-ni",
     "any",
     "tcp port 443",
-    "tcp port 10443",
-    "tcp port 10444",
 )
 
 matched: list[int] = []
@@ -373,7 +370,7 @@ cleanup_firewall(){
     local rule
     for rule in \
       "${PANEL_PORT}/tcp" "80/tcp" "${XRAY_PORT}/tcp" \
-      "${XHTTP_REALITY_PORT}/tcp" "${XHTTP_TLS_PORT}/tcp" "${NAIVEPROXY_PORT}/tcp" \
+      "${XHTTP_TLS_PORT}/tcp" "${NAIVEPROXY_PORT}/tcp" \
       "${AWG_PORT}/udp" "${AWG3_PORT}/udp" "${AWG31_PORT}/udp" "${HYSTERIA2_PORT}/udp" \
       "${MIHOMO_PORT}/tcp" "${ANYTLS_PORT}/tcp" "${TUIC_PORT}/udp"; do
       ufw --force delete allow "$rule" >/dev/null 2>&1 || true
