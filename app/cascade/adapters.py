@@ -54,18 +54,7 @@ def _vless_outbound(uri: str, channel_id: str) -> dict:
                 pass
         stream["xhttpSettings"] = xhttp
 
-    if security == "reality":
-        reality = {
-            "serverName": _one(query, "sni", "serverName"),
-            "fingerprint": _one(query, "fp", default="chrome") or "chrome",
-            "publicKey": _one(query, "pbk", "publicKey"),
-            "shortId": _one(query, "sid", "shortId"),
-        }
-        spider = _one(query, "spx", "spiderX")
-        if spider:
-            reality["spiderX"] = spider
-        stream["realitySettings"] = reality
-    elif security == "tls":
+    if security == "tls":
         tls = {
             "serverName": _one(query, "sni", "serverName"),
             "fingerprint": _one(query, "fp", default="chrome") or "chrome",
@@ -74,6 +63,9 @@ def _vless_outbound(uri: str, channel_id: str) -> dict:
         if alpn:
             tls["alpn"] = [item.strip() for item in alpn.split(",") if item.strip()]
         stream["tlsSettings"] = tls
+
+    if channel_id == "xhttp_tls" and security != "tls":
+        raise CascadeError("xhttp_tls: ожидается VLESS XHTTP TLS URI")
 
     return {
         "tag": CASCADE_CORE_TAG,
