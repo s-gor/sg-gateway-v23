@@ -30,7 +30,7 @@ def _destination_policy(
     database: sqlite3.Connection,
 ) -> tuple[dict[str, bool], set[str]]:
     enabled: dict[str, bool] = {}
-    xray_profiles = {"reality_tcp", "xhttp_reality"}
+    xray_profiles = set()
     try:
         rows = database.execute(
             "SELECT engine, enabled, config_json FROM connection_settings"
@@ -59,7 +59,7 @@ def _destination_policy(
                     if _bool(config.get(flag), False)
                 }
             else:
-                xray_profiles = {"reality_tcp", "xhttp_reality"}
+                xray_profiles = set()
             enabled["xray"] = row_enabled and bool(xray_profiles)
             continue
 
@@ -122,7 +122,7 @@ def _destination_protocol_policy(tls: ModuleType, database_path: Path):
                 payload = {}
             selected = payload.get("profiles")
             if not isinstance(selected, list) or not selected:
-                selected = ["reality_tcp", "xhttp_reality"]
+                selected = sorted(enabled_xray_profiles)
             active = [
                 str(item)
                 for item in selected
