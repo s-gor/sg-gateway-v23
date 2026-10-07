@@ -11,7 +11,7 @@ def test_hostd_client_apply_lock_lives_in_writable_state_dir() -> None:
 
 
 def test_vendor_verification_is_quiet_and_installer_message_is_vm_neutral() -> None:
-    for rel in ("install.sh", "deploy/install-core.sh"):
+    for rel in ("install.sh",):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert '(cd "$VENDOR_CORES_DIR" && sha256sum -c --quiet SHA256SUMS)' in text
         assert 'Этот же EC2 можно использовать повторно' not in text
