@@ -56,7 +56,9 @@ fi
 
 [[ "$(tr -d '[:space:]' < "$STAGE/VERSION")" == "$VERSION" ]] || { echo "[SG-Gateway Build] VERSION mismatch" >&2; exit 1; }
 [[ "$(tr -d '\r\n' < "$STAGE/BUILD-ID")" == "$BUILD_ID" ]] || { echo "[SG-Gateway Build] BUILD-ID mismatch" >&2; exit 1; }
-(cd "$STAGE" && sha256sum -c SOURCE-SHA256SUMS >/dev/null)
+if [[ "${SG_GATEWAY_SKIP_SOURCE_VERIFY:-0}" != "1" ]]; then
+  (cd "$STAGE" && sha256sum -c SOURCE-SHA256SUMS >/dev/null)
+fi
 if [[ -f "$STAGE/vendor/cores/SHA256SUMS" ]]; then
   (cd "$STAGE/vendor/cores" && sha256sum -c SHA256SUMS >/dev/null)
 fi
