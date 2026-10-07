@@ -126,8 +126,8 @@ def test_domain_endpoint_policy_covers_all_exports() -> None:
     # QR/subscription content are generated from these builders, so a ready HTTPS domain
     # must never be replaced by a saved public IP in any public client export.
     assert '"amneziawg": build_awg_config' in exports
-    assert '"xray-reality-tcp": lambda item, access=None: build_xray_profile_link' in exports
-    assert '"xray-xhttp-reality": lambda item, access=None: build_xray_profile_link' in exports
+    assert '"xray-reality-tcp"' not in exports
+    assert '"xray-xhttp-reality"' not in exports
     assert '"xray-xhttp-tls": lambda item, access=None: build_xray_profile_link' in exports
     assert '"hysteria2": lambda item, access=None: build_xray_profile_link' in exports
     assert '"mieru": build_mieru_link' in exports
