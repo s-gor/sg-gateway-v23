@@ -415,8 +415,6 @@ required = (
     "-ni",
     "any",
     "tcp port 443",
-    "tcp port 10443",
-    "tcp port 10444",
 )
 
 for entry in Path("/proc").iterdir():
