@@ -24,10 +24,9 @@ from app.mihomo.service import build_device_yaml
 from app.net import format_host, format_host_port
 
 from app.security.tls import overview as tls_overview
-from app.single_edge import ANYTLS_ALPN, PUBLIC_TCP_PORT, PUBLIC_UDP_PORT, XHTTP_REALITY_DEFAULT_SNI
+from app.single_edge import ANYTLS_ALPN, PUBLIC_TCP_PORT, PUBLIC_UDP_PORT
 from app.xray.profiles import REALITY_TCP_FLOW, overview as xray_profiles_overview
 from app.xray.xmux import XmuxError, effective_client_extra
-from app.xray.sg_panel_vless import reality_tcp_link, xhttp_reality_link
 from app.xray.settings_transactions import pending as pending_settings_transaction
 
 
@@ -255,7 +254,7 @@ def _selected_xray_profiles(
         result = [str(item) for item in selected if str(item).strip()]
         if result:
             return result
-    return ["reality_tcp", "xhttp_reality"]
+    return ["xhttp_tls", "hysteria2"]
 
 
 def build_awg_config(client: Client, device: Device | None = None) -> ClientExport:
@@ -428,7 +427,7 @@ def _xray_profile(profile_id: str, xray_state: dict | None = None):
 
 def _rewrite_xhttp_link(body: str, profile_id: str, config: dict) -> str:
     """Apply the SG-Panel client-side XMUX contract to one ready XHTTP link."""
-    if not body or profile_id not in {"xhttp_reality", "xhttp_tls"}:
+    if not body or profile_id != "xhttp_tls":
         return body
 
     try:
@@ -440,17 +439,10 @@ def _rewrite_xhttp_link(body: str, profile_id: str, config: dict) -> str:
     parts = urlsplit(body)
     pairs = parse_qsl(parts.query, keep_blank_values=True)
     rewritten: list[tuple[str, str]] = []
-    mode_seen = False
     for key, value in pairs:
         if key == "extra":
             continue
-        if profile_id == "xhttp_reality" and key == "mode":
-            value = "stream-one"
-            mode_seen = True
         rewritten.append((key, value))
-
-    if profile_id == "xhttp_reality" and not mode_seen:
-        rewritten.append(("mode", "stream-one"))
     if extra:
         rewritten.append(
             ("extra", json.dumps(extra, ensure_ascii=False, separators=(",", ":")))
@@ -495,33 +487,26 @@ def build_xray_profile_link(
         current_config = dict(pending.previous_config)
         current_host = str(pending.previous_host or "")
         enabled_key = {
-            "reality_tcp": "reality_tcp_enabled",
-            "xhttp_reality": "xhttp_reality_enabled",
             "xhttp_tls": "xhttp_tls_enabled",
             "hysteria2": "hysteria2_enabled",
         }.get(profile_id, "")
-        if enabled_key and not bool(current_config.get(enabled_key, profile_id in {"reality_tcp", "xhttp_reality"})):
+        if enabled_key and not bool(current_config.get(enabled_key, False)):
             return ClientExport(filename, "text/plain; charset=utf-8", "")
         port_key = {
-            "reality_tcp": "reality_tcp_port",
-            "xhttp_reality": "xhttp_reality_port",
             "xhttp_tls": "xhttp_tls_port",
             "hysteria2": "hysteria2_port",
         }.get(profile_id, "")
         path_key = {
-            "xhttp_reality": "xhttp_reality_path",
             "xhttp_tls": "xhttp_tls_path",
         }.get(profile_id, "")
         mode_key = {
-            "xhttp_reality": "xhttp_reality_mode",
             "xhttp_tls": "xhttp_tls_mode",
         }.get(profile_id, "")
         xmux_key = {
-            "xhttp_reality": "xhttp_reality_xmux_enabled",
             "xhttp_tls": "xhttp_tls_xmux_enabled",
         }.get(profile_id, "")
         if port_key:
-            legacy_default = pending.previous_port if profile_id == "reality_tcp" else profile.port
+            legacy_default = profile.port
             profile = type("AppliedProfile", (), {
                 "id": profile.id,
                 "title": profile.title,
@@ -536,11 +521,7 @@ def build_xray_profile_link(
         text = str(value or "").strip()
         return bool(text) and "PLACEHOLDER" not in text.upper()
 
-    current_ready = bool(
-        usable(current.host)
-        and usable(current_config.get("public_key"))
-        and usable(current_config.get("short_id"))
-    )
+    current_ready = bool(usable(current.host))
     server_config = current_config if current_ready else config
     host = _public_export_host(
         (current_host if current_ready else ""),
@@ -549,51 +530,15 @@ def build_xray_profile_link(
     )
     user_id = str(config.get("uuid") or "")
     fingerprint = str(server_config.get("fingerprint") or "chrome")
-    server_name = str(server_config.get("server_name") or "bing.com")
-    public_key = str(server_config.get("public_key") or "")
-    short_id = str(server_config.get("short_id") or "")
     vless_encryption = str(server_config.get("vless_encryption") or "").strip()
 
     public_profile_port = (
         PUBLIC_TCP_PORT
-        if profile_id in {"reality_tcp", "xhttp_reality", "xhttp_tls", "hysteria2"}
+        if profile_id in {"xhttp_tls", "hysteria2"}
         else profile.port
     )
 
-    if profile_id == "reality_tcp":
-        body = reality_tcp_link(
-            uuid=user_id,
-            host=host,
-            port=public_profile_port,
-            title=f"{_label(client, device)} · {profile.title}",
-            fingerprint=fingerprint,
-            server_name=server_name,
-            public_key=public_key,
-            short_id=short_id,
-        )
-    elif profile_id == "xhttp_reality":
-        if not vless_encryption or "PLACEHOLDER" in vless_encryption.upper():
-            body = ""
-        else:
-            body = xhttp_reality_link(
-                uuid=user_id,
-                host=host,
-                port=public_profile_port,
-                title=f"{_label(client, device)} · {profile.title}",
-                fingerprint=fingerprint,
-                server_name=XHTTP_REALITY_DEFAULT_SNI,
-                public_key=public_key,
-                short_id=short_id,
-                path=profile.path,
-                encryption=vless_encryption,
-                client_mode=getattr(profile, "mode", "") or "stream-one",
-                xmux=(
-                    getattr(profile, "xmux", None)
-                    if getattr(profile, "xmux_enabled", False)
-                    else None
-                ),
-            )
-    elif profile_id == "xhttp_tls":
+    if profile_id == "xhttp_tls":
         domain = _working_tls_domain() or str(state.get("tls_domain") or "")
         if not vless_encryption or "PLACEHOLDER" in vless_encryption.upper():
             body = ""
@@ -648,7 +593,7 @@ def build_xray_profile_link(
     else:
         body = ""
 
-    if profile_id in {"xhttp_reality", "xhttp_tls"} and body:
+    if profile_id == "xhttp_tls" and body:
         body = _rewrite_xhttp_link(body, profile_id, current_config)
 
     return ClientExport(filename, "text/plain; charset=utf-8", body)
@@ -657,7 +602,7 @@ def build_xray_profile_link(
 def build_xray_link(client: Client, device: Device | None = None) -> ClientExport:
     """Legacy generic Xray export returns the first profile selected for access."""
     selected = _selected_xray_profiles(client, device)
-    profile_id = selected[0] if selected else "xhttp_reality"
+    profile_id = selected[0] if selected else "xhttp_tls"
     return build_xray_profile_link(client, profile_id, device)
 
 
@@ -820,8 +765,6 @@ def build_protocol_export(
         "amneziawg31": build_awg31_config,
         "amneziawg31-uri": build_awg31_uri,
         "xray": build_xray_link,
-        "xray-reality-tcp": lambda item, access=None: build_xray_profile_link(item, "reality_tcp", access),
-        "xray-xhttp-reality": lambda item, access=None: build_xray_profile_link(item, "xhttp_reality", access),
         "xray-xhttp-tls": lambda item, access=None: build_xray_profile_link(item, "xhttp_tls", access),
         "hysteria2": lambda item, access=None: build_xray_profile_link(item, "hysteria2", access),
         "mieru": build_mieru_link,
@@ -852,8 +795,6 @@ def protocol_ready(
         return False
     if kind.startswith("xray-") or kind == "hysteria2":
         profile_id = {
-            "xray-reality-tcp": "reality_tcp",
-            "xray-xhttp-reality": "xhttp_reality",
             "xray-xhttp-tls": "xhttp_tls",
             "hysteria2": "hysteria2",
         }[kind]
@@ -905,8 +846,8 @@ def build_subscription(
 ) -> ClientExport:
     # Default compatible v2rayN-style Base64 subscription.
     #
-    # Included: VLESS Reality TCP, Hysteria2, AnyTLS and TUIC v5.
-    # XHTTP, Mieru and AmneziaWG remain available through their individual
+    # Included: Hysteria2, AnyTLS and TUIC v5.
+    # XHTTP TLS, Mieru and AmneziaWG remain available through their individual
     # links, QR codes or configuration downloads.
     links: list[str] = []
 
@@ -918,7 +859,6 @@ def build_subscription(
     if is_export_ready(client, "xray", device):
         selected = _selected_xray_profiles(client, device)
         for profile_id, kind in (
-            ("reality_tcp", "xray-reality-tcp"),
             ("hysteria2", "hysteria2"),
         ):
             if profile_id not in selected:
