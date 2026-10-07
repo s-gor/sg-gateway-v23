@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import Flask, Response, redirect, render_template, request, session, url_for
+from flask import Flask, Response, redirect, render_template, request, send_from_directory, session, url_for
+from jinja2 import ChoiceLoader, FileSystemLoader
 from werkzeug.security import check_password_hash
 
 from app.cascade import configure_peer, overview as cascade_overview, select_channels, set_enabled, set_role
@@ -42,15 +43,25 @@ def create_app() -> Flask:
     )
     app.secret_key = cfg.secret_key
 
+    web24_root = root.parent / "web24"
+    app.jinja_loader = ChoiceLoader([
+        FileSystemLoader(str(web24_root / "templates")),
+        app.jinja_loader,
+    ])
+
     @app.before_request
     def auth_guard():
-        if request.path == "/health" or request.path.startswith("/static/"):
+        if request.path == "/health" or request.path.startswith("/static/") or request.path.startswith("/web24-static/"):
             return None
         if request.endpoint == "login":
             return None
         if not session.get("sg_admin"):
             return redirect(url_for("login", next=request.path))
         return None
+
+    @app.get("/web24-static/<path:filename>")
+    def web24_static(filename: str):
+        return send_from_directory(web24_root / "static", filename)
 
     @app.get("/health")
     def health():
