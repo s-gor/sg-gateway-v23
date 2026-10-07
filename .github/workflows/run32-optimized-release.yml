@@ -30,6 +30,8 @@ jobs:
               "app/web/static/sg-ui-cascade-v23-02.css",
               "app/web/templates/cascade.html",
               "tests/test_run32_optimized_ajax.py",
+              "tests/test_2303_run25_cascade_freeze_guard.py",
+              "tests/test_run32a_cascade_freeze_guard.py",
           }
           changed = set(subprocess.check_output(
               ["git", "diff", "--name-only", base + "..HEAD"], text=True
