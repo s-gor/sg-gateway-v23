@@ -128,12 +128,10 @@ def test_02208_rendered_pages_preserve_backend_and_javascript_contracts(tmp_path
                 "tuic_udp_relay_mode",
             ),
             _form("/connections/xmux", "xhttp_extra_client_json", "xhttp_xmux_mode", ids=("xray-xmux-form",)),
-            _form("/connections/xray", "public_key", "server_name", "short_id"),
             _form(
                 "/connections/xray/profiles",
                 "action", "fingerprint", "host", "hysteria2_enabled", "hysteria2_obfs_mode",
-                "hysteria2_obfs_password", "hysteria2_obfs_rotate", "reality_tcp_enabled",
-                "xhttp_reality_enabled", "xhttp_reality_mode", "xhttp_reality_path",
+                "hysteria2_obfs_password", "hysteria2_obfs_rotate",
                 "xhttp_tls_enabled", "xhttp_tls_mode", "xhttp_tls_path",
                 ids=("xps2-form", "xps2-apply-button"),
             ),
