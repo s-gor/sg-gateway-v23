@@ -1,8 +1,8 @@
-name: SG-Gateway RUN33 Release
+name: SG-Gateway RUN34 Release
 
 on:
   push:
-    branches: [fix/run33-reality-removed-panel-cleanup]
+    branches: [fix/run34-unified-connections-cards]
   workflow_dispatch:
 
 permissions:
@@ -27,25 +27,25 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Build RUN33
+      - name: Build RUN34
         env:
           SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
           SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
           SG_GATEWAY_SKIP_SOURCE_VERIFY: "1"
         run: |
           bash ./build-run.sh
-          mv SG-Gateway-0.1.0-023.03-FULL.run 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run
-          sha256sum 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run > 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
-          cat 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
+          mv SG-Gateway-0.1.0-023.03-FULL.run 34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS.run
+          sha256sum 34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS.run > 34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS-SHA256.txt
+          cat 34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS-SHA256.txt
 
-      - name: Publish RUN33 release asset
+      - name: Publish RUN34 release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete run33-reality-removed-panel-cleanup --cleanup-tag -y || true
-          gh release create run33-reality-removed-panel-cleanup \
+          gh release delete run34-unified-connections-cards --cleanup-tag -y || true
+          gh release create run34-unified-connections-cards \
             --target "${GITHUB_SHA}" \
-            --title "SG-Gateway 23.03 RUN33 Reality Removed Panel Cleanup" \
-            --notes "RUN33 test build from the cleaned 23.03 branch. VLESS Reality TCP and XHTTP Reality removed; XHTTP TLS retained." \
-            33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run \
-            33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
+            --title "SG-Gateway 23.03 RUN34 Unified Connections Cards" \
+            --notes "RUN34 unified compact Connections cards with per-protocol On/Off controls." \
+            34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS.run \
+            34-SG-Gateway-0.1.0-023.03-UNIFIED-CONNECTIONS-CARDS-SHA256.txt
