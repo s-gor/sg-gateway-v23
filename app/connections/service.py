@@ -84,7 +84,7 @@ def list_connections(*, settings_map=None) -> list[ConnectionSummary]:
     if settings_map is None:
         settings_map = list_connection_settings(("xray", "mihomo", "amneziawg31"))
 
-    xray = _summary("xray", "Xray Reality", counts, settings_map["xray"])
+    xray = _summary("xray", "Xray TLS / Hysteria2", counts, settings_map["xray"])
 
     mihomo_settings = settings_map["mihomo"]
     mihomo_host = public_host(mihomo_settings.host)
