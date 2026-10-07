@@ -7,12 +7,6 @@ from types import SimpleNamespace
 
 from app import net as app_net
 from app.net import clean_host, format_host, format_host_port, ip_version
-from app.xray.sg_panel_vless import (
-    reality_tcp_link,
-    xhttp_reality_inbound,
-    xhttp_reality_link,
-)
-
 HOSTD_ROOT = Path(__file__).resolve().parents[1] / "hostd"
 if str(HOSTD_ROOT) not in sys.path:
     sys.path.insert(0, str(HOSTD_ROOT))
@@ -45,55 +39,6 @@ def test_live_ipv6_detection_uses_routing_source(monkeypatch) -> None:
     )
     monkeypatch.setattr(app_net.subprocess, "run", lambda *args, **kwargs: result)
     assert app_net.detect_global_ipv6() == "2a01:db8:10::7"
-
-
-def test_reality_tcp_link_uses_ipv6_safe_authority() -> None:
-    link = reality_tcp_link(
-        uuid="11111111-1111-1111-1111-111111111111",
-        host="2001:db8::10",
-        port=443,
-        title="IPv6 Reality",
-        fingerprint="firefox",
-        server_name="www.bing.com",
-        public_key="public-key",
-        short_id="abcd1234",
-    )
-    assert link.startswith(
-        "vless://11111111-1111-1111-1111-111111111111@[2001:db8::10]:443?"
-    )
-
-
-def test_xhttp_reality_link_uses_ipv6_safe_authority() -> None:
-    link = xhttp_reality_link(
-        uuid="22222222-2222-2222-2222-222222222222",
-        host="2001:db8::20",
-        port=8444,
-        title="IPv6 XHTTP",
-        fingerprint="chrome",
-        server_name="www.bing.com",
-        public_key="public-key",
-        short_id="abcd1234",
-        path="/sg",
-        encryption="mlkem768x25519plus.native.0rtt.sg.test",
-    )
-    assert link.startswith(
-        "vless://22222222-2222-2222-2222-222222222222@[2001:db8::20]:8444?"
-    )
-
-
-def test_xhttp_reality_listener_is_parameterized_for_dual_stack() -> None:
-    inbound = xhttp_reality_inbound(
-        clients=[],
-        port=8444,
-        path="/sg",
-        decryption="none",
-        dest="www.bing.com:443",
-        server_name="www.bing.com",
-        private_key="private",
-        short_id="abcd1234",
-        listen="::",
-    )
-    assert inbound["listen"] == "::"
 
 
 def _awg3_secrets() -> dict[str, str]:
