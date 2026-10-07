@@ -1,1 +1,63 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}SG-Gateway{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}"></head><body><header class="topbar"><div class="brand"><strong>SG-Gateway</strong><span>24.01</span></div><form method="post" action="/logout"><button class="ghost">Выйти</button></form></header><aside class="sidebar">{% for slug,title in pages %}<a href="/{{ slug }}" class="{{ 'active' if active_page == slug else '' }}">{{ title }}</a>{% endfor %}</aside><main class="content">{% block content %}{% endblock %}</main></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}SG-Gateway{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+</head>
+<body>
+<header class="topbar shell-topbar">
+  <a class="brand shell-brand" href="/system" aria-label="SG-Gateway">
+    <strong>SG-Gateway</strong>
+    <span>24.01</span>
+  </a>
+
+  <div class="shell-top-actions">
+    <span class="shell-live"><i></i>Панель активна</span>
+    <span class="shell-version">24.01</span>
+    <form method="post" action="/logout">
+      <button class="shell-logout" title="Выйти">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>
+        <span>Выйти</span>
+      </button>
+    </form>
+  </div>
+</header>
+
+<aside class="sidebar shell-sidebar">
+  <nav class="shell-nav">
+    {% for slug,title in pages %}
+    <a href="/{{ slug }}" class="{{ 'active' if active_page == slug else '' }}">
+      <span class="nav-icon" aria-hidden="true">
+        {% if slug == 'system' %}
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.18.36.42.7.6 1 .22.35.4.74.4 1.1V13h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+        {% elif slug == 'connections' %}
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12H5v5M12 12h7v5"/></svg>
+        {% elif slug == 'clients' %}
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        {% elif slug == 'outbounds' %}
+        <svg viewBox="0 0 24 24"><path d="M7 7h14M17 3l4 4-4 4M17 17H3M7 13l-4 4 4 4"/></svg>
+        {% elif slug == 'routing' %}
+        <svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><path d="M8 5h4a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4H8M6 7v10"/></svg>
+        {% elif slug == 'cascade' %}
+        <svg viewBox="0 0 24 24"><path d="m12 2 8 4-8 4-8-4 8-4ZM4 10l8 4 8-4M4 14l8 4 8-4"/></svg>
+        {% elif slug == 'security' %}
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+        {% elif slug == 'maintenance' %}
+        <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3 18l3 3 6.5-6.5a4 4 0 0 0 5.2-5.2l-2.4 2.4-3-3 2.4-2.4Z"/></svg>
+        {% else %}
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z"/></svg>
+        {% endif %}
+      </span>
+      <span>{{ title }}</span>
+    </a>
+    {% endfor %}
+  </nav>
+</aside>
+
+<main class="content shell-content">
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
