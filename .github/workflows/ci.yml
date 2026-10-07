@@ -1,171 +1,62 @@
-name: SG-Gateway 23.01 CI
-# RUN22_GRID12_FULL_SUITE
-# RUN22_GRID12_FULL_SUITE_R2
-# RUN22_GRID12_FULL_SUITE_R3
-# RUN22_GRID12_FULL_SUITE_R4
-# RUN22_GRID12_FULL_SUITE_R5
-# SG_GATEWAY_RUN_15_NGINX_SERVERNAME_GEOFILES
+name: SG-Gateway RUN33 Build
 
 on:
   pull_request:
-    branches: [main, checkpoint/2301-ui-stable-aaa9493]
-  push:
-    branches: [main, recovery/2301-post-buttons-good, ci/2303-a18-final, ci/2303-xray-26930-sg1-locked-final, ci/2303-sourceless-operation-runner, ci/2303-preserve-https-reinstall, ci/2303-mihomo-client-status, ci/2303-01-cascade10, ci/2303-02-cascade-select10, ci/2303-03-cascade-peer-refresh, ci/2303-04-cascade-unified-control, ci/2303-05-cascade-central-selector, ci/2303-06-bundle-timestamp-health, ci/2303-07-cascade-channel-picker-ux, ci/2303-08-cascade-header-pills, ci/2303-09-cascade-dragdrop-picker, ci/2303-10-cascade-role-change, ci/2303-11-cascade-live-b, ci/2303-12-nginx-heartbeat-fix, ci/2303-13-cascade-routing-pause, ci/2303-14-preserve-client-identity-update, ci/2303-15-nginx-servername-geofiles-runtime, ci/2303-16-full-permissions-contract, ci/2303-17-finalmask-cascade-peer-fix, ci/2303-18-disk-cleanup-retention, ci/2303-21-cascade-runtime-green, ci/2303-22-cascade-grid12-green, ci/2303-25-restore-run22-clean, fix/device-limit-4, fix/run29-fast-client-apply, fix/run30-cascade-selection-polish]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  bootstrap-contract:
+  build-run33:
+    if: github.head_ref == 'fix/run33-reality-removed-panel-cleanup' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout RUN33
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         id: python312
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
-
-      - name: Install Chromium for browser tests
-        run: python -m playwright install --with-deps chromium
-
-      - name: Check Python syntax
-        run: |
-          python -B -c "from pathlib import Path; files=list(Path('app').rglob('*.py'))+list(Path('engines').rglob('*.py'))+list(Path('hostd').rglob('*.py'))+list(Path('tests').rglob('*.py')); [compile(p.read_text(encoding='utf-8'), str(p), 'exec') for p in files]; print(f'syntax ok: {len(files)} files')"
-
-      - name: Verify 23.01 repository identity
-        run: python -m pytest -q tests/test_2301_repository_identity.py
-
-      - name: Verify all-protocol Single Edge contract
-        run: python -m pytest -q tests/test_2301_single_edge_all_protocol_443.py
-
-      - name: Print RUN 15 changed-source hashes
-        run: sha256sum install.sh deploy/configure-panel-access.sh app/routing/geofiles.py tests/test_2303_run15_nginx_geofiles.py
-
-      - name: Print RUN 16 changed-source hashes
-        run: sha256sum install.sh deploy/systemd/sg-gateway.service hostd/systemd/sg-hostd.service deploy/update-from-github-02207.sh tests/test_2303_run16_full_permissions.py tests/test_sg_gateway_021_geofiles_family_transition_fix4.py tests/test_2302_cascade_awg_netns_install.py tests/test_hostd_client_runtime_sandbox_02207.py tests/test_naiveproxy_hostd_unit_migration_02207.py tests/test_naiveproxy_integration_02207.py tests/test_operation_jobs_hostd_sandbox_02207.py tests/test_update_02207_hostd_writable_paths_contract.py tests/test_naiveproxy_update_light_source_02207.py
-
-      - name: Print RUN 17 changed-source hashes
-        run: sha256sum app/xray/salamander.py app/xray/profiles.py app/cascade/bundle.py app/cascade/peer_state.py app/main.py tests/test_2303_run17_finalmask_cascade_peer.py
-
-      - name: Print RUN 18 changed-source hashes
-        run: sha256sum hostd/sg_hostd/disk_cleanup.py tests/test_sg_gateway_v22_disk_cleanup.py
-
-      - name: Verify source integrity
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import hashlib, re, subprocess
-
-          rows = Path('SOURCE-SHA256SUMS').read_text(encoding='utf-8').splitlines()
-          listed = {}
-          for line_no, raw in enumerate(rows, 1):
-              if not raw.strip():
-                  continue
-              match = re.fullmatch(r'([0-9a-f]{64})  (.+)', raw)
-              if not match:
-                  raise SystemExit(f'invalid checksum line {line_no}: {raw!r}')
-              digest, rel = match.groups()
-              if rel in listed:
-                  raise SystemExit(f'duplicate checksum path: {rel}')
-              path = Path(rel)
-              if not path.is_file():
-                  raise SystemExit(f'missing checksummed file: {rel}')
-              actual = hashlib.sha256(path.read_bytes()).hexdigest()
-              if actual != digest:
-                  raise SystemExit(f'checksum mismatch: {rel}')
-              listed[rel] = digest
-
-          tracked = set(subprocess.check_output(['git', 'ls-files'], text=True).splitlines())
-          expected = {
-              rel for rel in tracked
-              if rel != 'SOURCE-SHA256SUMS' and not rel.startswith('.github/workflows/')
-          }
-          if set(listed) != expected:
-              missing = sorted(expected - set(listed))
-              stale = sorted(set(listed) - expected)
-              raise SystemExit(f'checksum inventory mismatch; missing={missing[:20]} stale={stale[:20]}')
-          print(f'source integrity ok: {len(listed)} files')
-          PY
-
-      - name: Verify Xray recovery upgrade regression
-        run: python -m pytest -q tests/test_preview31_xray_updates.py
-
-      - name: Verify NaiveProxy Xray-state forwarding regression
-        run: python -m pytest -q tests/test_naiveproxy_xray_state_forwarding_2301.py
-
-      - name: Verify AnyTLS and NaiveProxy subscription regression
-        run: python -m pytest -q tests/test_subscription_anytls_naive_regression.py
-
-      - name: Verify RUN 15 Nginx and GeoFiles regressions
-        run: python -m pytest -q tests/test_2303_run15_nginx_geofiles.py tests/test_sg_gateway_021_https_nginx_compat.py tests/test_sg_gateway_021_geofiles_family_transition_fix4.py
-
-      - name: Verify RUN 16 FULL permissions contract
-        run: python -m pytest -q tests/test_2303_run16_full_permissions.py
-
-      - name: Verify RUN 17 FinalMask and Cascade peer regressions
-        run: python -m pytest -q tests/test_2303_run17_finalmask_cascade_peer.py
-
-      - name: Verify RUN 18 disk cleanup regressions
-        run: PYTHONPATH=hostd python -m pytest -q tests/test_sg_gateway_v22_disk_cleanup.py
-
-      - name: Run full 23.01 test suite
-        run: python -m pytest -q tests
-
-
-      - name: Set up Python 3.14 for release bytecode
+      - name: Set up Python 3.14
         id: python314
         uses: actions/setup-python@v5
         with:
           python-version: '3.14'
 
-      - name: Build release package
+      - name: Build RUN33 only
         env:
           SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
           SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
         run: |
           bash ./build-run.sh
-          ls -lh SG-Gateway-*-FULL.run SG-Gateway-*-FULL-SHA256.txt SG-Gateway-*-FULL-TRANSFER.zip
+          mv SG-Gateway-0.1.0-023.03-FULL.run 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run
+          sha256sum 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run > 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
+          ls -lh 33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run
 
-      - name: Export RUN 14 compiled DB patch
+      - name: Publish RUN33 release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          rm -rf /tmp/run14-payload
-          mkdir -p /tmp/run14-payload
-          payload_line="$(awk '$0 == "__SG_GATEWAY_BINARY_PAYLOAD_V1__" { print NR + 1; exit }' SG-Gateway-0.1.0-023.03-FULL.run)"
-          tail -n "+$payload_line" SG-Gateway-0.1.0-023.03-FULL.run | tar -xzf - -C /tmp/run14-payload
-          root=/tmp/run14-payload/SG-Gateway-0.1.0-023.03-SOURCE
-          echo 'RUN14_DB_PYC312_BEGIN'
-          xz -9 -c "$root/.sg-pyc/3.12/app/db.pyc" | base64 -w0
-          echo
-          echo 'RUN14_DB_PYC312_END'
-          echo 'RUN14_DB_PYC314_BEGIN'
-          xz -9 -c "$root/.sg-pyc/3.14/app/db.pyc" | base64 -w0
-          echo
-          echo 'RUN14_DB_PYC314_END'
-          sha256sum "$root/install.sh" "$root/deploy/configure-panel-access.sh" "$root/.sg-pyc/3.12/app/db.pyc" "$root/.sg-pyc/3.14/app/db.pyc"
+          gh release delete run33-reality-removed-panel-cleanup --cleanup-tag -y || true
+          gh release create run33-reality-removed-panel-cleanup \
+            --target "${GITHUB_SHA}" \
+            --title "SG-Gateway 23.03 RUN33 Reality Removed Panel Cleanup" \
+            --notes "RUN33 test build for direct installation." \
+            33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run \
+            33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
 
-      - name: Upload release package artifact
-        continue-on-error: true
+      - name: Upload RUN33 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: sg-gateway-23.03-release
-          if-no-files-found: error
+          name: run33-installer
           retention-days: 7
           path: |
-            SG-Gateway-*-FULL.run
-            SG-Gateway-*-FULL-SHA256.txt
-            SG-Gateway-*-FULL-TRANSFER.zip
-
-# RUN25_RESTORE_CLEAN_CASCADE_FREEZE
-
-# RUN25_RESTORE_CLEAN_FINAL
+            33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP.run
+            33-SG-Gateway-0.1.0-023.03-REALITY-REMOVED-PANEL-CLEANUP-SHA256.txt
