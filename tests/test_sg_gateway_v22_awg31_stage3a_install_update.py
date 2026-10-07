@@ -336,7 +336,7 @@ def test_installer_updater_and_uninstall_entrypoints_are_wired_without_workflows
     install = (ROOT / "install.sh").read_text()
     update = (ROOT / "deploy/update-from-github.sh").read_text()
     uninstall = (ROOT / "deploy/uninstall-awg31.sh").read_text()
-    install_core = (ROOT / "deploy/install-core.sh").read_text()
+    install_core = (ROOT / "install.sh").read_text()
     update_core = (ROOT / "deploy/update-from-github-core.sh").read_text()
     assert "app.maintenance.awg31_stage3a migrate" in install
     assert "Bootstrap commit:" in update
