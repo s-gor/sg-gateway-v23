@@ -28,5 +28,4 @@
     if (!b) return;
     e.preventDefault(); refreshMemory();
   });
-  window.setInterval(refreshMemory, 15000);
 })();
