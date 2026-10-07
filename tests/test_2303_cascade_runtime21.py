@@ -62,9 +62,9 @@ def test_refresh_from_bundle_keeps_ready_active_channel(tmp_path, monkeypatch):
                 "format": "sg-cascade-state-v2",
                 "role": "client",
                 "enabled": True,
-                "selected_channels": ["reality_tcp", "anytls", "tuic", "naiveproxy"],
-                "priority": ["reality_tcp", "anytls", "tuic", "naiveproxy"],
-                "active_channel": "reality_tcp",
+                "selected_channels": ["xhttp_tls", "anytls", "tuic", "naiveproxy"],
+                "priority": ["xhttp_tls", "anytls", "tuic", "naiveproxy"],
+                "active_channel": "xhttp_tls",
                 "channels": {
                     channel_id: {
                         "id": channel_id,
@@ -77,7 +77,7 @@ def test_refresh_from_bundle_keeps_ready_active_channel(tmp_path, monkeypatch):
                         "routable": True,
                         "last_test": {"ok": True},
                     }
-                    for channel_id in ("reality_tcp", "anytls", "tuic", "naiveproxy")
+                    for channel_id in ("xhttp_tls", "anytls", "tuic", "naiveproxy")
                 },
                 "families": {"ipv4": True, "ipv6": False},
                 "requested_families": {"ipv4": True, "ipv6": False},
@@ -88,9 +88,9 @@ def test_refresh_from_bundle_keeps_ready_active_channel(tmp_path, monkeypatch):
     parsed = {
         "channels": [
             {"id": channel_id, "payload": f"{channel_id}://same"}
-            for channel_id in ("reality_tcp", "anytls", "tuic", "naiveproxy")
+            for channel_id in ("xhttp_tls", "anytls", "tuic", "naiveproxy")
         ],
-        "selected_channels": ["reality_tcp", "anytls", "tuic", "naiveproxy"],
+        "selected_channels": ["xhttp_tls", "anytls", "tuic", "naiveproxy"],
         "created_at": "2026-10-04T00:00:00Z",
         "complete": True,
         "exit_name": "Gateway B",
@@ -102,7 +102,7 @@ def test_refresh_from_bundle_keeps_ready_active_channel(tmp_path, monkeypatch):
 
     result = runtime.refresh_from_bundle({})
 
-    assert result["active_channel"] == "reality_tcp"
+    assert result["active_channel"] == "xhttp_tls"
     assert result["ready_count"] == 4
 
 
