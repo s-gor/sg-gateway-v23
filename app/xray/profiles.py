@@ -51,7 +51,7 @@ XHTTP_MODE_OPTIONS = (
     {
         "value": "stream-one",
         "title": "Stream One",
-        "note": "Прямой REALITY/TLS без CDN: меньше накладных расходов.",
+        "note": "Прямой TLS без CDN: меньше накладных расходов.",
     },
     {
         "value": "stream-up",
@@ -430,12 +430,6 @@ def overview() -> dict[str, Any]:
     settings, config, tls = _config()
     values = _values(config, int(settings.port or 443))
     service_active = _service_active()
-    key_ready = bool(
-        config.get("public_key")
-        and config.get("short_id")
-        and "PLACEHOLDER" not in str(config.get("public_key"))
-        and "PLACEHOLDER" not in str(config.get("short_id"))
-    )
     tls_ready = bool(tls.get("https_ready"))
     vless_encryption = str(config.get("vless_encryption") or "").strip()
     encryption_ready = _vless_encryption_ready(vless_encryption)
@@ -480,7 +474,6 @@ def overview() -> dict[str, Any]:
         )
         ready = (
             enabled
-            and key_ready
             and version_ready
             and (tls_ready or not tls_required)
             and (encryption_ready or not encryption_required)
