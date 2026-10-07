@@ -26,12 +26,10 @@ SUPPORTED_ENGINES = (
 )
 RUNTIME_ENGINES = ("amneziawg", "amneziawg3", "xray", "mihomo", "anytls", "tuic")
 XRAY_PROFILE_TOKENS = {
-    "xray_reality_tcp": "reality_tcp",
-    "xray_xhttp_reality": "xhttp_reality",
     "xray_xhttp_tls": "xhttp_tls",
     "xray_hysteria2": "hysteria2",
 }
-DEFAULT_XRAY_PROFILES = ("reality_tcp", "xhttp_reality")
+DEFAULT_XRAY_PROFILES = ("xhttp_tls", "hysteria2")
 TLS_PROTOCOL_TOKENS = {"xray_xhttp_tls", "xray_hysteria2", "anytls", "tuic"}
 
 
@@ -184,12 +182,11 @@ def _device_name_exists(connection, client_id: int, clean_name: str) -> bool:
 def _parse_access(access: str) -> tuple[list[str], list[str], list[str]]:
     value = (access or "").strip().lower()
     aliases = {
-        "recommended": "xray_xhttp_reality,sgclient",
+        "recommended": "xray_xhttp_tls,xray_hysteria2,sgclient",
         "full": (
-            "amneziawg,amneziawg3,amneziawg31,xray_reality_tcp,xray_xhttp_reality,"
-            "xray_xhttp_tls,xray_hysteria2,sgclient"
+            "amneziawg,amneziawg3,amneziawg31,xray_xhttp_tls,xray_hysteria2,sgclient"
         ),
-        "xray": "xray_reality_tcp,xray_xhttp_reality",
+        "xray": "xray_xhttp_tls,xray_hysteria2",
     }
     value = aliases.get(value, value)
     raw_tokens: list[str] = []
