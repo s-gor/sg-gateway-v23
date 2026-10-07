@@ -23,8 +23,6 @@ def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 
 def _bundle() -> dict:
     payloads = {
-        "reality_tcp": "vless://11111111-2222-3333-4444-555555555555@gw.example:443?type=tcp&security=reality&flow=xtls-rprx-vision&sni=www.bing.com&fp=chrome&pbk=pk&sid=abcd#Reality",
-        "xhttp_reality": "vless://11111111-2222-3333-4444-555555555555@gw.example:443?type=xhttp&security=reality&sni=www.bing.com&fp=chrome&pbk=pk&sid=abcd&path=%2Fsg&mode=stream-one&encryption=mlkem768x25519plus.native.0rtt#XHTTP",
         "awg31": "awg31://import/v1/test-payload",
         "mieru": "mierus://user:pass@gw.example?profile=default&port=443&protocol=TCP&multiplexing=MULTIPLEXING_LOW&handshake-mode=HANDSHAKE_STANDARD#Mieru",
         "xhttp_tls": "vless://11111111-2222-3333-4444-555555555555@gw.example:443?type=xhttp&security=tls&sni=gw.example&fp=chrome&path=%2Fsg-xhttp-tls&mode=auto&encryption=mlkem768x25519plus.native.0rtt#XHTTP-TLS",
@@ -72,9 +70,9 @@ def _mark_all_ready(path: Path) -> None:
 def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(_bundle())
     assert checked["complete"] is True
-    assert len(checked["present"]) == 9
-    assert checked["selected_channels"] == ["awg31", "reality_tcp", "xhttp_reality", "mieru"]
-    assert len(checked["channels"]) == 9
+    assert len(checked["present"]) == 7
+    assert checked["selected_channels"] == ["awg31", "mieru", "xhttp_tls", "hysteria2"]
+    assert len(checked["channels"]) == 7
 
     partial = _bundle()
     partial["channels"] = [
@@ -83,7 +81,7 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
     checked = validate_bundle(partial)
     assert checked["complete"] is False
     assert checked["present"] == ["awg31"]
-    assert len(checked["missing"]) == 8
+    assert len(checked["missing"]) == 6
 
     empty = _bundle()
     empty["channels"] = []
@@ -91,7 +89,7 @@ def test_bundle_accepts_any_supported_channel_and_marks_completeness():
         validate_bundle(empty)
 
 
-def test_service_client_requests_exactly_four_cascade_channels(monkeypatch):
+def test_service_client_requests_available_base_channels_without_https(monkeypatch):
     captured = {}
 
     monkeypatch.setattr(cascade_bundle, "list_clients", lambda: [])
@@ -115,12 +113,7 @@ def test_service_client_requests_exactly_four_cascade_channels(monkeypatch):
     client = cascade_bundle._service_client()
     assert client.id == 41
     assert captured["name"] == cascade_bundle.SERVICE_CLIENT_NAME
-    assert captured["access"].split(",") == [
-        "xray_reality_tcp",
-        "xray_xhttp_reality",
-        "amneziawg31",
-        "mihomo",
-    ]
+    assert captured["access"].split(",") == ["amneziawg31", "mihomo"]
 
 
 def test_import_scopes_runtime_to_four_selected_channel_states(monkeypatch, tmp_path):
@@ -131,7 +124,7 @@ def test_import_scopes_runtime_to_four_selected_channel_states(monkeypatch, tmp_
     assert result["ready_count"] == 0
     assert result["required_count"] == 4
     assert len(result["channels"]) == 4
-    assert result["selected_channels"] == ["awg31", "reality_tcp", "xhttp_reality", "mieru"]
+    assert result["selected_channels"] == ["awg31", "mieru", "xhttp_tls", "hysteria2"]
     assert {item["status"] for item in result["channels"]} == {"unchecked"}
 
 
@@ -189,25 +182,25 @@ def test_priority_reorders_auto_selection(monkeypatch, tmp_path):
     monkeypatch.setattr(runtime, "_refresh_ingress_runtime", lambda: None)
     runtime.import_bundle(_bundle())
     _mark_all_ready(state)
-    runtime.set_mode("priority", priority=["awg31", "mieru", "xhttp_reality"])
+    runtime.set_mode("priority", priority=["awg31", "mieru", "xhttp_tls"])
     result = runtime.enable()
     assert result["active_channel"] == "awg31"
 
 
-def test_xray_adapter_preserves_reality_and_xhttp_contracts():
+def test_xray_adapter_preserves_active_xhttp_tls_and_hysteria2_contracts():
     checked = validate_bundle(_bundle())
     by_id = {item["id"]: item for item in checked["channels"]}
 
-    reality = xray_outbound(by_id["reality_tcp"])
-    assert reality["protocol"] == "vless"
-    assert reality["streamSettings"]["security"] == "reality"
-    assert reality["streamSettings"]["realitySettings"]["publicKey"] == "pk"
-
-    xhttp = xray_outbound(by_id["xhttp_reality"])
+    xhttp = xray_outbound(by_id["xhttp_tls"])
+    assert xhttp["protocol"] == "vless"
+    assert xhttp["streamSettings"]["security"] == "tls"
     assert xhttp["streamSettings"]["network"] == "xhttp"
-    assert xhttp["streamSettings"]["xhttpSettings"]["path"] == "/sg"
-    assert xhttp["streamSettings"]["xhttpSettings"]["mode"] == "stream-one"
+    assert xhttp["streamSettings"]["xhttpSettings"]["path"] == "/sg-xhttp-tls"
 
+    hysteria = xray_outbound(by_id["hysteria2"])
+    assert hysteria["protocol"] == "hysteria"
+    assert hysteria["streamSettings"]["security"] == "tls"
+    assert hysteria["streamSettings"]["hysteriaSettings"]["version"] == 2
 
 def test_gateway_b_exposes_available_channels_and_does_not_own_four_channel_choice(monkeypatch, tmp_path):
     _env(monkeypatch, tmp_path)
