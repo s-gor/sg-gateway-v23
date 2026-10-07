@@ -8,7 +8,6 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from app.xray import xmux
-from app.xray.sg_panel_vless import xhttp_reality_inbound
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -73,39 +72,6 @@ def test_only_two_positive_xmux_controllers_conflict() -> None:
     )
 
 
-def test_xhttp_server_inbound_never_gets_client_xmux() -> None:
-    inbound = xhttp_reality_inbound(
-        clients=[{"id": "00000000-0000-0000-0000-000000000001"}],
-        port=8444,
-        path="/sg-xhttp-reality",
-        decryption="test-encryption",
-        dest="www.microsoft.com:443",
-        server_name="www.microsoft.com",
-        private_key="private",
-        short_id="0123456789abcdef",
-    )
-    stream = inbound["streamSettings"]
-    assert stream["xhttpSettings"]["mode"] == "auto"
-    assert "extra" not in stream["xhttpSettings"]
-    assert "xmux" not in stream["xhttpSettings"]
-
-
-def test_export_rewriter_forces_reality_stream_one_and_preserves_full_extra() -> None:
-    from app.clients.exports import _rewrite_xhttp_link
-
-    source = "vless://u@example.com:8444?type=xhttp&security=reality&mode=packet-up&extra=%7B%7D#Reality"
-    config = {
-        "xhttp_xmux_mode": "auto",
-        "xhttp_extra_client_json": {"headers": {"X-Test": "kept"}},
-    }
-    rewritten = _rewrite_xhttp_link(source, "xhttp_reality", config)
-    query = parse_qs(urlsplit(rewritten).query)
-    assert query["mode"] == ["stream-one"]
-    extra = json.loads(query["extra"][0])
-    assert extra["headers"] == {"X-Test": "kept"}
-    assert extra["xmux"] == xmux.XMUX_STANDARD_PRESET
-
-
 def test_export_rewriter_keeps_tls_client_mode() -> None:
     from app.clients.exports import _rewrite_xhttp_link
 
@@ -116,13 +82,12 @@ def test_export_rewriter_keeps_tls_client_mode() -> None:
     assert json.loads(query["extra"][0])["xmux"] == xmux.XMUX_REDUCED_PRESET
 
 
-def test_save_normalises_reality_mode_without_touching_server_runtime(monkeypatch) -> None:
+def test_save_preserves_tls_mode_without_reality_state(monkeypatch) -> None:
     captured: dict[str, object] = {}
     settings = SimpleNamespace(
         host="203.0.113.10",
         port=443,
         config={
-            "xhttp_reality_mode": "packet-up",
             "xhttp_tls_mode": "auto",
             "unrelated": {"keep": True},
         },
@@ -141,7 +106,8 @@ def test_save_normalises_reality_mode_without_touching_server_runtime(monkeypatc
         }
     )
     config = captured["config"]
-    assert config["xhttp_reality_mode"] == "stream-one"
+    assert "xhttp_reality_mode" not in config
+    assert config["xhttp_tls_mode"] == "auto"
     assert config["unrelated"] == {"keep": True}
     assert config["xhttp_extra_client_json"] == {
         "headers": {"X-Test": "kept"},
@@ -159,8 +125,7 @@ def test_connections_ui_exposes_exact_sg_panel_modes_in_full_02204_template() ->
     assert 'include "_xray_xmux_settings.html"' in template
     assert "sg-xmux-settings-v1.css" in template
     assert "sg-xmux-settings-v1.js" in template
-    # Historical source markers stay in the real template; only the old
-    # fixed-RF presentation is hidden in favour of the SG-Panel mode selector.
+    # The legacy fixed-RF presentation stays hidden in favour of the SG-Panel mode selector.
     assert "xps2-xmux" in template
     assert "XMUX для XHTTP" in partial
     assert "Стандартный" in partial
@@ -169,8 +134,7 @@ def test_connections_ui_exposes_exact_sg_panel_modes_in_full_02204_template() ->
     assert "maxConnections 3" in partial
     assert "maxConcurrency 0" in partial
     assert ".xps2-xmux" in css and "display: none" in css
-    assert '<input type="hidden" name="{{ profile.id }}_mode" value="stream-one">' in template
-    assert "Reality XHTTP mode is rendered by the main form as a hidden stream-one" in js
+    assert "Reality XHTTP mode" not in js
     assert "label.replaceWith" not in js
 
 def test_compact_xmux_uses_mode_dialog_instead_of_permanent_contract_row() -> None:
