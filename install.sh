@@ -146,47 +146,28 @@ MANAGED_PATHS=(
 verify_installed_connections_ui_contract() {
   local root="${1:-$PREFIX}"
   local connections="$root/app/web/templates/connections.html"
-  local mihomo="$root/app/web/templates/_mihomo_panel.html"
-  local xray_css="$root/app/web/static/sg-xray-profiles-v2.css"
+  local connections_css="$root/app/web/static/sg-connections-unified-v1.css"
   local required=""
 
-  for required in "$connections" "$mihomo" "$xray_css"; do
+  for required in "$connections" "$connections_css"; do
     if [[ ! -f "$required" ]]; then
       printf '[SG-Gateway] Clean-install UI contract failed: missing %s\n' "$required" >&2
       return 1
     fi
   done
 
-  if ! grep -Fq 'data-salamander-generate>Новый пароль</button>' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: compact Hysteria2 action is missing.\n' >&2
+  if ! grep -Fq 'class="sgc-grid"' "$connections"; then
+    printf '[SG-Gateway] Clean-install UI contract failed: unified protocol grid is missing.\n' >&2
     return 1
   fi
-  if grep -Fq 'data-salamander-generate>Сгенерировать новый</button>' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Hysteria2 action returned.\n' >&2
-    return 1
-  fi
+  for required in 'data-sgc-toggle="awg31"' 'data-sgc-toggle="mihomo"' 'data-sgc-toggle="xray"' 'data-sgc-toggle="naiveproxy"' 'data-sgc-toggle="sgnet"'; do
+    if ! grep -Fq "$required" "$connections"; then
+      printf '[SG-Gateway] Clean-install UI contract failed: missing toggle %s\n' "$required" >&2
+      return 1
+    fi
+  done
   if grep -Fq 'Системный порт SG-Gateway' "$connections"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: Xray fixed listener metadata is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mhv2-compact-endpoint' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo endpoint block is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'Системный порт SG-Gateway' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: Mihomo fixed listener metadata is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mihomo.listener_active' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo listener summary is visible.\n' >&2
-    return 1
-  fi
-  if grep -Fq 'mihomo.listener_total' "$mihomo"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: old Mihomo listener summary is visible.\n' >&2
-    return 1
-  fi
-  if ! grep -Fq 'grid-template-columns: auto minmax(0, 1fr);' "$xray_css"; then
-    printf '[SG-Gateway] Clean-install UI contract failed: compact Hysteria2 layout is missing.\n' >&2
+    printf '[SG-Gateway] Clean-install UI contract failed: internal listener metadata is visible.\n' >&2
     return 1
   fi
 
