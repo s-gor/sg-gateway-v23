@@ -335,7 +335,7 @@ def main() -> int:
         channel = _active_channel(state)
         _start_peer_heartbeat()
         channel_id = str(channel.get("id") or "")
-        if channel_id in {"reality_tcp", "xhttp_reality", "xhttp_tls", "hysteria2"}:
+        if channel_id in {"xhttp_tls", "hysteria2"}:
             _exec_xray(channel)
         elif channel_id in {"anytls", "tuic", "naiveproxy"}:
             _exec_singbox(channel)
