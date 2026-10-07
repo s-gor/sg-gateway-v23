@@ -1975,36 +1975,6 @@ def create_app() -> Flask:
         return redirect(url_for("connections") + "#awg-dns")
 
 
-    @app.post("/connections/xray")
-    def update_xray():
-        current = get_connection_settings("xray")
-        config = dict(current.config)
-        config["server_name"] = request.form.get(
-            "server_name",
-            config.get("server_name", "www.cloudflare.com"),
-        )
-        config["public_key"] = request.form.get(
-            "public_key",
-            config.get("public_key", "PLACEHOLDER_REALITY_PUBLIC_KEY"),
-        )
-        config["short_id"] = request.form.get(
-            "short_id",
-            config.get("short_id", "PLACEHOLDER_SHORT_ID"),
-        )
-        config["country_code"] = normalize_country_code(
-            request.form.get("country_code", config.get("country_code", "unknown"))
-        )
-        updated = update_connection_settings(
-            "xray",
-            request.form.get("host", current.host),
-            request.form.get("port", str(current.port)),
-            config,
-        )
-        flash("Настройки Xray сохранены." if updated else "Настройки Xray не применены. Проверьте адрес и порт.", "success" if updated else "error")
-        return redirect(url_for("connections"))
-
-
-
     @app.post("/connections/xray/fingerprint")
     def update_xray_fingerprint():
         current = get_connection_settings("xray")
