@@ -4,8 +4,8 @@
 
   const interactiveSelector = 'button, a, input, select, textarea, label, form, details, summary, dialog';
   const protocolOrder = [
-    'xray_reality_tcp',
-    'xray_xhttp_reality',
+    'xray_xhttp_tls',
+    'xray_hysteria2',
     'amneziawg',
     'amneziawg3',
     'amneziawg31',
@@ -117,8 +117,6 @@ html body.page-clients .sg-unified-dialog .sg-awg-only-note.is-active{border-col
     setLabelTitle(byValue.get('amneziawg31'), 'AmneziaWG 3.1');
 
     if (addMode) {
-      setAvailableNote(byValue.get('xray_reality_tcp'), 'Отдельный профиль и QR');
-      setAvailableNote(byValue.get('xray_xhttp_reality'), 'Отдельный профиль и QR');
       setAvailableNote(byValue.get('xray_xhttp_tls'), 'Отдельный профиль и QR');
       setAvailableNote(byValue.get('xray_hysteria2'), 'Отдельный профиль и QR');
       setAvailableNote(byValue.get('amneziawg'), 'UDP 585 · отдельная конфигурация и QR');
