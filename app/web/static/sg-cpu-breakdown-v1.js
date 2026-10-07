@@ -74,5 +74,4 @@
     refreshCpu(true);
   });
 
-  window.setInterval(() => refreshCpu(false), 10000);
 })();
