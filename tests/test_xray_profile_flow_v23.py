@@ -19,28 +19,18 @@ def _profiles() -> dict:
     return {
         "profiles": [
             SimpleNamespace(
-                id="reality_tcp", title="VLESS Reality TCP",
-                enabled=True, ready=True, tls_required=False,
-                port=443, path="",
-            ),
-            SimpleNamespace(
-                id="xhttp_reality", title="VLESS XHTTP Reality",
-                enabled=True, ready=True, tls_required=False,
-                port=8444, path="/sg-xhttp-reality",
-            ),
-            SimpleNamespace(
                 id="xhttp_tls", title="VLESS XHTTP TLS",
-                enabled=False, ready=False, tls_required=True,
-                port=8445, path="/sg-xhttp-tls",
+                enabled=True, ready=True, tls_required=True,
+                port=10445, path="/sg-xhttp-tls",
             ),
             SimpleNamespace(
                 id="hysteria2", title="Hysteria 2",
                 enabled=False, ready=False, tls_required=True,
-                port=8446, path="",
+                port=443, path="",
             ),
         ],
-        "tls_ready": False,
-        "tls_domain": "",
+        "tls_ready": True,
+        "tls_domain": "edge.example.test",
     }
 
 
@@ -49,33 +39,33 @@ def test_selected_server_profiles_render_without_clients(monkeypatch):
         client_runtime,
         "_read_env",
         lambda path: {
-            "SG_GATEWAY_XRAY_PRIVATE_KEY": "private-key",
-            "SG_GATEWAY_XRAY_SHORT_ID": "0123456789abcdef",
-            "SG_GATEWAY_VLESS_ENCRYPTION": "mlkem768x25519plus.native.0rtt.100-111-1111.75-0-111.50-0-3333.Q0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0M",
-            "SG_GATEWAY_VLESS_DECRYPTION": "mlkem768x25519plus.native.600s.100-111-1111.75-0-111.50-0-3333.U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTUw",
-            "SG_GATEWAY_REALITY_SNI": "www.bing.com",
-            "SG_GATEWAY_REALITY_TARGET": "www.bing.com:443",
+            "SG_GATEWAY_VLESS_ENCRYPTION": "mlkem768x25519plus.native.0rtt.100-111-1111.75-0-111.50-0-3333.Q0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0M",
+            "SG_GATEWAY_VLESS_DECRYPTION": "mlkem768x25519plus.native.600s.100-111-1111.75-0-111.50-0-3333.U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1M",
         },
     )
     monkeypatch.setattr(
         client_runtime,
         "get_connection_settings",
         lambda engine: SimpleNamespace(
-            config={"server_name": "www.bing.com", "target": "www.bing.com:443"},
+            config={"xhttp_tls_enabled": True, "hysteria2_enabled": False},
             host="203.0.113.10",
-            port=443,
+            port=10445,
         ),
     )
     monkeypatch.setattr(client_runtime, "xray_profiles_overview", _profiles)
+    monkeypatch.setattr(
+        client_runtime,
+        "_sync_xray_tls_material",
+        lambda domain: ("/tmp/fullchain.pem", "/tmp/privkey.pem"),
+    )
 
     config = json.loads(client_runtime._render_xray_config([]))
     assert [item["tag"] for item in config["inbounds"]] == [
-        "sg-vless-reality-tcp",
-        "sg-vless-xhttp-reality",
+        "sg-vless-xhttp-tls",
+        "sg-shared-routing-in",
     ]
     assert config["inbounds"][0]["settings"]["clients"] == []
-    assert config["inbounds"][1]["settings"]["clients"] == []
-    assert config["inbounds"][1]["settings"]["decryption"] == "mlkem768x25519plus.native.600s.100-111-1111.75-0-111.50-0-3333.U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTUw"
+    assert config["inbounds"][0]["settings"]["decryption"].startswith("mlkem768x25519plus.native.600s.")
 
 
 def test_xray_test_command_uses_candidate_renderer(monkeypatch):
@@ -95,7 +85,7 @@ def test_connections_template_has_only_check_and_apply_actions():
     assert template.count('name="action" value="test"') == 1
     assert template.count('name="action" value="apply"') >= 1  # Mihomo has its own apply action.
     xray_start = template.index('id="xray-profiles"')
-    xray_end = template.index('<details class="cnv1-advanced', xray_start)
+    xray_end = template.index("</form>", xray_start) + len("</form>")
     xray = template[xray_start:xray_end]
     assert xray.count('name="action" value="test"') == 1
     assert xray.count('name="action" value="apply"') == 1

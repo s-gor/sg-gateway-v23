@@ -1,0 +1,51 @@
+name: SG-Gateway RUN37 Release
+
+on:
+  push:
+    branches: [fix/run33-reality-removed-panel-cleanup]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Python 3.14
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build RUN37
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+          SG_GATEWAY_SKIP_SOURCE_VERIFY: "1"
+        run: |
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS.run
+          sha256sum 37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS.run > 37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS-SHA256.txt
+          cat 37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS-SHA256.txt
+
+      - name: Publish RUN37 release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete run37-warp-in-connections --cleanup-tag -y || true
+          gh release create run37-warp-in-connections \
+            --target "${GITHUB_SHA}" \
+            --title "SG-Gateway 23.03 RUN37 WARP in Connections" \
+            --notes "RUN37 moves WARP into Connections, removes Outbounds from the sidebar, and keeps WARP actions available from the compact card." \
+            37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS.run \
+            37-SG-Gateway-0.1.0-023.03-WARP-IN-CONNECTIONS-SHA256.txt

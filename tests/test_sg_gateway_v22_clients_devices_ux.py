@@ -8,7 +8,7 @@ DEVICE_CSS = ROOT / "app/web/static/sg-devices-v46.css"
 
 def test_protocol_picker_distinguishes_awg30_and_awg31() -> None:
     body = JS.read_text(encoding="utf-8")
-    expected = ["xray_reality_tcp", "xray_xhttp_reality", "xray_xhttp_tls", "xray_hysteria2", "amneziawg", "amneziawg3", "amneziawg31", "mihomo", "anytls", "tuic"]
+    expected = ["xray_xhttp_tls", "xray_hysteria2", "amneziawg", "amneziawg3", "amneziawg31", "mihomo", "anytls", "tuic"]
     for value in expected:
         assert f"'{value}'" in body
     assert "protocolOrder" in body

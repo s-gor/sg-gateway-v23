@@ -40,7 +40,6 @@ MIN_GEOSITE_SIZE = 1024
 MAX_DOWNLOAD_SIZE = 160 * 1024 * 1024
 GEOFILES_DISK_RESERVE = 64 * 1024 * 1024
 CATEGORY_RE = re.compile(r"^[a-z0-9][a-z0-9_!@.+-]{0,95}$")
-GEOFILES_LOCK_PATH = Path("/run/sg-gateway/geofiles.lock")
 
 SOURCE_PRESETS = (
     {
@@ -166,6 +165,17 @@ def _state_root() -> Path:
 
 def _asset_dir() -> Path:
     return Path(os.getenv("SG_GATEWAY_XRAY_ASSET_DIR", "/usr/local/share/xray"))
+
+
+GEOFILES_LOCK_PATH: Path | None = None
+
+
+def _lock_path() -> Path:
+    # Compatibility override for tests/older integrations; production defaults
+    # to the writable GeoFiles state tree instead of /run.
+    if GEOFILES_LOCK_PATH is not None:
+        return Path(GEOFILES_LOCK_PATH)
+    return _state_root() / ".geofiles.lock"
 
 
 def _candidate_dir() -> Path:
@@ -1510,7 +1520,7 @@ def root_validate_candidate() -> dict:
     outbound and the real live Xray configuration.
     """
     _ensure_state_dirs()
-    lock_stream = _lock(GEOFILES_LOCK_PATH)
+    lock_stream = _lock(_lock_path())
     try:
         candidate = _candidate_dir()
         report = _load_report(_candidate_manifest_path())
@@ -1596,7 +1606,7 @@ def root_validate_candidate() -> dict:
 
 def root_apply_candidate() -> dict:
     _ensure_state_dirs()
-    lock_stream = _lock(GEOFILES_LOCK_PATH)
+    lock_stream = _lock(_lock_path())
     try:
         candidate = _candidate_dir()
         manifest = _load_report(_candidate_manifest_path())
@@ -1700,7 +1710,7 @@ def root_apply_candidate() -> dict:
 
 def root_rollback_latest() -> dict:
     _ensure_state_dirs()
-    lock_stream = _lock(GEOFILES_LOCK_PATH)
+    lock_stream = _lock(_lock_path())
     try:
         backups = [
             item for item in sorted(_backups_dir().glob("*"), reverse=True)

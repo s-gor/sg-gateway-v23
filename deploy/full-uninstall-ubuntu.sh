@@ -5,7 +5,7 @@ PREFIX="/opt/sg-gateway"
 CONFIG_DIR="/etc/sg-gateway"
 DATA_DIR="/var/lib/sg-gateway"
 LOG_DIR="/var/log/sg-gateway"
-UNINSTALL_LOG="/var/log/sg-gateway-full-uninstall-02301.log"
+UNINSTALL_LOG="/var/log/sg-gateway-full-uninstall-02303.log"
 
 PANEL_PORT="63443"
 XRAY_PORT="443"
@@ -13,11 +13,10 @@ AWG_PORT="585"
 AWG3_PORT="586"
 AWG31_PORT="587"
 MIHOMO_PORT="2099"
-XHTTP_REALITY_PORT="8444"
 XHTTP_TLS_PORT="8445"
 HYSTERIA2_PORT="8446"
 ANYTLS_PORT="9443"
-TUIC_PORT="10443"
+TUIC_PORT="10453"
 NAIVEPROXY_PORT="8447"
 TLS_DOMAIN=""
 
@@ -65,14 +64,22 @@ if [[ ! "$TLS_DOMAIN" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]]
   TLS_DOMAIN=""
 fi
 
-printf '\n%sSG-Gateway 0.1.0-023.01 · ПОЛНОЕ УДАЛЕНИЕ%s\n' "$CYAN" "$RESET"
+printf '\n%sSG-Gateway 0.1.0-023.03 · ПОЛНОЕ УДАЛЕНИЕ%s\n' "$CYAN" "$RESET"
 printf 'Будут удалены приложение, база, настройки, backups, SG-службы и установленные SG runtime.\n'
 printf 'Системные пакеты Ubuntu (nginx, certbot, ufw, Python и т.п.) останутся установленными.\n'
 if [[ -n "$TLS_DOMAIN" ]]; then
   printf 'Также будет удалён сертификат Let\x27s Encrypt, принадлежащий SG-Gateway: %s\n' "$TLS_DOMAIN"
 fi
-printf '\nДля подтверждения введите точно: %sDELETE SG-GATEWAY%s\n' "$YELLOW" "$RESET"
-read -r -p '> ' CONFIRM < /dev/tty
+CONFIRM="${SG_GATEWAY_UNINSTALL_CONFIRM:-}"
+if [[ "$CONFIRM" != "DELETE SG-GATEWAY" ]]; then
+  printf '\nДля подтверждения введите точно: %sDELETE SG-GATEWAY%s\n' "$YELLOW" "$RESET"
+  if [[ ! -c /dev/tty ]] || ! { : < /dev/tty; } 2>/dev/null; then
+    printf '[SG-Gateway] Интерактивный терминал недоступен.\n' >&2
+    printf '[SG-Gateway] Для non-interactive удаления передайте SG_GATEWAY_UNINSTALL_CONFIRM="DELETE SG-GATEWAY".\n' >&2
+    exit 2
+  fi
+  read -r -p '> ' CONFIRM < /dev/tty
+fi
 [[ "$CONFIRM" == "DELETE SG-GATEWAY" ]] || { echo "Удаление отменено."; exit 0; }
 
 : > "$UNINSTALL_LOG"
@@ -116,8 +123,6 @@ required = (
     "-ni",
     "any",
     "tcp port 443",
-    "tcp port 10443",
-    "tcp port 10444",
 )
 
 matched: list[int] = []
@@ -365,7 +370,7 @@ cleanup_firewall(){
     local rule
     for rule in \
       "${PANEL_PORT}/tcp" "80/tcp" "${XRAY_PORT}/tcp" \
-      "${XHTTP_REALITY_PORT}/tcp" "${XHTTP_TLS_PORT}/tcp" "${NAIVEPROXY_PORT}/tcp" \
+      "${XHTTP_TLS_PORT}/tcp" "${NAIVEPROXY_PORT}/tcp" \
       "${AWG_PORT}/udp" "${AWG3_PORT}/udp" "${AWG31_PORT}/udp" "${HYSTERIA2_PORT}/udp" \
       "${MIHOMO_PORT}/tcp" "${ANYTLS_PORT}/tcp" "${TUIC_PORT}/udp"; do
       ufw --force delete allow "$rule" >/dev/null 2>&1 || true
@@ -410,8 +415,6 @@ required = (
     "-ni",
     "any",
     "tcp port 443",
-    "tcp port 10443",
-    "tcp port 10444",
 )
 
 for entry in Path("/proc").iterdir():
@@ -508,7 +511,7 @@ run_stage 6 "Очистка SG firewall/sysctl" cleanup_firewall
 run_stage 7 "Удаление service account и проверка чистоты" remove_account_and_verify
 
 printf '\n%s[SG-Gateway] ПОЛНОЕ УДАЛЕНИЕ ЗАВЕРШЕНО.%s\n' "$GREEN" "$RESET"
-printf '[SG-Gateway] EC2 готов к чистой установке SG-Gateway.\n'
+printf '[SG-Gateway] Server готов к чистой установке SG-Gateway.\n'
 printf '[SG-Gateway] Системные пакеты Ubuntu не удалялись.\n'
 printf '[SG-Gateway] Журнал: %s\n' "$UNINSTALL_LOG"
 printf '\n[SG-Gateway] Для повторной установки SG-Gateway выполните:\n'

@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INSTALL = (ROOT / "deploy/install-core.sh").read_text(encoding="utf-8")
+INSTALL = (ROOT / "install.sh").read_text(encoding="utf-8")
 
 
 def _function(name: str) -> str:

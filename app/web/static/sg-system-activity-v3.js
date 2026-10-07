@@ -31,6 +31,9 @@ const apply=(data)=>{
  const bars=Array.from(root.querySelectorAll("[data-activity-hour]"));
  if(Array.isArray(data.hourly))data.hourly.slice(-24).forEach((item,index)=>{const bar=bars[index];if(!bar)return;bar.style.setProperty("--sa2-level",`${Math.max(0,Number(item.level)||0)}%`);bar.dataset.title=`${item.label} · ${item.total_text}`});
 };
-async function tick(){if(running||document.hidden||!url)return;running=true;try{const response=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"});if(!response.ok)throw new Error(String(response.status));apply(await response.json())}catch(_){set("updated","ожидание")}finally{running=false}}
-tick();window.setInterval(tick,15000);
+let timer=0;
+const schedule=()=>{window.clearTimeout(timer);timer=window.setTimeout(tick,60000)};
+async function tick(){if(running||document.hidden||!url){schedule();return}running=true;try{const response=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"});if(!response.ok)throw new Error(String(response.status));apply(await response.json())}catch(_){set("updated","ожидание")}finally{running=false;schedule()}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){window.clearTimeout(timer);return}tick()});
+tick();
 })();

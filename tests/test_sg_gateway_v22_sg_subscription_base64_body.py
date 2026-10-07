@@ -20,7 +20,7 @@ def test_base64_transport_contains_only_ready_uri_profiles_with_labels(monkeypat
                 "name": "Primary",
                 "primary": True,
                 "profiles": [
-                    {"id": "xray_xhttp_reality", "name": "Reality", "format": "uri", "ready": True, "uri": "vless://u@host:443?q=1#old"},
+                    {"id": "xray_xhttp_tls", "name": "XHTTP TLS", "format": "uri", "ready": True, "uri": "vless://u@host:443?q=1#old"},
                     {"id": "amneziawg", "name": "AmneziaWG 2.0", "format": "config", "ready": True, "config": "[Interface]\nPrivateKey=x\n"},
                     {"id": "tuic", "name": "TUIC v5", "format": "uri", "ready": False, "uri": "tuic://hidden@host:443"},
                 ],
@@ -45,8 +45,8 @@ def test_base64_transport_contains_only_ready_uri_profiles_with_labels(monkeypat
     assert len(lines) == 2
     assert lines[0].startswith("vless://")
     assert lines[1].startswith("mierus://")
-    assert unquote(urlsplit(lines[0]).fragment) == "Base64 Client · Reality"
-    assert unquote(urlsplit(lines[1]).fragment) == "Base64 Client · Phone · Mieru"
+    assert unquote(urlsplit(lines[0]).fragment) == "Base64 Client-XHTTP-TLS"
+    assert unquote(urlsplit(lines[1]).fragment) == "Base64 Client-Phone-MIERU"
     assert "AmneziaWG" not in decoded
     assert "tuic://" not in decoded
     assert "SG-CONFIG" not in decoded

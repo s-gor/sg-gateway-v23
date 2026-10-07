@@ -53,7 +53,8 @@
       if (!fresh || !live) throw new Error("CPU card not found");
 
       live.innerHTML = fresh.innerHTML;
-      setStatus(manual ? "Обновлено только что" : "Автообновление: 10 сек");
+      document.dispatchEvent(new CustomEvent("sg:system-card-updated", { detail: { card: "cpu" } }));
+      setStatus("Обновлено только что");
     } catch (_) {
       setStatus("Не удалось обновить");
     } finally {
@@ -74,5 +75,4 @@
     refreshCpu(true);
   });
 
-  window.setInterval(() => refreshCpu(false), 10000);
 })();

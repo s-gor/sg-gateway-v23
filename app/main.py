@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import shutil
@@ -45,6 +46,37 @@ from app.clients.repository import (
     update_client,
     update_device,
     snapshot_client,
+)
+from app.cascade.bundle import (
+    CascadeBundleError,
+    dumps_bundle as dumps_cascade_bundle,
+    ensure_service_bundle as ensure_cascade_service_bundle,
+    service_overview as cascade_service_overview,
+    service_channel_options as cascade_service_channel_options,
+    set_service_channels as set_cascade_service_channels,
+)
+from app.cascade.runtime import (
+    CascadeError,
+    configure as configure_cascade,
+    disable as disable_cascade,
+    enable as enable_cascade,
+    import_bundle as import_cascade_bundle,
+    refresh_from_bundle as refresh_cascade_from_bundle,
+    overview as cascade_overview,
+    remove as remove_cascade,
+    set_mode as set_cascade_mode,
+    set_selected_channels as set_cascade_selected_channels,
+    set_role as set_cascade_role,
+    clear_role as clear_cascade_role,
+    test_all_channels as test_all_cascade_channels,
+    test_connection as test_cascade_connection,
+)
+from app.cascade.peer_state import (
+    accept_peer_state as accept_cascade_peer_state,
+    fetch_peer_bundle as fetch_cascade_peer_bundle,
+    peer_state_overview as cascade_peer_state_overview,
+    peer_token_valid as cascade_peer_token_valid,
+    push_peer_state as push_cascade_peer_state,
 )
 from app.config import load_config
 from app.cpu_activity import collect_cpu_activity
@@ -798,12 +830,312 @@ def create_app() -> Flask:
 
     @app.get("/outbounds")
     def outbounds():
+        return redirect(url_for("connections") + "#warp")
+
+    @app.get("/cascade")
+    def cascade():
+        cascade_state = cascade_overview()
+        identity = _sg_gateway_server_identity(config)
+        remote_ip = str(cascade_state.get("peer_address") or "").strip()
+        remote_code = normalize_country_code(cascade_state.get("peer_country_code"))
+        remote_verified = False
+        last_test = cascade_state.get("last_test")
+        if isinstance(last_test, dict):
+            ipv4 = last_test.get("ipv4")
+            if isinstance(ipv4, dict) and ipv4.get("ip"):
+                remote_ip = str(ipv4.get("ip") or "").strip()
+                remote_verified = bool(ipv4.get("ok"))
+        if remote_ip and remote_code == "unknown":
+            try:
+                remote_code = normalize_country_code(lookup_country_code(remote_ip))
+            except Exception:
+                remote_code = "unknown"
         return render_template(
-            "outbounds.html",
-            active_page="outbounds",
-            warp=warp_overview(),
-            custom_outbounds=[],
+            "cascade.html",
+            active_page="cascade",
+            cascade=cascade_state,
+            cascade_server=cascade_service_overview(),
+            cascade_peer=cascade_peer_state_overview(),
+            cascade_protocol_options=cascade_service_channel_options(),
+            cascade_identity=identity,
+            cascade_local_ip=str(getattr(config, "public_address", "") or getattr(config, "host", "") or "").strip(),
+            cascade_remote_ip=remote_ip,
+            cascade_remote_country_code=remote_code,
+            cascade_remote_verified=remote_verified,
         )
+
+    @app.get("/cascade/peer-live")
+    def cascade_peer_live():
+        return jsonify(cascade_peer_state_overview())
+
+    @app.post("/cascade/save")
+    def cascade_save():
+        raw = str(request.form.get("outbound_json") or "").strip()
+        if not raw:
+            flash("Каскад: вставьте Xray VLESS outbound второго SG-Gateway.", "error")
+            return redirect(url_for("cascade"))
+        try:
+            document = json.loads(raw)
+            configure_cascade(
+                document,
+                name=str(request.form.get("name") or "Gateway B").strip() or "Gateway B",
+                ipv4_ready=bool(request.form.get("ipv4_ready")),
+                ipv6_ready=bool(request.form.get("ipv6_ready")),
+            )
+            flash(
+                "Каскад сохранён. Второй SG-Gateway подготовлен как выход Xray.",
+                "success",
+            )
+        except (ValueError, json.JSONDecodeError, CascadeError) as exc:
+            flash(f"Каскад не сохранён: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/service-channels")
+    def cascade_service_channels():
+        try:
+            order_raw = request.form.get("channels_order", "")
+            selected = [value.strip() for value in order_raw.split(",") if value.strip()]
+            if not selected:
+                selected = [value for value in request.form.getlist("channels") if value]
+            if not selected:
+                selected = [
+                    request.form.get("channel_1", ""),
+                    request.form.get("channel_2", ""),
+                    request.form.get("channel_3", ""),
+                    request.form.get("channel_4", ""),
+                ]
+            result = set_cascade_selected_channels(selected)
+            sync = push_cascade_peer_state(result)
+            flash(
+                "Gateway A: сохранены 4 канала Cascade."
+                + (" Gateway B обновлён." if sync.get("ok") else ""),
+                "success",
+            )
+        except CascadeError as exc:
+            flash(f"Каналы Cascade не сохранены: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.get("/cascade/peer-bundle")
+    def cascade_peer_bundle():
+        authorization = str(request.headers.get("Authorization") or "")
+        token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+        if not cascade_peer_token_valid(token):
+            return jsonify({"ok": False, "error": "unauthorized"}), 401
+        try:
+            bundle = ensure_cascade_service_bundle(refresh_runtime=False)
+            document = json.loads(dumps_cascade_bundle(bundle))
+        except CascadeBundleError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 409
+        return jsonify(document)
+
+    @app.post("/cascade/peer-state")
+    def cascade_peer_state():
+        authorization = str(request.headers.get("Authorization") or "")
+        token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+        try:
+            forwarded = str(request.headers.get("X-Real-IP") or "").strip()
+            if not forwarded:
+                forwarded = str(request.headers.get("X-Forwarded-For") or "").split(",", 1)[0].strip()
+            if not forwarded:
+                direct = str(request.remote_addr or "").strip()
+                forwarded = "" if direct in {"127.0.0.1", "::1"} else direct
+            payload = accept_cascade_peer_state(
+                request.get_json(silent=True),
+                token,
+                remote_address=forwarded,
+            )
+        except PermissionError:
+            return jsonify({"ok": False, "error": "unauthorized"}), 401
+        except ValueError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        return jsonify({"ok": True, "received_at": payload.get("received_at", "")})
+
+    @app.get("/cascade/bundle")
+    def cascade_bundle_export():
+        try:
+            bundle = ensure_cascade_service_bundle()
+            document = dumps_cascade_bundle(bundle)
+        except CascadeBundleError as exc:
+            flash(f"Cascade bundle не создан: {exc}", "error")
+            return redirect(url_for("cascade"))
+        created_at = str(bundle.get("created_at") or "")
+        compact = re.sub(r"[^0-9]", "", created_at)[:12]
+        stamp = f"{compact[:8]}-{compact[8:12]}" if len(compact) == 12 else time.strftime("%Y%m%d-%H%M")
+        filename = f"sg-cascade-bundle-{stamp}.json"
+        return Response(
+            document,
+            mimetype="application/json",
+            headers={
+                "Content-Disposition": f"attachment; filename={filename}"
+            },
+        )
+
+    @app.post("/cascade/refresh-channels")
+    def cascade_refresh_channels():
+        try:
+            current = cascade_overview()
+            document = fetch_cascade_peer_bundle(current.get("peer_control") or {})
+            result = refresh_cascade_from_bundle(document)
+            flash(
+                f"Gateway A: список каналов обновлён с Gateway B. Доступно: {len(result.get('available_channels') or [])}/9.",
+                "success",
+            )
+        except (ValueError, CascadeError) as exc:
+            flash(f"Каналы Gateway B не обновлены: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/import")
+    def cascade_import():
+        raw = str(request.form.get("bundle_json") or "").strip()
+        upload = request.files.get("bundle_file")
+        if upload is not None and upload.filename:
+            try:
+                raw = upload.read().decode("utf-8")
+            except (OSError, UnicodeDecodeError) as exc:
+                flash(f"Cascade bundle не прочитан: {exc}", "error")
+                return redirect(url_for("cascade"))
+        try:
+            document = json.loads(raw)
+            result = import_cascade_bundle(
+                document,
+                name=str(request.form.get("name") or "Gateway B").strip() or "Gateway B",
+                ipv4_ready=bool(request.form.get("ipv4_ready")),
+                ipv6_ready=bool(request.form.get("ipv6_ready")),
+            )
+            push_cascade_peer_state(result)
+            flash(
+                f"Cascade bundle импортирован: {result['ready_count']}/{result['required_count']} каналов ожидают проверку.",
+                "success",
+            )
+        except (ValueError, json.JSONDecodeError, CascadeError) as exc:
+            flash(f"Cascade bundle не импортирован: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/test-all")
+    def cascade_test_all():
+        try:
+            result = test_all_cascade_channels()
+            push_cascade_peer_state(result)
+            flash(
+                f"Проверка каналов завершена: {result['ready_count']}/{result['required_count']} готовы.",
+                "success" if result["ready_count"] == result["required_count"] else "error",
+            )
+        except CascadeError as exc:
+            flash(f"Проверка Каскада не выполнена: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/role")
+    def cascade_role():
+        try:
+            selected = str(request.form.get("role") or "")
+            set_cascade_role(selected)
+            flash(
+                "Роль Cascade сохранена: " + ("Gateway A · сервер клиентов" if selected == "client" else "Gateway B · выходной сервер") + ".",
+                "success",
+            )
+        except CascadeError as exc:
+            flash(f"Роль Cascade не сохранена: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/role/clear")
+    def cascade_role_clear():
+        try:
+            cascade_state = cascade_overview()
+            if cascade_state.get("configured"):
+                remove_cascade()
+            else:
+                clear_cascade_role()
+            flash("Роль Cascade сброшена. Выберите роль сервера заново.", "success")
+        except CascadeError as exc:
+            flash(f"Роль Cascade не сброшена: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/mode")
+    def cascade_mode():
+        try:
+            raw_channels = str(request.form.get("channels_order") or "").strip()
+            selected = [
+                item.strip()
+                for item in raw_channels.replace("\n", ",").split(",")
+                if item.strip()
+            ]
+            if selected:
+                set_cascade_selected_channels(selected)
+
+            raw_priority = str(request.form.get("priority") or raw_channels)
+            priority = [
+                item.strip()
+                for item in raw_priority.replace("\n", ",").split(",")
+                if item.strip()
+            ]
+            result = set_cascade_mode(
+                str(request.form.get("mode") or "auto"),
+                manual_channel=str(request.form.get("manual_channel") or ""),
+                priority=priority or None,
+            )
+            push_cascade_peer_state(result)
+            flash("Настройки Cascade сохранены.", "success")
+        except CascadeError as exc:
+            flash(f"Настройки Cascade не сохранены: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/test")
+    def cascade_test():
+        try:
+            result = test_cascade_connection()
+            last_test = result.get("last_test") if isinstance(result, dict) else {}
+            ok = bool(last_test.get("ok")) if isinstance(last_test, dict) else False
+            if ok:
+                details = []
+                for family in ("ipv4", "ipv6"):
+                    item = last_test.get(family) if isinstance(last_test, dict) else None
+                    if isinstance(item, dict) and item.get("ok"):
+                        details.append(f"{family.upper()} {item.get('ip') or 'OK'}")
+                flash(
+                    "Каскад проверен через реальный трафик"
+                    + (": " + " · ".join(details) if details else "."),
+                    "success",
+                )
+            else:
+                flash("Каскад не прошёл проверку через второй SG-Gateway.", "error")
+        except CascadeError as exc:
+            flash(f"Проверка Каскада не выполнена: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/enable")
+    def cascade_enable():
+        try:
+            result = enable_cascade()
+            push_cascade_peer_state(result)
+            flash("Каскад включён. Связанные правила Routing восстановлены автоматически.", "success")
+        except CascadeError as exc:
+            flash(f"Каскад не включён: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/disable")
+    def cascade_disable():
+        try:
+            result = disable_cascade()
+            push_cascade_peer_state(result)
+            flash(
+                "Каскад выключен. Связанные правила Routing поставлены на паузу; Bundle и результаты проверок сохранены.",
+                "success",
+            )
+        except CascadeError as exc:
+            flash(f"Каскад не выключен: {exc}", "error")
+        return redirect(url_for("cascade"))
+
+    @app.post("/cascade/remove")
+    def cascade_remove():
+        try:
+            remove_cascade()
+            flash(
+                "Каскад удалён. Gateway B, bundle и результаты проверок очищены; обычные клиенты не изменены.",
+                "success",
+            )
+        except CascadeError as exc:
+            flash(f"Каскад не удалён: {exc}", "error")
+        return redirect(url_for("cascade"))
 
     @app.get("/routing")
     def routing():
@@ -818,6 +1150,7 @@ def create_app() -> Flask:
             geofiles=geofiles_overview(),
             routing_templates=routing_templates_overview(),
             warp=warp_overview(),
+            cascade=cascade_overview(),
             mihomo=mihomo_overview(),
             client_total=count_clients(),
         )
@@ -831,7 +1164,7 @@ def create_app() -> Flask:
             flash(result.message or success_default, "success")
         else:
             flash(f"WARP: {result.message or 'операция не выполнена'}", "error")
-        return redirect(url_for("outbounds") + "#warp")
+        return redirect(url_for("connections") + "#warp")
 
     @app.post("/outbounds/warp/create")
     @app.post("/routing/warp/install")
@@ -869,7 +1202,7 @@ def create_app() -> Flask:
         document = result.payload.get("document") if result.status == "ok" else ""
         if not isinstance(document, str) or not document.strip():
             flash(f"WARP: {result.message or 'JSON недоступен'}", "error")
-            return redirect(url_for("outbounds") + "#warp")
+            return redirect(url_for("connections") + "#warp")
         return Response(
             document,
             mimetype="application/json",
@@ -1623,6 +1956,7 @@ def create_app() -> Flask:
             xray_settings=settings_map["xray"],
             xray_profiles=xray_profiles_overview(),
             mihomo=mihomo_overview(),
+            warp=warp_overview(),
             client_total=count_clients(),
         )
 
@@ -1635,36 +1969,6 @@ def create_app() -> Flask:
         else:
             flash(f"DNS {state.dns} применён к AWG3.1.", "success")
         return redirect(url_for("connections") + "#awg-dns")
-
-
-    @app.post("/connections/xray")
-    def update_xray():
-        current = get_connection_settings("xray")
-        config = dict(current.config)
-        config["server_name"] = request.form.get(
-            "server_name",
-            config.get("server_name", "www.cloudflare.com"),
-        )
-        config["public_key"] = request.form.get(
-            "public_key",
-            config.get("public_key", "PLACEHOLDER_REALITY_PUBLIC_KEY"),
-        )
-        config["short_id"] = request.form.get(
-            "short_id",
-            config.get("short_id", "PLACEHOLDER_SHORT_ID"),
-        )
-        config["country_code"] = normalize_country_code(
-            request.form.get("country_code", config.get("country_code", "unknown"))
-        )
-        updated = update_connection_settings(
-            "xray",
-            request.form.get("host", current.host),
-            request.form.get("port", str(current.port)),
-            config,
-        )
-        flash("Настройки Xray сохранены." if updated else "Настройки Xray не применены. Проверьте адрес и порт.", "success" if updated else "error")
-        return redirect(url_for("connections"))
-
 
 
     @app.post("/connections/xray/fingerprint")

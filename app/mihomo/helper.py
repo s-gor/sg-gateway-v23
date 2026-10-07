@@ -202,7 +202,7 @@ def _configure_local_firewall(meta: dict) -> None:
     if settings.get("anytls_enabled"):
         rules.append((int(settings.get("anytls_port", 8443)), "tcp"))
     if settings.get("tuic_enabled"):
-        rules.append((int(settings.get("tuic_port", 10443)), "udp"))
+        rules.append((int(settings.get("tuic_port", 10453)), "udp"))
 
     for port, transport in rules:
         _run(["ufw", "allow", f"{port}/{transport}"], timeout=30)

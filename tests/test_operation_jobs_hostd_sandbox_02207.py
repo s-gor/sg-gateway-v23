@@ -23,10 +23,11 @@ def test_operation_jobs_use_sg_gateway_log_tree():
     assert "JOB_DIR.mkdir(parents=True, exist_ok=True)" in source
 
 
-def test_02207_hostd_sandbox_exposes_systemd_managed_log_directory():
+def test_02207_hostd_full_permissions_keep_systemd_managed_log_directory():
     unit = HOSTD_UNIT.read_text(encoding="utf-8")
 
-    assert "ProtectSystem=strict" in unit
+    assert "ProtectSystem=false" in unit
+    assert "ReadWritePaths=" not in unit
     assert "LogsDirectory=sg-gateway" in unit
 
 

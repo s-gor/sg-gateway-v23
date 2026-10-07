@@ -129,7 +129,7 @@ def _rebind_client_credentials(data: ModuleType, database: sqlite3.Connection) -
     tls_domain = str(tls_state.get("domain") or "").strip()
     tls_host = tls_domain or public_host
     anytls_port = _safe_int(mihomo.get("anytls_port"), 9443)
-    tuic_port = _safe_int(mihomo.get("tuic_port"), 10443)
+    tuic_port = _safe_int(mihomo.get("tuic_port"), 10453)
 
     rows = database.execute(
         "SELECT id, engine, config_json FROM device_credentials ORDER BY id"

@@ -29,8 +29,8 @@ def test_update_connection_settings_changes_new_exports(tmp_path, monkeypatch):
 
     xray = get_connection_settings("xray")
     xray_config = dict(xray.config)
-    xray_config["public_key"] = "REALITY_PUBLIC_KEY_TEST"
-    xray_config["short_id"] = "abc123"
+    xray_config["xhttp_tls_enabled"] = True
+    xray_config["vless_encryption"] = "mlkem768x25519plus.native/xorpub/random.5min.0rtt"
     updated = update_connection_settings("xray", "xray.test", 443, xray_config)
     assert updated is True
 
@@ -41,27 +41,28 @@ def test_update_connection_settings_changes_new_exports(tmp_path, monkeypatch):
             {"host": "xray.test", "tls_domain": ""},
             SimpleNamespace(
                 id=profile_id,
-                title="VLESS Reality TCP",
+                title="VLESS XHTTP TLS",
                 enabled=True,
                 ready=True,
                 port=443,
-                path="",
-                mode="",
+                path="/sg-xhttp-tls",
+                mode="auto",
                 xmux_enabled=False,
                 xmux=None,
             ),
         ),
     )
 
+    monkeypatch.setattr(exports, "_working_tls_domain", lambda: "vpn.example.com")
     client_id = create_client(
         "Irina",
-        "amneziawg,xray_reality_tcp,xray_xhttp_reality",
+        "amneziawg,xray_xhttp_tls",
     )
     client = get_client(client_id)
 
     assert "Endpoint = vpn.test:585" in build_awg_config(client).body
     assert "@xray.test:443" in build_xray_link(client).body
-    assert "REALITY_PUBLIC_KEY_TEST" in build_xray_link(client).body
+    assert "security=tls" in build_xray_link(client).body
 
 
 def test_connection_summaries_are_russian_ready(tmp_path, monkeypatch):
@@ -93,58 +94,32 @@ def test_invalid_connection_settings_are_rejected(tmp_path, monkeypatch):
     assert "Отклонены недопустимые параметры подключения" in operations[0].message
 
 
-def test_invalid_connection_port_does_not_crash_route(tmp_path, monkeypatch):
+def test_retired_xray_identity_route_is_gone(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SG_GATEWAY_ADMIN_PASSWORD", "secret")
     app = create_app()
     client = app.test_client()
     client.post("/login", data={"password": "secret"})
 
-    original = get_connection_settings("xray")
-
     response = client.post(
         "/connections/xray",
-        data={
-            "host": "xray.test",
-            "port": "not-a-port",
-            "server_name": "www.cloudflare.com",
-            "public_key": "REALITY_PUBLIC_KEY_TEST",
-            "short_id": "abc123",
-        },
+        data={"public_key": "retired", "short_id": "retired"},
     )
 
-    current = get_connection_settings("xray")
-    assert response.status_code == 302
-    assert current.host == original.host
-    assert current.port == original.port
+    assert response.status_code == 404
 
 
-def test_xray_route_ignores_legacy_endpoint_fields_and_shows_success(
-    tmp_path, monkeypatch
-):
+def test_retired_xray_identity_route_stays_gone_with_redirects(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SG_GATEWAY_ADMIN_PASSWORD", "secret")
     app = create_app()
     client = app.test_client()
     client.post("/login", data={"password": "secret"})
 
-    original = get_connection_settings("xray")
     response = client.post(
         "/connections/xray",
-        data={
-            "host": "xray.test",
-            "port": "not-a-port",
-            "server_name": "www.cloudflare.com",
-            "public_key": "REALITY_PUBLIC_KEY_TEST",
-            "short_id": "abc123",
-        },
+        data={"public_key": "retired", "short_id": "retired"},
         follow_redirects=True,
     )
-    current = get_connection_settings("xray")
-    body = response.get_data(as_text=True)
 
-    assert response.status_code == 200
-    assert current.host == original.host
-    assert current.port == original.port
-    assert current.config["server_name"] == "www.cloudflare.com"
-    assert "Настройки Xray сохранены" in body
+    assert response.status_code == 404

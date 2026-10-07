@@ -23,6 +23,8 @@ DEFAULT_PORT = 10447
 XHTTP_TLS_INTERNAL_PORT = 10445
 XHTTP_TLS_DEFAULT_PATH = "/sg-xhttp-tls"
 PLACEHOLDER_HTTP_INTERNAL_PORT = 10446
+CASCADE_STATE_PATH = Path("/var/lib/sg-gateway/cascade.json")
+CASCADE_SOCKS_PORT = 10490
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 PASSWORD_RE = re.compile(r"^[A-Za-z0-9._~-]{16,256}$")
 
@@ -164,15 +166,36 @@ def _validate(settings: dict) -> None:
         raise RuntimeError("NaiveProxy runtime is not installed")
 
 
+def _cascade_upstream() -> str:
+    try:
+        payload = json.loads(CASCADE_STATE_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError, json.JSONDecodeError):
+        return ""
+    if not isinstance(payload, dict) or not payload.get("enabled"):
+        return ""
+    active = str(payload.get("active_channel") or "").strip()
+    channels = payload.get("channels")
+    if not active or not isinstance(channels, dict):
+        return ""
+    channel = channels.get(active)
+    if not isinstance(channel, dict) or not channel.get("ready"):
+        return ""
+    return f"socks5://127.0.0.1:{CASCADE_SOCKS_PORT}"
+
+
 def _render(settings: dict, users: list[dict]) -> str:
     auth = "\n".join(
         f"        basic_auth {item['username']} {item['password']}" for item in users
     )
     order = "    order forward_proxy before reverse_proxy\n" if users else ""
+    cascade = _cascade_upstream()
+    upstream = f"        upstream {cascade}\n" if cascade else ""
     proxy = (
         "    forward_proxy {\n"
         + auth
-        + "\n        hide_ip\n        hide_via\n        probe_resistance\n    }\n"
+        + "\n        hide_ip\n        hide_via\n        probe_resistance\n"
+        + upstream
+        + "    }\n"
         if users
         else ""
     )
@@ -484,3 +507,12 @@ def status() -> dict:
         "port": (state.get("settings") or {}).get("port", DEFAULT_PORT),
         "users": int(state.get("users") or 0),
     }
+
+
+def stop() -> dict:
+    result = _run(["systemctl", "disable", "--now", SERVICE], timeout=60)
+    if result.returncode != 0:
+        raise RuntimeError(
+            _redact(result.stderr or result.stdout or "NaiveProxy stop failed")
+        )
+    return {"ok": True, "service": SERVICE, "active": False}

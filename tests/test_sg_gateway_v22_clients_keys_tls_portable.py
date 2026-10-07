@@ -28,11 +28,11 @@ def _client_db(path: Path) -> None:
             INSERT INTO devices VALUES (1, 1, 'Main', 1, 1);
             INSERT INTO device_credentials VALUES (
                 1, 1, 'xray', 'applied', 'uuid-1',
-                '{"uuid":"uuid-1","profiles":["reality_tcp","xhttp_tls"]}'
+                '{"uuid":"uuid-1","profiles":["xhttp_tls","hysteria2"]}'
             );
             INSERT INTO connection_settings VALUES (
                 'xray', 1, 'new.example', 443,
-                '{"reality_tcp_enabled":true,"xhttp_reality_enabled":false,"xhttp_tls_enabled":false,"hysteria2_enabled":false}',
+                '{"xhttp_tls_enabled":true,"hysteria2_enabled":false}',
                 CURRENT_TIMESTAMP
             );
             """
@@ -149,7 +149,7 @@ def test_destination_protocol_policy_filters_only_runtime_view_and_restores_db(t
         finally:
             con.close()
         assert xray_status == "applied"
-        assert json.loads(xray_raw)["profiles"] == ["reality_tcp"]
+        assert json.loads(xray_raw)["profiles"] == ["xhttp_tls"]
         assert awg3_status == "disabled"
 
     con = sqlite3.connect(db_path)
@@ -163,7 +163,7 @@ def test_destination_protocol_policy_filters_only_runtime_view_and_restores_db(t
     finally:
         con.close()
     assert xray_status == "applied"
-    assert json.loads(xray_raw)["profiles"] == ["reality_tcp", "xhttp_tls"]
+    assert json.loads(xray_raw)["profiles"] == ["xhttp_tls", "hysteria2"]
     assert awg3_status == "applied"
 
 

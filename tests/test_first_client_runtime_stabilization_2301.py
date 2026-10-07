@@ -34,7 +34,7 @@ def test_fresh_client_create_requires_two_successful_applies(monkeypatch):
     monkeypatch.setattr(runtime, "run_hostd_command", fake)
     result = runtime.apply_clients_runtime(stabilize=True)
 
-    assert calls == [("clients.apply", 300), ("clients.apply", 300)]
+    assert calls == [("clients.apply", 300), ("clients.apply.changed", 300)]
     assert result["sequence"] == 2
     assert result["stabilized"] is True
     assert result["initial_message"] == "pass-1"
@@ -54,4 +54,4 @@ def test_second_stabilization_failure_is_not_reported_as_success(monkeypatch):
     with pytest.raises(runtime.ClientWorkflowError, match="second-failed"):
         runtime.apply_clients_runtime(stabilize=True)
 
-    assert calls == [("clients.apply", 300), ("clients.apply", 300)]
+    assert calls == [("clients.apply", 300), ("clients.apply.changed", 300)]

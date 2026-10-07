@@ -1,0 +1,45 @@
+name: SG-Gateway RUN22 Release
+
+on:
+  push:
+    branches: [ci/2303-22-cascade-grid12-green]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Python 3.14
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build verified RUN22
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+        run: |
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 22-SG-Gateway-0.1.0-023.03-CASCADE-GRID12-GREEN.run
+          sha256sum 22-SG-Gateway-0.1.0-023.03-CASCADE-GRID12-GREEN.run > 22-SG-Gateway-0.1.0-023.03-CASCADE-GRID12-GREEN-SHA256.txt
+          cat 22-SG-Gateway-0.1.0-023.03-CASCADE-GRID12-GREEN-SHA256.txt
+
+      - name: Publish private release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete run22-cascade-grid12-green --cleanup-tag -y || true
+          gh release create run22-cascade-grid12-green             --target "${GITHUB_SHA}"             --title "SG-Gateway 23.03 RUN22 Cascade Runtime Green"             --notes "RUN22 built from the full-suite-green Cascade 2x6 grid and panel-access repair."             22-SG-Gateway-0.1.0-023.03-CASCADE-GRID12-GREEN.run             22-SG-Gateway-0.1.0-023.03-CASCADE-GRID12-GREEN-SHA256.txt

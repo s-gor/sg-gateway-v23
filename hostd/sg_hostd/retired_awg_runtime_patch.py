@@ -44,8 +44,6 @@ def install(client_runtime, awg3_runtime, runtime_contracts) -> None:
         secrets = client_runtime._read_env(client_runtime.ENGINE_SECRETS)
         runtime = client_runtime._read_env(client_runtime.RUNTIME_ENV)
         public_address = runtime.get("SG_GATEWAY_PUBLIC_ADDRESS", "").strip()
-        xray_public = secrets.get("SG_GATEWAY_XRAY_PUBLIC_KEY", "").strip()
-        xray_short_id = secrets.get("SG_GATEWAY_XRAY_SHORT_ID", "").strip()
         xray_settings = client_runtime.get_connection_settings("xray")
         vless_encryption = (
             secrets.get("SG_GATEWAY_VLESS_ENCRYPTION", "").strip()
@@ -90,22 +88,9 @@ def install(client_runtime, awg3_runtime, runtime_contracts) -> None:
                         ),
                         "host": xray_settings.host or public_address,
                         "port": int(xray_settings.port),
-                        "security": "reality",
-                        "type": "tcp",
-                        "flow": xray_settings.config.get(
-                            "flow", "xtls-rprx-vision"
-                        ),
                         "fingerprint": xray_settings.config.get(
                             "fingerprint", "firefox"
                         ),
-                        "server_name": xray_settings.config.get(
-                            "server_name",
-                            runtime.get("SG_GATEWAY_REALITY_SNI", "bing.com"),
-                        ),
-                        "public_key": xray_public
-                        or xray_settings.config.get("public_key", ""),
-                        "short_id": xray_short_id
-                        or xray_settings.config.get("short_id", ""),
                         "vless_encryption": vless_encryption,
                     }
                 )

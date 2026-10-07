@@ -36,20 +36,8 @@
     });
   }
 
-  let scheduled = false;
-  function schedule() {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(() => {
-      scheduled = false;
-      ensureMemoryBars();
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', ensureMemoryBars);
-  new MutationObserver(schedule).observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    characterData: true,
+  document.addEventListener("DOMContentLoaded", ensureMemoryBars);
+  document.addEventListener("sg:system-card-updated", (event) => {
+    if (!event.detail || event.detail.card === "memory") ensureMemoryBars();
   });
 })();

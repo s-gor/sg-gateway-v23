@@ -109,12 +109,15 @@ def test_runetfreedom_to_roscomvpn_rebuilds_roscom_family_rules(monkeypatch):
     assert plan["preset"] == "roscomvpn-direct-block"
 
 
-def test_hostd_clean_install_has_directory_level_xray_asset_write_access():
+def test_hostd_clean_install_has_full_runtime_write_access():
     root = Path(__file__).resolve().parents[1]
     unit = (root / "hostd/systemd/sg-hostd.service").read_text(encoding="utf-8")
     install = (root / "install.sh").read_text(encoding="utf-8")
-    assert "ProtectSystem=strict" in unit
-    assert "ReadWritePaths=-/run/sg-gateway -/usr/local/share/xray" in unit
-    assert "-/usr/local/share/xray" in install
+    assert "ProtectSystem=false" in unit
+    assert "ProtectSystem=strict" not in unit
+    assert "ReadWritePaths=" not in unit
+    assert "RuntimeDirectoryMode=0777" in unit
+    assert "enforce_full_sg_permissions" in install
+    assert "verify_full_sg_permissions" in install
     assert "geoip.dat.tmp-" not in unit
     assert "geosite.dat.tmp-" not in unit

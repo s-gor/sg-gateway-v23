@@ -16,14 +16,6 @@ PROFILE_CASES = [
     ("# SG-Gateway AmneziaWG 3.0\n[Interface]\n", "AmneziaWG 3.0"),
     ("awg31://import/v1/example", "AmneziaWG 3.1"),
     (
-        "vless://id@example.com:443?type=tcp&security=reality#test",
-        "VLESS Reality TCP",
-    ),
-    (
-        "vless://id@example.com:443?type=xhttp&security=reality#test",
-        "VLESS XHTTP Reality",
-    ),
-    (
         "vless://id@example.com:443?type=xhttp&security=tls#test",
         "VLESS XHTTP TLS",
     ),
@@ -122,7 +114,7 @@ def test_caption_extends_canvas_when_requested() -> None:
 
 
 def test_caption_does_not_change_encoded_qr_matrix() -> None:
-    payload = "vless://id@example.com:443?type=xhttp&security=reality#test"
+    payload = "vless://id@example.com:443?type=xhttp&security=tls#test"
     raw_root = ET.fromstring(_raw_qr_svg(payload))
     captioned_root = ET.fromstring(
         build_qr_svg(payload, include_caption=True)

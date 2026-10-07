@@ -9,10 +9,6 @@ from app.connections.settings import get_connection_settings, update_connection_
 from app.security.tls import overview as tls_overview
 from app.single_edge import (
     HYSTERIA2_DEFAULT_PORT,
-    REALITY_TCP_INTERNAL_PORT,
-    XHTTP_REALITY_DEFAULT_SNI,
-    XHTTP_REALITY_DEFAULT_TARGET,
-    XHTTP_REALITY_INTERNAL_PORT,
     XHTTP_TLS_INTERNAL_PORT,
 )
 from app.xray.encryption import client_value_ready
@@ -41,8 +37,8 @@ from app.xray.settings_transactions import (
 )
 
 
-REALITY_TCP_FLOW = "xtls-rprx-vision"
-XRAY_MINIMUM_VERSION = "26.9.9"
+VLESS_VISION_FLOW = "xtls-rprx-vision"
+XRAY_MINIMUM_VERSION = "26.9.30"
 # Compatibility name used by older modules; the policy is minimum, not exact.
 XRAY_REQUIRED_VERSION = XRAY_MINIMUM_VERSION
 XHTTP_MODES = ("auto", "stream-one", "stream-up", "packet-up")
@@ -55,7 +51,7 @@ XHTTP_MODE_OPTIONS = (
     {
         "value": "stream-one",
         "title": "Stream One",
-        "note": "Прямой REALITY/TLS без CDN: меньше накладных расходов.",
+        "note": "Прямой TLS без CDN: меньше накладных расходов.",
     },
     {
         "value": "stream-up",
@@ -262,15 +258,6 @@ def _values(config: dict[str, Any], legacy_port: int) -> dict[str, Any]:
         uri_scheme = "hysteria2"
     return {
         "fingerprint": _fingerprint(config.get("fingerprint")),
-        "reality_tcp_enabled": _bool(config.get("reality_tcp_enabled"), True),
-        "reality_tcp_port": REALITY_TCP_INTERNAL_PORT,
-        "xhttp_reality_enabled": _bool(config.get("xhttp_reality_enabled"), True),
-        "xhttp_reality_port": XHTTP_REALITY_INTERNAL_PORT,
-        "xhttp_reality_path": _path(config.get("xhttp_reality_path"), "/sg-xhttp-reality"),
-        "xhttp_reality_mode": _mode(config.get("xhttp_reality_mode"), "stream-one"),
-        "xhttp_reality_xmux_enabled": True,
-        "xhttp_reality_server_name": str(config.get("xhttp_reality_server_name") or XHTTP_REALITY_DEFAULT_SNI).strip().lower(),
-        "xhttp_reality_target": str(config.get("xhttp_reality_target") or XHTTP_REALITY_DEFAULT_TARGET).strip(),
                 "xhttp_tls_enabled": _bool(config.get("xhttp_tls_enabled"), False),
         "xhttp_tls_port": XHTTP_TLS_INTERNAL_PORT,
         "xhttp_tls_path": _path(config.get("xhttp_tls_path"), "/sg-xhttp-tls"),
@@ -308,17 +295,6 @@ def _prepare(form: Any) -> PreparedXraySettings:
 
     values: dict[str, Any] = {
         "fingerprint": requested_fingerprint,
-        "reality_tcp_enabled": bool(form.get("reality_tcp_enabled")),
-        "reality_tcp_port": int(current["reality_tcp_port"]),
-        "xhttp_reality_enabled": bool(form.get("xhttp_reality_enabled")),
-        "xhttp_reality_port": int(current["xhttp_reality_port"]),
-        "xhttp_reality_path": _path(form.get("xhttp_reality_path"), "/sg-xhttp-reality"),
-        "xhttp_reality_mode": _mode(
-            form.get("xhttp_reality_mode"), str(current["xhttp_reality_mode"])
-        ),
-        "xhttp_reality_xmux_enabled": True,
-        "xhttp_reality_server_name": str(config.get("xhttp_reality_server_name") or XHTTP_REALITY_DEFAULT_SNI).strip().lower(),
-        "xhttp_reality_target": str(config.get("xhttp_reality_target") or XHTTP_REALITY_DEFAULT_TARGET).strip(),
                 "xhttp_tls_enabled": (
             bool(form.get("xhttp_tls_enabled"))
             if tls_ready else bool(current["xhttp_tls_enabled"])
@@ -338,29 +314,15 @@ def _prepare(form: Any) -> PreparedXraySettings:
         "hysteria2_port": int(current["hysteria2_port"]),
     }
 
-    if not any(
-        values[key]
-        for key in (
-            "reality_tcp_enabled",
-            "xhttp_reality_enabled",
-            "xhttp_tls_enabled",
-            "hysteria2_enabled",
-        )
-    ):
-        raise XrayProfilesError("Должен оставаться включён хотя бы один Xray-профиль")
     if (values["xhttp_tls_enabled"] or values["hysteria2_enabled"]) and not tls_ready:
         raise XrayProfilesError("Сначала настройте HTTPS в Security")
-    if (
-        values["xhttp_reality_enabled"] or values["xhttp_tls_enabled"]
-    ) and not _vless_encryption_ready(config.get("vless_encryption")):
+    if values["xhttp_tls_enabled"] and not _vless_encryption_ready(config.get("vless_encryption")):
         raise XrayProfilesError(
             "VLESS Encryption не готов. Повторите установку текущей версии SG-Gateway."
         )
 
     tcp_ports = []
     for enabled_key, port_key in (
-        ("reality_tcp_enabled", "reality_tcp_port"),
-        ("xhttp_reality_enabled", "xhttp_reality_port"),
         ("xhttp_tls_enabled", "xhttp_tls_port"),
     ):
         if values[enabled_key]:
@@ -374,7 +336,10 @@ def _prepare(form: Any) -> PreparedXraySettings:
         )
         if values["hysteria2_enabled"] and requested_obfs == SALAMANDER_MODE_NONE:
             requested_obfs = GECKO_MODE
-        base_finalmask = ensure_base_has_no_salamander(current["hysteria2_finalmask"])
+        base_finalmask = ensure_base_has_no_salamander(
+            current["hysteria2_finalmask"],
+            managed=_bool(config.get("hysteria2_salamander_managed"), False),
+        )
     except SalamanderError as exc:
         raise XrayProfilesError(str(exc)) from exc
 
@@ -439,7 +404,7 @@ def _prepare(form: Any) -> PreparedXraySettings:
 
     return PreparedXraySettings(
         host=host,
-        port=int(values["reality_tcp_port"]),
+        port=int(values["xhttp_tls_port"]),
         config=config,
         salamander_changed=(
             old_obfs != requested_obfs
@@ -457,12 +422,6 @@ def overview() -> dict[str, Any]:
     settings, config, tls = _config()
     values = _values(config, int(settings.port or 443))
     service_active = _service_active()
-    key_ready = bool(
-        config.get("public_key")
-        and config.get("short_id")
-        and "PLACEHOLDER" not in str(config.get("public_key"))
-        and "PLACEHOLDER" not in str(config.get("short_id"))
-    )
     tls_ready = bool(tls.get("https_ready"))
     vless_encryption = str(config.get("vless_encryption") or "").strip()
     encryption_ready = _vless_encryption_ready(vless_encryption)
@@ -507,7 +466,6 @@ def overview() -> dict[str, Any]:
         )
         ready = (
             enabled
-            and key_ready
             and version_ready
             and (tls_ready or not tls_required)
             and (encryption_ready or not encryption_required)
@@ -551,28 +509,12 @@ def overview() -> dict[str, Any]:
 
     profiles = [
         profile(
-            "reality_tcp", "VLESS Reality TCP", "RAW / TCP", "REALITY",
-            "reality_tcp_port", "reality_tcp_enabled",
-            note="Основной прямой Reality inbound с XTLS Vision.",
-            flow=REALITY_TCP_FLOW,
-        ),
-        profile(
-            "xhttp_reality", "VLESS XHTTP Reality", "XHTTP / TCP", "REALITY",
-            "xhttp_reality_port", "xhttp_reality_enabled",
-            path_key="xhttp_reality_path",
-            encryption_required=True,
-            note="XHTTP + REALITY с обязательными VLESS Encryption и XTLS Vision.",
-            flow=REALITY_TCP_FLOW,
-            mode_key="xhttp_reality_mode",
-            xmux_enabled_key="xhttp_reality_xmux_enabled",
-        ),
-        profile(
             "xhttp_tls", "VLESS XHTTP TLS", "XHTTP / TCP", "TLS",
             "xhttp_tls_port", "xhttp_tls_enabled",
             path_key="xhttp_tls_path", tls_required=True,
             encryption_required=True,
             note="XHTTP + TLS с обязательными VLESS Encryption и XTLS Vision.",
-            flow=REALITY_TCP_FLOW,
+            flow=VLESS_VISION_FLOW,
             mode_key="xhttp_tls_mode",
             xmux_enabled_key="xhttp_tls_xmux_enabled",
         ),
@@ -600,7 +542,6 @@ def overview() -> dict[str, Any]:
         "xhttp_modes": XHTTP_MODES,
         "xhttp_mode_options": XHTTP_MODE_OPTIONS,
         "xhttp_xmux_rf": dict(XHTTP_XMUX_RF),
-        "key_ready": key_ready,
         "vless_encryption_ready": encryption_ready,
         "vless_encryption_algorithm": (
             vless_encryption.split(".", 1)[0] if encryption_ready else ""

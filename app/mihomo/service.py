@@ -825,6 +825,17 @@ def _render_server_yaml(
         listeners.append("\n".join(lines))
 
     listener_block = ["listeners:", *listeners] if listeners else ["listeners: []"]
+
+    routing_proxy = [
+        "proxies:",
+        '  - name: "SG-Routing"',
+        "    type: socks5",
+        "    server: 127.0.0.1",
+        "    port: 10492",
+        "    udp: true",
+    ]
+    routing_rule = "  - MATCH,SG-Routing"
+
     return "\n".join(
         [
             "# Managed by SG-Gateway. Do not edit by hand.",
@@ -833,8 +844,9 @@ def _render_server_yaml(
             "ipv6: true",
             "allow-lan: false",
             *listener_block,
+            *routing_proxy,
             "rules:",
-            "  - MATCH,DIRECT",
+            routing_rule,
             "",
         ]
     )
@@ -1271,6 +1283,7 @@ def _protocol_runtime_view(
     live: dict[str, Any],
     *,
     active_protocols: set[str],
+    has_clients: bool,
 ) -> dict[str, Any]:
     fields = {
         "mieru": (
@@ -1318,8 +1331,12 @@ def _protocol_runtime_view(
     elif changed:
         state = "pending"
         if desired_enabled:
-            state_label = "Подключите клиента"
-            state_note = "после применения будет включён"
+            if has_clients:
+                state_label = "Готово к применению"
+                state_note = "клиентский доступ уже создан; нажмите «Применить»"
+            else:
+                state_label = "Подключите клиента"
+                state_note = "создайте клиентский доступ и нажмите «Применить»"
         else:
             state_label = "Выключено"
             state_note = "изменения ожидают применения"
@@ -1338,6 +1355,7 @@ def _protocol_runtime_view(
         "applied_enabled": applied_enabled,
         "active": active,
         "pending": changed,
+        "has_clients": bool(has_clients),
         "state": state,
         "state_label": state_label,
         "state_note": state_note,
@@ -1367,6 +1385,7 @@ def overview() -> dict[str, Any]:
             settings,
             live_settings,
             active_protocols=set(live_state["active_protocols"]),
+            has_clients=bool(deployments["mieru"]),
         ),
         _protocol_runtime_view(
             "anytls",
@@ -1375,6 +1394,7 @@ def overview() -> dict[str, Any]:
             settings,
             live_settings,
             active_protocols=set(live_state["active_protocols"]),
+            has_clients=bool(deployments["anytls"]),
         ),
         _protocol_runtime_view(
             "tuic",
@@ -1383,6 +1403,7 @@ def overview() -> dict[str, Any]:
             settings,
             live_settings,
             active_protocols=set(live_state["active_protocols"]),
+            has_clients=bool(deployments["tuic"]),
         ),
     ]
     enabled_count = sum(1 for item in protocols if item["desired_enabled"])
@@ -1420,41 +1441,47 @@ def health_status() -> dict[str, str]:
             "status": "idle",
             "message": "Не используется: Mihomo не установлен",
         }
-    if not state["service_enabled"] and not state["service_active"]:
-        if state["client_count"]:
-            return {
-                "status": "warning",
-                "message": (
-                    f"Служба выключена; доступ Mihomo выбран для "
-                    f"{state['client_count']} устройств"
-                ),
-            }
+
+    protocols = list(state["protocols"])
+    active = [item for item in protocols if item["active"]]
+    pending = [item for item in protocols if item["pending"]]
+    broken = [item for item in protocols if item["state"] == "error"]
+    desired = [item for item in protocols if item["desired_enabled"]]
+
+    # Connections owns desired/apply state. A protocol selected in the UI but
+    # not applied yet is not a runtime failure.
+    if broken:
+        names = ", ".join(item["label"] for item in broken)
         return {
             "status": "error",
-            "message": "Mihomo установлен, но runtime не запущен",
+            "message": f"Применённый listener не работает: {names}",
         }
-    if not state["config_exists"]:
+
+    if pending:
+        names = ", ".join(item["label"] for item in pending)
         return {
             "status": "warning",
-            "message": "Mihomo включён, но конфигурация ещё не применена",
+            "message": f"Есть неприменённые изменения: {names}",
         }
-    if not state["service_active"]:
+
+    if not desired and not active:
         return {
-            "status": "error",
-            "message": "Mihomo включён, но mihomo.service не активен",
+            "status": "idle",
+            "message": f"{state['version']}; все Mihomo-профили выключены",
         }
-    protocols = [
-        item["label"] for item in state["protocols"] if item["active"]
-    ]
-    if not state["client_count"]:
+
+    if desired and not active:
+        names = ", ".join(item["label"] for item in desired)
         return {
-            "status": "ok",
-            "message": f"{state['version']}; runtime готов; активных клиентов нет",
+            "status": "warning",
+            "message": f"Ожидают запуска: {names}",
         }
+
+    names = ", ".join(item["label"] for item in active)
     return {
         "status": "ok",
         "message": (
-            f"{state['version']}; активны: {', '.join(protocols)}; "
+            f"{state['version']}; активны: {names or 'нет'}; "
             f"клиентов: {state['client_count']}"
         ),
     }

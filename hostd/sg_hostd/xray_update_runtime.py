@@ -17,7 +17,12 @@ from pathlib import Path
 from typing import Any
 
 from app.maintenance.operations import log_operation
-from app.maintenance.xray_updates import compare_versions, version_key
+from app.maintenance.xray_updates import (
+    XRAY_OFFICIAL_UPDATES_LOCKED,
+    XRAY_OFFICIAL_UPDATE_LOCK_REASON,
+    compare_versions,
+    version_key,
+)
 from app.xray.profiles import XRAY_MINIMUM_VERSION
 
 
@@ -230,6 +235,8 @@ def _restore_recovery_state(binary_backup: Path, config_backup: Path | None) -> 
 
 
 def update_xray(channel: str) -> dict[str, Any]:
+    if XRAY_OFFICIAL_UPDATES_LOCKED:
+        raise XrayUpdateRuntimeError(XRAY_OFFICIAL_UPDATE_LOCK_REASON)
     LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
     with LOCK_FILE.open("w", encoding="utf-8") as lock:
         try:

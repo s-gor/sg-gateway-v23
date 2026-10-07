@@ -30,7 +30,7 @@
     <fieldset class="dv16-protocol-list">
       <legend>Каналы основного устройства</legend>
       <!-- SG_PROTOCOL_ORDER_START -->
-      {% for profile_id in ['reality_tcp', 'xhttp_reality'] %}
+      {% for profile_id in ['xhttp_tls', 'hysteria2'] %}
         {{ edit_xray_protocol_card(xray_profiles.profiles, profile_id, primary_tokens, 'Сначала включите профиль в Connections') }}
       {% endfor %}
       {% set awg31_selected = 'amneziawg31' in primary_tokens %}
@@ -82,7 +82,7 @@
     <fieldset class="dv16-protocol-list">
       <legend>Каналы подключения</legend>
       <!-- SG_PROTOCOL_ORDER_START -->
-      {% for profile_id in ['reality_tcp', 'xhttp_reality'] %}
+      {% for profile_id in ['xhttp_tls', 'hysteria2'] %}
         {{ edit_xray_protocol_card(xray_profiles.profiles, profile_id, selected_tokens, 'Сначала включите профиль') }}
       {% endfor %}
       {% set device_awg31_selected = 'amneziawg31' in selected_tokens %}
@@ -128,8 +128,8 @@
 
   // SG_ADD_DEVICE_PROTOCOL_ORDER_V2_START
   const addDeviceProtocolOrder = [
-    'xray_reality_tcp',
-    'xray_xhttp_reality',
+    'xray_xhttp_tls',
+    'xray_hysteria2',
     'amneziawg31',
     'mihomo',
     'xray_xhttp_tls',

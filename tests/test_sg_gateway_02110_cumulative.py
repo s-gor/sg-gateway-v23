@@ -16,26 +16,28 @@ def test_02110_version_and_exact_placeholder() -> None:
     assert manifest["version"] == version
     assert manifest["rebuild_policy"]["baseline"] == "0.1.0-021.12"
     assert manifest["network_contract"]["public_sni_router_port"] == 443
-    assert manifest["network_contract"]["reality_internal_listener"] == "127.0.0.1:7443"
+    assert "reality_internal_listener" not in manifest["network_contract"]
+    assert manifest["network_contract"]["before_certificate_default_sni"] == "https-placeholder"
     assert manifest["network_contract"]["browser_https_placeholder_internal"] == "127.0.0.1:7444"
 
 
 def test_clean_installer_owns_the_full_80_443_contract() -> None:
     installer = source("install.sh")
-    assert 'REALITY_INTERNAL_PORT="10443"' in installer
+    assert 'REALITY_INTERNAL_PORT="10443"' not in installer
+    assert 'XHTTP_TLS_PORT="10445"' in installer
     assert 'PLACEHOLDER_TLS_INTERNAL_PORT="7444"' in installer
-    assert 'SG_GATEWAY_REALITY_INTERNAL_PORT=${REALITY_INTERNAL_PORT}' in installer
+    assert 'SG_GATEWAY_REALITY_INTERNAL_PORT=' not in installer
     assert 'include /etc/nginx/stream-conf.d/sg-gateway-443.conf;' in installer
     assert 'include /etc/nginx/stream-conf.d/*.conf;' not in installer
     assert 'listen 443 reuseport;' in installer
-    assert '${REALITY_SNI} 127.0.0.1:${REALITY_INTERNAL_PORT};' in installer
+    assert '${SG_GATEWAY_TLS_EDGE_ROUTE}' in installer
     assert 'root /var/www/sg-gateway-placeholder;' in installer
     assert 'return 308 https://' not in installer
 
 
 def test_https_workflow_switches_default_sni_to_placeholder() -> None:
     script = source("deploy/configure-panel-access.sh")
-    assert 'XRAY_INTERNAL_PORT="10443"' in script
+    assert 'XRAY_INTERNAL_PORT="10443"' not in script
     assert 'PLACEHOLDER_TLS_INTERNAL_PORT="7444"' in script
     assert 'default 127.0.0.1:$PLACEHOLDER_TLS_INTERNAL_PORT;' in script
     assert 'listen 127.0.0.1:$PLACEHOLDER_TLS_INTERNAL_PORT ssl;' in script

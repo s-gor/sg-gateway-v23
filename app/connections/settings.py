@@ -71,31 +71,14 @@ def _clean_port(port: int | str) -> int | None:
     return None
 
 
-def _is_public_xray_form_update() -> bool:
-    """Return True only for the ordinary Connections Reality form."""
-
-    try:
-        from flask import has_request_context, request
-    except ImportError:
-        return False
-    return bool(has_request_context() and request.endpoint == "update_xray")
-
-
 def update_connection_settings(engine: str, host: str, port: int | str, config: dict) -> bool:
-    public_xray_update = engine == "xray" and _is_public_xray_form_update()
-    current_xray = get_connection_settings(engine) if public_xray_update else None
-
-    if current_xray is not None:
-        clean_host = current_xray.host
-        clean_port = current_xray.port
+    clean_host = _clean_host(host)
+    if engine == "amneziawg":
+        clean_port = AMNEZIAWG_UDP_PORT
+    elif engine == "amneziawg3":
+        clean_port = AMNEZIAWG3_UDP_PORT
     else:
-        clean_host = _clean_host(host)
-        if engine == "amneziawg":
-            clean_port = AMNEZIAWG_UDP_PORT
-        elif engine == "amneziawg3":
-            clean_port = AMNEZIAWG3_UDP_PORT
-        else:
-            clean_port = _clean_port(port)
+        clean_port = _clean_port(port)
 
     if clean_host is None or clean_port is None:
         log_operation(
@@ -106,23 +89,7 @@ def update_connection_settings(engine: str, host: str, port: int | str, config: 
         )
         return False
 
-    if current_xray is not None:
-        requested_server_name = str(
-            config.get(
-                "server_name",
-                current_xray.config.get("server_name", "www.cloudflare.com"),
-            )
-        ).strip()
-        stored_config = dict(current_xray.config)
-        stored_config["server_name"] = requested_server_name
-    else:
-        stored_config = dict(config)
-
-    if engine == "xray":
-        # The listener endpoint and Reality identity are server-managed. The
-        # ordinary Connections form may change only server_name (SNI), while
-        # trusted installer and maintenance callers can still update all data.
-        stored_config["reality_tcp_port"] = clean_port
+    stored_config = dict(config)
 
     with connect() as connection:
         cursor = connection.execute(
@@ -151,11 +118,7 @@ def update_connection_settings(engine: str, host: str, port: int | str, config: 
         )
         return False
 
-    message = (
-        f"Reality SNI обновлён: {stored_config.get('server_name', '')}"
-        if public_xray_update
-        else f"Адрес {engine} обновлён: {clean_host}:{clean_port}"
-    )
+    message = f"Адрес {engine} обновлён: {clean_host}:{clean_port}"
     log_operation(
         action="connection.update",
         target=f"connection:{engine}",

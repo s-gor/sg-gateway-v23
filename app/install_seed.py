@@ -46,9 +46,6 @@ def _synchronize_xray_credentials(
     host: str,
     port: int,
     fingerprint: str,
-    server_name: str,
-    public_key: str,
-    short_id: str,
     vless_encryption: str,
 ) -> int:
     synchronized = 0
@@ -56,9 +53,6 @@ def _synchronize_xray_credentials(
         "host": host,
         "port": int(port),
         "fingerprint": fingerprint,
-        "server_name": server_name,
-        "public_key": public_key,
-        "short_id": short_id,
         "vless_encryption": vless_encryption,
     }
     with connect() as connection:
@@ -100,45 +94,22 @@ def seed_or_migrate() -> None:
 
     country = _text("SG_GATEWAY_COUNTRY_CODE", "unknown").lower()
     vless_encryption = _text("SG_SEED_VLESS_ENCRYPTION")
-    xray_public_key = _text("SG_SEED_XRAY_PUBLIC_KEY")
-    xray_short_id = _text("SG_SEED_XRAY_SHORT_ID")
-
     xray = get_connection_settings("xray")
     xray_config = dict(xray.config)
+    # RUN33: retired Reality identity must not survive update/restore seeds.
+    xray_config.pop("public_key", None)
+    xray_config.pop("short_id", None)
     xray_host = str(xray.host or "").strip() or public_host
     xray_port = _port(xray.port, _port(_text("SG_SEED_XRAY_PORT"), 443))
-    current_reality_mode = str(xray_config.get("xhttp_reality_mode") or "").strip().lower()
-    if current_reality_mode in {"", "stream-up"}:
-        xray_config["xhttp_reality_mode"] = "stream-one"
     xray_config.setdefault("xhttp_tls_mode", "auto")
     _country(xray_config, country)
     if not _usable(xray_config.get("vless_encryption")):
         xray_config["vless_encryption"] = vless_encryption
 
-    if not _usable(xray_public_key) or not _usable(xray_short_id):
-        raise RuntimeError("Активные ключи Xray Reality не переданы в инициализацию")
-    xray_config["public_key"] = xray_public_key
-    xray_config["short_id"] = xray_short_id
-
-    if update_mode:
-        if not _usable(xray_config.get("server_name")):
-            xray_config["server_name"] = _text("SG_SEED_REALITY_SNI")
-        if not _usable(xray_config.get("target")):
-            xray_config["target"] = _text("SG_SEED_REALITY_TARGET")
-    else:
+    if not update_mode:
         xray_config.update(
             {
                 "vless_encryption": vless_encryption,
-                "server_name": _text("SG_SEED_REALITY_SNI"),
-                "target": _text("SG_SEED_REALITY_TARGET"),
-                "public_key": xray_public_key,
-                "short_id": xray_short_id,
-                "reality_tcp_enabled": True,
-                "reality_tcp_port": _port(_text("SG_SEED_XRAY_PORT"), 443),
-                "xhttp_reality_enabled": True,
-                "xhttp_reality_port": 8444,
-                "xhttp_reality_path": "/sg-xhttp-reality",
-                "xhttp_reality_mode": "stream-one",
                 "xhttp_tls_enabled": False,
                 "xhttp_tls_port": 8445,
                 "xhttp_tls_path": "/sg-xhttp-tls",
@@ -166,7 +137,7 @@ def seed_or_migrate() -> None:
                 "anytls_enabled": False,
                 "anytls_port": 9443,
                 "tuic_enabled": False,
-                "tuic_port": 10443,
+                "tuic_port": 10453,
             }
         )
     _save("mihomo", mihomo_host, mihomo_port, mihomo_config)
@@ -175,9 +146,6 @@ def seed_or_migrate() -> None:
         host=xray_host,
         port=xray_port,
         fingerprint=str(xray_config.get("fingerprint") or "firefox"),
-        server_name=str(xray_config.get("server_name") or "bing.com"),
-        public_key=xray_public_key,
-        short_id=xray_short_id,
         vless_encryption=vless_encryption,
     )
 
@@ -185,7 +153,7 @@ def seed_or_migrate() -> None:
     if _text("SG_SEED_CREATE_ADMIN", "1") == "1" and count_clients() == 0:
         admin_client_id = create_client(
             "sg-admin",
-            "xray_reality_tcp,xray_xhttp_reality,amneziawg31,mihomo,sgclient",
+            "amneziawg31,mihomo,sgclient",
         )
         if not admin_client_id:
             raise RuntimeError("Не удалось создать первого клиента sg-admin")

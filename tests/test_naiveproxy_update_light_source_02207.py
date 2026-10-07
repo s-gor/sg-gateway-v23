@@ -21,7 +21,10 @@ def test_wrapper_stages_exact_naiveproxy_hostd_unit() -> None:
     function = _shell_function("stage_naive_hostd_unit")
     assert "${SOURCE_COMMIT}/hostd/systemd/sg-hostd.service" in function
     assert '"$PREFIX/hostd/systemd/sg-hostd.service"' in function
-    assert "ReadWritePaths=-/run/sg-gateway" in function
+    assert "ProtectSystem=false" in function
+    assert "RuntimeDirectoryMode=0777" in function
+    assert "UMask=0000" in function
+    assert "ReadWritePaths=" not in function
     assert "Environment=PYTHONPATH=/opt/sg-gateway:/opt/sg-gateway/hostd" in function
 
 

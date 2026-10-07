@@ -35,7 +35,6 @@ def test_full_uninstaller_removes_all_ports_opened_by_installer():
     for marker in (
         '"80/tcp"',
         '"${XRAY_PORT}/tcp"',
-        '"${XHTTP_REALITY_PORT}/tcp"',
         '"${XHTTP_TLS_PORT}/tcp"',
         '"${AWG_PORT}/udp"',
         '"${HYSTERIA2_PORT}/udp"',

@@ -24,7 +24,7 @@ def install(commands) -> None:
             payload=payload,
         )
 
-    for action in ("sync", "status", "rollback"):
+    for action in ("sync", "status", "rollback", "stop"):
         command = f"naiveproxy.{action}"
         commands._COMMANDS[command] = (
             lambda command=command, action=action: execute(command, action)

@@ -52,14 +52,15 @@ def test_02208_security_owns_page_assets_and_preserves_form_contracts() -> None:
     assert SECURITY.count('method="post"') >= 5
 
 
-def test_02208_security_legacy_styles_no_longer_own_outer_rails() -> None:
+def test_02208_security_uses_shared_outer_frame_and_local_css_only_for_page_specifics() -> None:
     assert not re.search(r"\.secv2-page\s*\{", SECURITY_CSS)
     assert not re.search(r"\.secv2-password-card\s*\{[^}]*margin-top", PASSWORD_CSS, re.S)
-    for selector in (".secv2-page", ".ts2-page-heading", ".ts2-kicker", ".ts2-heading-actions"):
-        assert selector not in FRAME
+
+    for selector in (".secv2-page", ".ts2-page-heading", ".ts2-heading-actions"):
+        assert selector in FRAME
 
     assert PAGE_CSS.exists()
     page_css = PAGE_CSS.read_text(encoding="utf-8")
-    assert '[data-sg-ui-page="security"]' in page_css
-    assert '.sg-ui-security-head' in page_css
-    assert "margin-inline: 0" in page_css
+    assert '[data-sg-ui-page="security"]' not in page_css
+    assert '.sg-ui-security-head h1' in page_css
+    assert '.sg-ui-security-head .sg-ui-actions' in page_css

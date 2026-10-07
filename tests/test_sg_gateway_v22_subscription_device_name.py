@@ -34,8 +34,8 @@ def _load_module(monkeypatch):
 
 def _profile(uri: str) -> dict:
     return {
-        "id": "xray_reality_tcp",
-        "name": "VLESS Reality TCP",
+        "id": "xray_xhttp_tls",
+        "name": "VLESS XHTTP TLS",
         "format": "uri",
         "ready": True,
         "uri": uri,
@@ -52,14 +52,14 @@ def _document() -> dict:
                 "name": "",
                 "primary": True,
                 "enabled": True,
-                "profiles": [_profile("vless://primary@example.test:443?security=reality")],
+                "profiles": [_profile("vless://primary@example.test:443?security=tls")],
             },
             {
                 "id": 8,
                 "name": "Планшет",
                 "primary": False,
                 "enabled": True,
-                "profiles": [_profile("vless://tablet@example.test:443?security=reality")],
+                "profiles": [_profile("vless://tablet@example.test:443?security=tls")],
             },
         ],
     }
@@ -95,8 +95,8 @@ def test_subscription_outputs_omit_primary_name_and_show_added_device_name(monke
 
     assert '"id":7,"name":"","primary":true' in text
     assert '"id":8,"name":"Планшет","primary":false' in text
-    assert labels["primary"] == "Test9 · VLESS Reality TCP"
-    assert labels["tablet"] == "Test9 · Планшет · VLESS Reality TCP"
+    assert labels["primary"] == "Test9-XHTTP-TLS"
+    assert labels["tablet"] == "Test9-Планшет-XHTTP-TLS"
     assert "Основное устройство" not in text
     assert "Основное устройство" not in decoded
 
@@ -130,9 +130,9 @@ def test_sg_subscription_keeps_awg20_awg30_and_awg31_distinct(monkeypatch):
         (item["id"], item["name"], item["config"])
         for item in profiles
     ] == [
-        ("amneziawg", "AmneziaWG 2.0", "config-amneziawg"),
-        ("amneziawg3", "AmneziaWG 3.0", "config-amneziawg3"),
-        ("amneziawg31", "AmneziaWG 3.1", "config-amneziawg31"),
+        ("amneziawg", "AWG", "config-amneziawg"),
+        ("amneziawg3", "AWG3", "config-amneziawg3"),
+        ("amneziawg31", "AWG31", "config-amneziawg31"),
     ]
     assert document["summary"]["profiles_assigned"] == 3
     assert document["summary"]["profiles_ready"] == 3
@@ -154,13 +154,13 @@ def test_native_subscription_profile_names_distinguish_added_devices(monkeypatch
         expires_at=None,
     )
     module.list_devices = lambda _client_id: [primary, tablet]
-    module.device_access_tokens = lambda _device_id: ["xray_reality_tcp"]
+    module.device_access_tokens = lambda _device_id: ["xray_xhttp_tls"]
     module.protocol_ready = lambda *_args, **_kwargs: True
     module.build_protocol_export = lambda _client, _kind, device: SimpleNamespace(
         body=(
-            "vless://primary@example.test:443?security=reality"
+            "vless://primary@example.test:443?security=tls"
             if device.is_primary
-            else "vless://tablet@example.test:443?security=reality"
+            else "vless://tablet@example.test:443?security=tls"
         ),
         media_type="text/plain; charset=utf-8",
     )
@@ -168,8 +168,8 @@ def test_native_subscription_profile_names_distinguish_added_devices(monkeypatch
     client = SimpleNamespace(id=1, name="Test9", enabled=True, expires_at=None)
     document = module.build_sg_subscription_document(client)
 
-    assert document["devices"][0]["profiles"][0]["name"] == "VLESS Reality TCP"
-    assert document["devices"][1]["profiles"][0]["name"] == "Планшет · VLESS Reality TCP"
+    assert document["devices"][0]["profiles"][0]["name"] == "XHTTP-TLS"
+    assert document["devices"][1]["profiles"][0]["name"] == "Планшет-XHTTP-TLS"
 
     decoded = base64.b64decode(module.build_compatible_subscription_body(client)).decode("utf-8")
     labels = [
@@ -178,8 +178,8 @@ def test_native_subscription_profile_names_distinguish_added_devices(monkeypatch
         if line.startswith("vless://")
     ]
     assert labels == [
-        "Test9 · VLESS Reality TCP",
-        "Test9 · Планшет · VLESS Reality TCP",
+        "Test9-XHTTP-TLS",
+        "Test9-Планшет-XHTTP-TLS",
     ]
-    assert "Планшет · Планшет" not in decoded
+    assert "Планшет-Планшет" not in decoded
 

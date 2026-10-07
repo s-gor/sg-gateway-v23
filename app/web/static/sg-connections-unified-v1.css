@@ -1,0 +1,369 @@
+/* RUN34 · unified compact Connections cards */
+body.page-connections .sgc-page {
+  display: grid;
+  gap: 14px;
+}
+
+body.page-connections .sgc-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+body.page-connections .sgc-head h1 {
+  margin: 0 0 6px;
+  color: var(--sg-text);
+  font-size: clamp(34px, 3vw, 46px);
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+body.page-connections .sgc-head p {
+  margin: 0;
+  color: var(--sg-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+body.page-connections .sgc-counters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+body.page-connections .sgc-counters > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  border-radius: 999px;
+  background: var(--sg-panel-soft);
+  color: var(--sg-muted);
+  padding: 0 13px;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+body.page-connections .sgc-counters > span.ok {
+  color: var(--sg-green);
+  background: color-mix(in srgb, var(--sg-green) 10%, var(--sg-panel));
+}
+
+body.page-connections .sgc-counters > span.warn {
+  color: var(--sg-yellow);
+  background: color-mix(in srgb, var(--sg-yellow) 12%, var(--sg-panel));
+}
+
+body.page-connections .sgc-counters b {
+  font-size: 14px;
+  color: currentColor;
+}
+
+body.page-connections .sgc-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.page-connections .sgc-summary article {
+  min-width: 0;
+  min-height: 62px;
+  border: 1px solid var(--sg-line);
+  border-radius: 13px;
+  background: var(--sg-panel);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 15px;
+}
+
+body.page-connections .sgc-summary span {
+  color: var(--sg-muted);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .06em;
+}
+
+body.page-connections .sgc-summary strong {
+  color: var(--sg-text);
+  font-size: 13px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+body.page-connections .sgc-summary strong.ok { color: var(--sg-green); }
+body.page-connections .sgc-summary strong.bad { color: var(--sg-red); }
+body.page-connections .sgc-summary strong.muted { color: var(--sg-muted); }
+
+body.page-connections .sgc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.page-connections .sgc-card {
+  --sgc-tone: var(--sg-yellow);
+  min-width: 0;
+  min-height: 188px;
+  border: 1px solid var(--sg-line);
+  border-radius: 14px;
+  background: var(--sg-panel);
+  padding: 15px;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 9px;
+  transition: border-color .15s ease, opacity .15s ease, transform .15s ease;
+}
+
+body.page-connections .sgc-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--sgc-tone) 45%, var(--sg-line));
+}
+
+body.page-connections .sgc-card.is-ok { --sgc-tone: var(--sg-green); }
+body.page-connections .sgc-card.is-off { --sgc-tone: var(--sg-muted); }
+body.page-connections .sgc-card.is-reserved { --sgc-tone: var(--sg-muted); }
+body.page-connections .sgc-card.is-busy { opacity: .65; pointer-events: none; }
+
+body.page-connections .sgc-card > header,
+body.page-connections .sgc-card > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+body.page-connections .sgc-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+body.page-connections .sgc-engine i {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: var(--sgc-tone);
+}
+
+body.page-connections .sgc-engine span {
+  color: var(--sg-blue);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .055em;
+  white-space: nowrap;
+}
+
+body.page-connections .sgc-transport {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  border-radius: 999px;
+  background: var(--sg-panel-soft);
+  color: var(--sg-muted);
+  padding: 0 9px;
+  font-size: 10px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+body.page-connections .sgc-card h2 {
+  margin: 0;
+  color: var(--sg-text);
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+}
+
+body.page-connections .sgc-card p {
+  margin: 0;
+  align-self: start;
+  color: var(--sg-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+body.page-connections .sgc-state {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 28px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sg-yellow) 12%, var(--sg-panel));
+  color: var(--sg-yellow);
+  padding: 0 9px;
+  font-size: 10px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+body.page-connections .sgc-state.ok {
+  color: var(--sg-green);
+  background: color-mix(in srgb, var(--sg-green) 11%, var(--sg-panel));
+}
+
+body.page-connections .sgc-state.off,
+body.page-connections .sgc-state.reserved {
+  color: var(--sg-muted);
+  background: var(--sg-panel-soft);
+}
+
+body.page-connections .sgc-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+body.page-connections .sgc-switch input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.page-connections .sgc-switch > span {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border: 1px solid var(--sg-line);
+  border-radius: 999px;
+  background: var(--sg-panel-deep);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, opacity .15s ease;
+}
+
+body.page-connections .sgc-switch > span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--sg-muted);
+  transition: transform .15s ease, background .15s ease;
+}
+
+body.page-connections .sgc-switch input:checked + span {
+  border-color: color-mix(in srgb, var(--sg-green) 55%, var(--sg-line));
+  background: color-mix(in srgb, var(--sg-green) 24%, var(--sg-panel));
+}
+
+body.page-connections .sgc-switch input:checked + span::after {
+  transform: translateX(18px);
+  background: var(--sg-green);
+}
+
+body.page-connections .sgc-switch input:disabled + span {
+  cursor: not-allowed;
+  opacity: .42;
+}
+
+@media (max-width: 1180px) {
+  body.page-connections .sgc-grid,
+  body.page-connections .sgc-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  body.page-connections .sgc-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  body.page-connections .sgc-counters { justify-content: flex-start; }
+  body.page-connections .sgc-grid,
+  body.page-connections .sgc-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* WARP lives in Connections; secondary actions stay behind the compact menu. */
+body.page-connections .sgc-card-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+body.page-connections .sgc-more {
+  position: relative;
+}
+
+body.page-connections .sgc-more > summary {
+  width: 34px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--sg-line);
+  border-radius: 9px;
+  background: var(--sg-panel-soft);
+  color: var(--sg-muted);
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .06em;
+}
+
+body.page-connections .sgc-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+body.page-connections .sgc-more[open] > summary {
+  border-color: var(--sg-blue);
+  color: var(--sg-text);
+}
+
+body.page-connections .sgc-more-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: 190px;
+  border: 1px solid var(--sg-line);
+  border-radius: 11px;
+  background: var(--sg-panel);
+  box-shadow: 0 14px 34px rgba(0,0,0,.16);
+  padding: 6px;
+  display: grid;
+  gap: 3px;
+}
+
+body.page-connections .sgc-more-menu form {
+  margin: 0;
+}
+
+body.page-connections .sgc-more-menu :is(a, button) {
+  width: 100%;
+  min-height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sg-text);
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+body.page-connections .sgc-more-menu :is(a, button):hover {
+  background: var(--sg-panel-soft);
+}
+
+body.page-connections .sgc-more-menu button.danger {
+  color: var(--sg-red);
+}

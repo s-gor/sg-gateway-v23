@@ -197,7 +197,7 @@ def test_xray_tls_profile_wakes_up_with_same_restored_uuid(
     device = SimpleNamespace(id=7, name="Primary", is_primary=True, enabled=True)
     config = {
         "uuid": restored_uuid,
-        "profiles": ["reality_tcp", "xhttp_tls"],
+        "profiles": ["xhttp_tls"],
     }
     current = SimpleNamespace(
         enabled=True,
@@ -214,8 +214,8 @@ def test_xray_tls_profile_wakes_up_with_same_restored_uuid(
     tls_ready = {"value": False}
 
     def profile(profile_id: str, xray_state=None):
-        ready = profile_id == "reality_tcp" or tls_ready["value"]
-        port = 443 if profile_id == "xhttp_tls" else 8443
+        ready = tls_ready["value"]
+        port = 8445
         return (
             {"host": "vpn.example.com", "tls_domain": "vpn.example.com"},
             SimpleNamespace(
@@ -242,11 +242,8 @@ def test_xray_tls_profile_wakes_up_with_same_restored_uuid(
         lambda: "vpn.example.com" if tls_ready["value"] else "",
     )
 
-    reality = exports.build_xray_profile_link(client, "reality_tcp", device)
     dormant_tls = exports.build_xray_profile_link(client, "xhttp_tls", device)
 
-    assert reality.body
-    assert restored_uuid in reality.body
     assert dormant_tls.body == ""
 
     tls_ready["value"] = True

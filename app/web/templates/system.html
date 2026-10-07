@@ -24,6 +24,8 @@
 {% set health_label = {'ok':'В норме', 'warning':'Требует внимания', 'error':'Ошибка'}.get(report.health, report.health) %}
 {% set health_class = {'ok':'success', 'warning':'warning', 'error':'danger'}.get(report.health, 'warning') %}
 {% set configured_connections = connections | selectattr('status', 'equalto', 'Configured') | list %}
+{% set health_errors = health_checks | selectattr('status', 'equalto', 'error') | list %}
+{% set health_warnings = health_checks | selectattr('status', 'equalto', 'warning') | list %}
 {% set memory_state = 'critical' if resources.memory.percent >= 97 else 'high' if resources.memory.percent >= 92 else 'warning' if resources.memory.percent >= 85 else 'normal' %}
 {% set memory_label = 'Критично' if resources.memory.percent >= 97 else 'Мало свободной памяти' if resources.memory.percent >= 92 else 'Предупреждение' if resources.memory.percent >= 85 else 'Норма' %}
 {% set disk_state = 'critical' if resources.disk.percent >= 95 else 'high' if resources.disk.percent >= 90 else 'warning' if resources.disk.percent >= 80 else 'normal' %}
@@ -56,7 +58,11 @@
       <div>
         <div class="sv1-summary-label">Состояние системы</div>
         <div class="sv1-summary-value {{ health_class }}">{{ health_label }}</div>
-        <div class="sv1-summary-note">Проверки панели, данных, hostd и подключений</div>
+        <div class="sv1-summary-note" {% if health_errors %}title="{{ health_errors[0].message }}"{% elif health_warnings %}title="{{ health_warnings[0].message }}"{% endif %}>
+          {% if health_errors %}Ошибка: {{ health_errors[0].name }}
+          {% elif health_warnings %}Внимание: {{ health_warnings[0].name }}
+          {% else %}Панель, данные, hostd и подключения в норме{% endif %}
+        </div>
       </div>
     </article>
 
@@ -148,7 +154,7 @@
       </div>
 
       <div class="sv1-memory-breakdown" data-sg-memory-breakdown>
-  <div class="sv1-memory-breakdown-title"><strong>Использование памяти</strong><span>Автообновление: 15 сек</span></div>
+  <div class="sv1-memory-breakdown-title"><strong>Использование памяти</strong><span>Обновление по кнопке</span></div>
 
 </div>
 <div class="sv1-memory-legend">
@@ -215,7 +221,7 @@
   <div class="sv1-disk-breakdown-title">
     <div class="sv1-disk-breakdown-caption">
       <strong>Использование диска</strong>
-      <span data-sg-disk-refresh-status>Автообновление: 60 сек</span>
+      <span data-sg-disk-refresh-status>Обновление по кнопке</span>
     </div>
 
   </div>
@@ -285,7 +291,7 @@
   <div class="sv1-cpu-breakdown-title">
     <div class="sv1-cpu-breakdown-caption">
       <strong>Использование CPU</strong>
-      <span data-sg-cpu-refresh-status>Автообновление: 10 сек</span>
+      <span data-sg-cpu-refresh-status>Обновление по кнопке</span>
     </div>
 
   </div>

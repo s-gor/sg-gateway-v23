@@ -109,13 +109,45 @@ def finalmask_base(value: Any) -> dict[str, Any]:
     return result
 
 
-def ensure_base_has_no_salamander(value: Any) -> dict[str, Any]:
-    base = finalmask_base(value)
-    if _contains_salamander(base):
-        raise SalamanderError(
-            "В базовом FinalMask уже существует управляемый Salamander/Gecko слой. "
-            "SG-Gateway не будет перезаписывать его автоматически."
+def ensure_base_has_no_salamander(value: Any, *, managed: bool = False) -> dict[str, Any]:
+    """Return a base FinalMask safe for SG-managed Salamander/Gecko rendering.
+
+    Historical SG-Gateway builds could persist the already-rendered managed
+    salamander layer back into hysteria2_finalmask. When SG ownership is known
+    (explicit managed flag or private marker), strip that stale managed layer
+    instead of treating it as foreign configuration. Truly unmanaged layers
+    still fail closed.
+    """
+    source = copy.deepcopy(value) if isinstance(value, dict) else value
+    owned = bool(
+        managed
+        or (
+            isinstance(source, dict)
+            and bool(source.get(MANAGED_VARIANT_MARKER))
         )
+    )
+    base = finalmask_base(source)
+    if not _contains_salamander(base):
+        return base
+    if not owned:
+        raise SalamanderError(
+            "В базовом FinalMask уже существует Salamander слой, который не помечен как управляемый SG-Gateway."
+        )
+
+    udp = base.get("udp")
+    if isinstance(udp, list):
+        remaining = [
+            item
+            for item in udp
+            if not (
+                isinstance(item, dict)
+                and str(item.get("type") or "").strip().lower() == SALAMANDER_MODE
+            )
+        ]
+        if remaining:
+            base["udp"] = remaining
+        else:
+            base.pop("udp", None)
     return base
 
 

@@ -30,10 +30,6 @@ def _vless_profile_name(payload: str) -> str:
     transport = str((query.get("type") or [""])[0]).strip().lower()
     security = str((query.get("security") or [""])[0]).strip().lower()
 
-    if transport in {"tcp", "raw"} and security == "reality":
-        return "VLESS Reality TCP"
-    if transport == "xhttp" and security == "reality":
-        return "VLESS XHTTP Reality"
     if transport == "xhttp" and security == "tls":
         return "VLESS XHTTP TLS"
     return "VLESS"

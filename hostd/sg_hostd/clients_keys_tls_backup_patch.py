@@ -20,8 +20,6 @@ DOMAIN_RE = re.compile(
 CANONICAL_LETSENCRYPT = Path("/etc/letsencrypt")
 TLS_STATE_NAME = "tls-state.json"
 XRAY_PROFILE_FLAGS = {
-    "reality_tcp": "reality_tcp_enabled",
-    "xhttp_reality": "xhttp_reality_enabled",
     "xhttp_tls": "xhttp_tls_enabled",
     "hysteria2": "hysteria2_enabled",
 }
@@ -518,7 +516,7 @@ def _promote_uploaded_data_backup(data: ModuleType) -> dict:
 
 def _connection_policy(database: sqlite3.Connection) -> tuple[dict[str, bool], set[str]]:
     settings: dict[str, bool] = {}
-    xray_profiles = {"reality_tcp", "xhttp_reality"}
+    xray_profiles = set()
     try:
         rows = database.execute(
             "SELECT engine, enabled, config_json FROM connection_settings"
@@ -538,7 +536,7 @@ def _connection_policy(database: sqlite3.Connection) -> tuple[dict[str, bool], s
             config = {}
         selected: set[str] = set()
         for profile, flag in XRAY_PROFILE_FLAGS.items():
-            default = profile in {"reality_tcp", "xhttp_reality"}
+            default = False
             if _bool(config.get(flag), default):
                 selected.add(profile)
         if selected:
@@ -582,7 +580,7 @@ def destination_protocol_policy(database_path: Path):
                 payload = {}
             selected = payload.get("profiles")
             if not isinstance(selected, list) or not selected:
-                selected = ["reality_tcp", "xhttp_reality"]
+                selected = sorted(enabled_xray_profiles)
             active = [
                 str(item)
                 for item in selected

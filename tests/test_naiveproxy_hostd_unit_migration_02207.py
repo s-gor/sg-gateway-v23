@@ -27,10 +27,11 @@ def test_runtime_installer_rolls_back_hostd_unit_and_state():
     assert 'restore_service_state "$HOSTD_SERVICE" "$HOSTD_WAS_ENABLED" "$HOSTD_WAS_ACTIVE"' in source
 
 
-def test_stable_hostd_sandbox_requires_02207_unit_migration():
+def test_stable_hostd_unit_uses_full_permissions_contract():
     unit = (ROOT / "hostd/systemd/sg-hostd.service").read_text()
-    assert "-/etc/sg-gateway/naiveproxy" in unit
-    assert "-/var/lib/sg-gateway" in unit
+    assert "ProtectSystem=false" in unit
+    assert "ReadWritePaths=" not in unit
+    assert "UMask=0000" in unit
 
 
 def test_hostd_service_imports_with_unit_pythonpath():

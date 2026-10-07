@@ -81,6 +81,11 @@ CREATE TABLE IF NOT EXISTS operation_log (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS runtime_dirty_engines (
+    engine TEXT PRIMARY KEY,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS runtime_settings_transactions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     engine TEXT NOT NULL,
@@ -138,9 +143,10 @@ DEFAULT_CONNECTIONS = {
         "host": "",
         "port": 443,
         "config_json": (
-            '{"security":"reality","country_code":"nl","type":"tcp","flow":"xtls-rprx-vision",'
-            '"fingerprint":"chrome","server_name":"www.cloudflare.com",'
-            '"public_key":"PLACEHOLDER_REALITY_PUBLIC_KEY","short_id":"PLACEHOLDER_SHORT_ID","vless_encryption":"PLACEHOLDER_VLESS_ENCRYPTION","xhttp_reality_mode":"stream-one","xhttp_tls_mode":"auto"}'
+            '{"country_code":"nl","fingerprint":"chrome",'
+            '"vless_encryption":"PLACEHOLDER_VLESS_ENCRYPTION",'
+            '"xhttp_tls_enabled":false,"xhttp_tls_path":"/sg-xhttp-tls","xhttp_tls_mode":"auto",'
+            '"hysteria2_enabled":false,"hysteria2_obfs_mode":"gecko"}'
         ),
     },
     "mihomo": {
@@ -154,12 +160,28 @@ DEFAULT_CONNECTIONS = {
             '"mieru_user_hint_mandatory":true,'
             '"anytls_enabled":false,"anytls_port":8443,'
             '"anytls_padding_scheme":"",'
-            '"tuic_enabled":false,"tuic_port":10443,'
+            '"tuic_enabled":false,"tuic_port":10453,'
             '"tuic_congestion_controller":"bbr",'
             '"tuic_udp_relay_mode":"native","tuic_alpn":"h3"}'
         ),
     },
 }
+
+
+class ClosingConnection(sqlite3.Connection):
+    """SQLite connection that really closes when used as a context manager.
+
+    sqlite3.Connection.__exit__ commits/rolls back but does not close the file
+    descriptor. SG-Gateway uses `with connect() as connection:` extensively,
+    so the default behavior leaks one descriptor per request until waitress
+    reaches EMFILE ("Too many open files").
+    """
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
 
 
 def get_database_path() -> Path:
@@ -169,7 +191,7 @@ def get_database_path() -> Path:
 def connect() -> sqlite3.Connection:
     database_path = get_database_path()
     database_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(database_path)
+    connection = sqlite3.connect(database_path, factory=ClosingConnection)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection

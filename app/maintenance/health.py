@@ -201,19 +201,12 @@ def _connection_checks() -> list[HealthCheck]:
     )
 
     xray = settings_map["xray"]
-    xray_key = xray.config.get("public_key", "")
-    xray_short_id = xray.config.get("short_id", "")
-    xray_ready = "PLACEHOLDER" not in xray_key and "PLACEHOLDER" not in xray_short_id
     xray_host = run_hostd_command("xray.status")
     checks.append(
         HealthCheck(
-            name="Настройки Xray Reality",
-            status=xray_host.status if xray_ready else "warning",
-            message=(
-                f"{xray.host}:{xray.port}, "
-                f"SNI {xray.config.get('server_name', 'не задано')}; "
-                f"hostd: {xray_host.message}"
-            ),
+            name="Настройки Xray",
+            status=xray_host.status,
+            message=f"{xray.host}:{xray.port}; hostd: {xray_host.message}",
         )
     )
 
