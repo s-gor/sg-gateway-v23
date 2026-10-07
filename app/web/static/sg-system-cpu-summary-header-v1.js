@@ -17,20 +17,5 @@
     }
   }
 
-  let scheduled = false;
-  function schedule() {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(() => {
-      scheduled = false;
-      moveSummaryToHeader();
-    });
-  }
-
   document.addEventListener("DOMContentLoaded", moveSummaryToHeader);
-
-  new MutationObserver(schedule).observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-  });
 })();
