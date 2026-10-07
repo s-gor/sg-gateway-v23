@@ -31,8 +31,6 @@ def _device(device_id: int, name: str, primary: bool) -> Device:
 
 def test_canonical_profile_ids_preserve_v1_order_with_independent_awg_profiles() -> None:
     assert subscription.canonical_profile_ids() == (
-        "xray_reality_tcp",
-        "xray_xhttp_reality",
         "xray_xhttp_tls",
         "xray_hysteria2",
         "amneziawg",
@@ -71,7 +69,7 @@ def test_document_is_client_scoped_multi_device_and_counts_assigned_ready(monkey
     monkeypatch.setattr(subscription, "list_devices", lambda client_id: [primary, phone])
 
     assigned = {
-        101: ["xray_xhttp_reality", "mihomo"],
+        101: ["xray_xhttp_tls", "mihomo"],
         102: ["amneziawg", "tuic"],
     }
     monkeypatch.setattr(
@@ -88,7 +86,7 @@ def test_document_is_client_scoped_multi_device_and_counts_assigned_ready(monkey
     )
 
     exports = {
-        "xray-xhttp-reality": "vless://example",
+        "xray-xhttp-tls": "vless://example",
         "mieru": "mierus://example",
         "amneziawg": "[Interface]\nPrivateKey=x\n",
     }
@@ -113,7 +111,7 @@ def test_document_is_client_scoped_multi_device_and_counts_assigned_ready(monkey
         "profiles_ready": 3,
     }
     assert [item["id"] for item in document["devices"][0]["profiles"]] == [
-        "xray_xhttp_reality",
+        "xray_xhttp_tls",
         "mieru",
     ]
     assert [item["id"] for item in document["devices"][1]["profiles"]] == [
