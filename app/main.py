@@ -873,6 +873,51 @@ def create_app() -> Flask:
     def cascade_peer_live():
         return jsonify(cascade_peer_state_overview())
 
+    # RUN32_OPTIMIZED: lightweight Gateway A state for UI polling.
+    # Keep this endpoint free of template rendering, GeoIP lookup and peer/service
+    # overview calls so the 5s UI refresh cannot overload the panel.
+    def _cascade_live_payload(state=None):
+        current = state if isinstance(state, dict) else cascade_overview()
+        channels = []
+        for item in current.get("channels") or []:
+            if not isinstance(item, dict):
+                continue
+            channels.append(
+                {
+                    "id": str(item.get("id") or ""),
+                    "ready": bool(item.get("ready")),
+                    "active": bool(item.get("active")),
+                    "status": str(item.get("status") or ""),
+                }
+            )
+        available = []
+        for item in current.get("available_channels") or []:
+            if isinstance(item, dict):
+                channel_id = str(item.get("id") or "")
+            else:
+                channel_id = str(item or "")
+            if channel_id:
+                available.append(channel_id)
+        return {
+            "active_channel": str(current.get("active_channel") or ""),
+            "selected_channels": [
+                str(item) for item in (current.get("selected_channels") or []) if item
+            ],
+            "priority": [
+                str(item) for item in (current.get("priority") or []) if item
+            ],
+            "available_channels": available,
+            "ready_count": int(current.get("ready_count") or 0),
+            "required_count": int(current.get("required_count") or 0),
+            "enabled": bool(current.get("enabled")),
+            "configured": bool(current.get("configured")),
+            "channels": channels,
+        }
+
+    @app.get("/cascade/live-state")
+    def cascade_live_state():
+        return jsonify({"ok": True, "state": _cascade_live_payload()})
+
     @app.post("/cascade/save")
     def cascade_save():
         raw = str(request.form.get("outbound_json") or "").strip()
@@ -977,16 +1022,29 @@ def create_app() -> Flask:
 
     @app.post("/cascade/refresh-channels")
     def cascade_refresh_channels():
+        ajax = str(request.headers.get("X-Requested-With") or "") == "SG-Cascade-Ajax"
         try:
             current = cascade_overview()
             document = fetch_cascade_peer_bundle(current.get("peer_control") or {})
             result = refresh_cascade_from_bundle(document)
-            flash(
-                f"Gateway A: список каналов обновлён с Gateway B. Доступно: {len(result.get('available_channels') or [])}/9.",
-                "success",
+            message = (
+                "Gateway A: список каналов обновлён с Gateway B. "
+                f"Доступно: {len(result.get('available_channels') or [])}/9."
             )
+            if ajax:
+                return jsonify(
+                    {
+                        "ok": True,
+                        "message": message,
+                        "state": _cascade_live_payload(result),
+                    }
+                )
+            flash(message, "success")
         except (ValueError, CascadeError) as exc:
-            flash(f"Каналы Gateway B не обновлены: {exc}", "error")
+            message = f"Каналы Gateway B не обновлены: {exc}"
+            if ajax:
+                return jsonify({"ok": False, "error": message}), 409
+            flash(message, "error")
         return redirect(url_for("cascade"))
 
     @app.post("/cascade/import")
@@ -1057,6 +1115,7 @@ def create_app() -> Flask:
 
     @app.post("/cascade/mode")
     def cascade_mode():
+        ajax = str(request.headers.get("X-Requested-With") or "") == "SG-Cascade-Ajax"
         try:
             raw_channels = str(request.form.get("channels_order") or "").strip()
             selected = [
@@ -1079,9 +1138,21 @@ def create_app() -> Flask:
                 priority=priority or None,
             )
             push_cascade_peer_state(result)
-            flash("Настройки Cascade сохранены.", "success")
+            message = "Настройки Cascade сохранены."
+            if ajax:
+                return jsonify(
+                    {
+                        "ok": True,
+                        "message": message,
+                        "state": _cascade_live_payload(result),
+                    }
+                )
+            flash(message, "success")
         except CascadeError as exc:
-            flash(f"Настройки Cascade не сохранены: {exc}", "error")
+            message = f"Настройки Cascade не сохранены: {exc}"
+            if ajax:
+                return jsonify({"ok": False, "error": message}), 409
+            flash(message, "error")
         return redirect(url_for("cascade"))
 
     @app.post("/cascade/test")
