@@ -25,7 +25,7 @@ from app.net import format_host, format_host_port
 
 from app.security.tls import overview as tls_overview
 from app.single_edge import ANYTLS_ALPN, PUBLIC_TCP_PORT, PUBLIC_UDP_PORT
-from app.xray.profiles import REALITY_TCP_FLOW, overview as xray_profiles_overview
+from app.xray.profiles import VLESS_VISION_FLOW, overview as xray_profiles_overview
 from app.xray.xmux import XmuxError, effective_client_extra
 from app.xray.settings_transactions import pending as pending_settings_transaction
 
@@ -546,7 +546,7 @@ def build_xray_profile_link(
             query_values = {
                     "type": "xhttp",
                     "security": "tls",
-                    "flow": REALITY_TCP_FLOW,
+                    "flow": VLESS_VISION_FLOW,
                     "encryption": vless_encryption,
                     "fp": fingerprint,
                     "sni": domain,
