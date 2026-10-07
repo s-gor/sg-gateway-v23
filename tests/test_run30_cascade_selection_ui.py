@@ -32,7 +32,8 @@ def test_cascade_readiness_refresh_matches_system_partial_refresh_pattern() -> N
     assert 'fetch(url.toString(), {' in JS
     assert '"X-Requested-With": "SG-Cascade-Refresh"' in JS
     assert 'live.innerHTML = fresh.innerHTML;' in JS
-    assert 'window.setInterval(() => refreshReadiness(false), 15000);' in JS
+    assert 'window.setInterval' not in JS
+    assert 'refreshReadiness(true);' in JS
     assert "window.location.reload" not in JS
 
 
