@@ -285,3 +285,85 @@ body.page-connections .sgc-switch input:disabled + span {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* WARP lives in Connections; secondary actions stay behind the compact menu. */
+body.page-connections .sgc-card-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+body.page-connections .sgc-more {
+  position: relative;
+}
+
+body.page-connections .sgc-more > summary {
+  width: 34px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--sg-line);
+  border-radius: 9px;
+  background: var(--sg-panel-soft);
+  color: var(--sg-muted);
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .06em;
+}
+
+body.page-connections .sgc-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+body.page-connections .sgc-more[open] > summary {
+  border-color: var(--sg-blue);
+  color: var(--sg-text);
+}
+
+body.page-connections .sgc-more-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: 190px;
+  border: 1px solid var(--sg-line);
+  border-radius: 11px;
+  background: var(--sg-panel);
+  box-shadow: 0 14px 34px rgba(0,0,0,.16);
+  padding: 6px;
+  display: grid;
+  gap: 3px;
+}
+
+body.page-connections .sgc-more-menu form {
+  margin: 0;
+}
+
+body.page-connections .sgc-more-menu :is(a, button) {
+  width: 100%;
+  min-height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sg-text);
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+body.page-connections .sgc-more-menu :is(a, button):hover {
+  background: var(--sg-panel-soft);
+}
+
+body.page-connections .sgc-more-menu button.danger {
+  color: var(--sg-red);
+}
