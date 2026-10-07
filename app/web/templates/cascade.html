@@ -13,8 +13,6 @@
 {% set ctest = cascade.last_test or {} %}
 {% set cascade_role = cascade.role %}
 {% set priority_names = {
-  'reality_tcp':'Reality TCP',
-  'xhttp_reality':'XHTTP Reality',
   'awg31':'AmneziaWG 3.1',
   'mieru':'Mieru',
   'xhttp_tls':'XHTTP TLS',
@@ -25,8 +23,6 @@
   'sgnet':'SG-Net'
 } %}
 {% set cascade_catalog = [
-  ('reality_tcp','Reality TCP','XRAY','base'),
-  ('xhttp_reality','XHTTP Reality','XRAY','base'),
   ('awg31','AmneziaWG 3.1','AWG','base'),
   ('mieru','Mieru','MIHOMO','base'),
   ('xhttp_tls','XHTTP TLS','XRAY','tls'),
@@ -338,7 +334,7 @@
                          value="{{ cascade.priority | join(',') }}"
                          data-cascade-grid-priority>
 
-                  {% set grid_left = ['awg31','reality_tcp','xhttp_reality','mieru',none,none] %}
+                  {% set grid_left = ['awg31','mieru','xhttp_tls','hysteria2',none,none] %}
                   {% set grid_right = ['anytls','tuic','naiveproxy','xhttp_tls','hysteria2','sgnet'] %}
 
                   <div class="cs-grid12-columns">
