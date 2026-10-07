@@ -108,9 +108,9 @@ def normalize_outbound(document: object) -> dict:
 
 
 CHANNEL_IDS = tuple(item[0] for item in CHANNEL_SPECS)
-DEFAULT_PRIORITY = ["awg31", "reality_tcp", "xhttp_reality", "mieru"] + [
+DEFAULT_PRIORITY = ["awg31", "mieru", "xhttp_tls", "hysteria2"] + [
     item for item in CHANNEL_IDS
-    if item not in {"awg31", "reality_tcp", "xhttp_reality", "mieru"}
+    if item not in {"awg31", "mieru", "xhttp_tls", "hysteria2"}
 ]
 
 
@@ -128,7 +128,7 @@ def _selected_channel_ids(state: dict | None = None) -> list[str]:
     channels = _channel_map(payload)
     configured = [item for item in DEFAULT_PRIORITY if item in channels]
     return configured[:4] or list(DEFAULT_PRIORITY[:4])
-XRAY_ROUTABLE_CHANNELS = {"reality_tcp", "xhttp_reality"}
+XRAY_ROUTABLE_CHANNELS = {"xhttp_tls", "hysteria2"}
 SIDECAR_SOCKS_PORT = 10490
 VALID_MODES = {"auto", "manual", "priority"}
 VALID_ROLES = {"client", "exit"}
