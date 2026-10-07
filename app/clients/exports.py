@@ -741,8 +741,6 @@ def protocol_engine(kind: str) -> str:
         "amneziawg31": "amneziawg31",
         "amneziawg31-uri": "amneziawg31",
         "xray": "xray",
-        "xray-reality-tcp": "xray",
-        "xray-xhttp-reality": "xray",
         "xray-xhttp-tls": "xray",
         "hysteria2": "xray",
         "mieru": "mihomo",
