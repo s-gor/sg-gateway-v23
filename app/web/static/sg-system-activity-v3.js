@@ -32,5 +32,5 @@ const apply=(data)=>{
  if(Array.isArray(data.hourly))data.hourly.slice(-24).forEach((item,index)=>{const bar=bars[index];if(!bar)return;bar.style.setProperty("--sa2-level",`${Math.max(0,Number(item.level)||0)}%`);bar.dataset.title=`${item.label} · ${item.total_text}`});
 };
 async function tick(){if(running||document.hidden||!url)return;running=true;try{const response=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"});if(!response.ok)throw new Error(String(response.status));apply(await response.json())}catch(_){set("updated","ожидание")}finally{running=false}}
-tick();window.setInterval(tick,15000);
+tick();window.setInterval(tick,30000);
 })();
