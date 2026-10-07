@@ -143,9 +143,10 @@ DEFAULT_CONNECTIONS = {
         "host": "",
         "port": 443,
         "config_json": (
-            '{"security":"reality","country_code":"nl","type":"tcp","flow":"xtls-rprx-vision",'
-            '"fingerprint":"chrome","server_name":"www.cloudflare.com",'
-            '"public_key":"PLACEHOLDER_REALITY_PUBLIC_KEY","short_id":"PLACEHOLDER_SHORT_ID","vless_encryption":"PLACEHOLDER_VLESS_ENCRYPTION","xhttp_reality_mode":"stream-one","xhttp_tls_mode":"auto"}'
+            '{"country_code":"nl","fingerprint":"chrome",'
+            '"vless_encryption":"PLACEHOLDER_VLESS_ENCRYPTION",'
+            '"xhttp_tls_enabled":false,"xhttp_tls_path":"/sg-xhttp-tls","xhttp_tls_mode":"auto",'
+            '"hysteria2_enabled":false,"hysteria2_obfs_mode":"gecko"}'
         ),
     },
     "mihomo": {
@@ -159,7 +160,7 @@ DEFAULT_CONNECTIONS = {
             '"mieru_user_hint_mandatory":true,'
             '"anytls_enabled":false,"anytls_port":8443,'
             '"anytls_padding_scheme":"",'
-            '"tuic_enabled":false,"tuic_port":10443,'
+            '"tuic_enabled":false,"tuic_port":10453,'
             '"tuic_congestion_controller":"bbr",'
             '"tuic_udp_relay_mode":"native","tuic_alpn":"h3"}'
         ),
