@@ -80,8 +80,8 @@ def test_2301_full_uninstall_stops_only_known_sg_tcpdump_diagnostic():
     assert '"-ni"' in source
     assert '"any"' in source
     assert '"tcp port 443"' in source
-    assert '"tcp port 10443"' in source
-    assert '"tcp port 10444"' in source
+    assert '"tcp port 10443"' not in source
+    assert '"tcp port 10444"' not in source
     assert "Never kill arbitrary tcpdump sessions" in source
     assert "stop_known_sg_diagnostics" in source[source.index("stop_runtime(){"):]
 
