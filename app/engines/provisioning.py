@@ -9,7 +9,6 @@ import uuid
 
 from app.connections.settings import get_connection_settings
 from app.security.tls import overview as tls_overview
-from app.xray.profiles import REALITY_TCP_FLOW
 
 
 ANYTLS_PORT = 9443
@@ -164,15 +163,9 @@ def build_engine_config(
             "hysteria_auth": secrets.token_urlsafe(24),
             "host": settings.host,
             "port": settings.port,
-            "security": settings.config.get("security", "reality"),
-            "type": settings.config.get("type", "tcp"),
-            "flow": settings.config.get("flow", REALITY_TCP_FLOW),
             "fingerprint": settings.config.get("fingerprint", "firefox"),
-            "server_name": settings.config.get("server_name", "bing.com"),
-            "public_key": settings.config.get("public_key", ""),
-            "short_id": settings.config.get("short_id", ""),
             "vless_encryption": settings.config.get("vless_encryption", ""),
-            "profiles": ["reality_tcp", "xhttp_reality"],
+            "profiles": ["xhttp_tls", "hysteria2"],
         }
         return user_id, json.dumps(
             payload,
