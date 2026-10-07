@@ -1,20 +1,13 @@
 from pathlib import Path
 
-from app.panel.app import create_app
+import importlib
+
+import pytest
+from werkzeug.security import generate_password_hash
 
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB24 = ROOT / "app" / "web24"
-
-
-def _login(client):
-    from app.config import load_config
-    from werkzeug.security import generate_password_hash
-
-    app = client.application
-    # Test app may have no configured hash in local CI; use the same session flag as auth guard.
-    with client.session_transaction() as session:
-        session["sg_admin"] = True
 
 
 def test_web24_is_isolated_from_legacy_backend():
@@ -37,11 +30,15 @@ def test_web24_is_isolated_from_legacy_backend():
                 assert marker not in text, f"{marker!r} leaked into {path}"
 
 
-def test_clients_uses_web24_template_and_assets():
-    app = create_app()
+def test_clients_uses_web24_template_and_assets(monkeypatch, tmp_path):
+    monkeypatch.setenv("SG_GATEWAY_SECRET_KEY", "test-secret-web24")
+    monkeypatch.setenv("SG_GATEWAY_ADMIN_PASSWORD_HASH", generate_password_hash("12345678"))
+    monkeypatch.setenv("SG_GATEWAY_DATA_DIR", str(tmp_path))
+    module = importlib.import_module("app.panel.app")
+    app = module.create_app()
     app.config.update(TESTING=True)
     client = app.test_client()
-    _login(client)
+    assert client.post("/login", data={"password": "12345678"}).status_code in (302, 303)
 
     response = client.get("/clients")
     assert response.status_code == 200
