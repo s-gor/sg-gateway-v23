@@ -73,6 +73,7 @@ def test_run22_runtime_default_mode_is_priority(tmp_path, monkeypatch):
                 "payload": payloads[channel_id],
             }
             for channel_id, title, kind, engine in bundle.CHANNEL_SPECS
+            if channel_id in payloads
         ],
     }
 
