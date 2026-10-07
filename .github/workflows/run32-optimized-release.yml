@@ -1,0 +1,141 @@
+name: SG-Gateway RUN32 Optimized
+
+on:
+  push:
+    branches: [fix/run32-optimized-stable]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Guard RUN31 baseline scope
+        run: |
+          python - <<'PY'
+          import subprocess
+          base = "eb0b119625ed7279d0912e8200259201419f7eed"
+          allowed = {
+              ".github/workflows/run32-optimized-release.yml",
+              "SOURCE-SHA256SUMS",
+              "app/main.py",
+              "app/web/static/sg-cascade-v23-02.js",
+              "app/web/static/sg-ui-cascade-v23-02.css",
+              "app/web/templates/cascade.html",
+              "tests/test_run32_optimized_ajax.py",
+          }
+          changed = set(subprocess.check_output(
+              ["git", "diff", "--name-only", base + "..HEAD"], text=True
+          ).splitlines())
+          unexpected = sorted(changed - allowed)
+          if unexpected:
+              raise SystemExit("unexpected RUN32 changes: " + ", ".join(unexpected))
+          print("RUN32 scope OK:", *sorted(changed), sep="\n  ")
+          PY
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Python syntax
+        run: |
+          python -B - <<'PY'
+          from pathlib import Path
+          files = (
+              list(Path("app").rglob("*.py"))
+              + list(Path("engines").rglob("*.py"))
+              + list(Path("hostd").rglob("*.py"))
+              + list(Path("tests").rglob("*.py"))
+          )
+          for path in files:
+              compile(path.read_text(encoding="utf-8"), str(path), "exec")
+          print("syntax ok:", len(files))
+          PY
+
+      - name: JavaScript syntax
+        run: node --check app/web/static/sg-cascade-v23-02.js
+
+      - name: Verify source integrity
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, re, subprocess
+
+          rows = Path("SOURCE-SHA256SUMS").read_text(encoding="utf-8").splitlines()
+          listed = {}
+          for line_no, raw in enumerate(rows, 1):
+              if not raw.strip():
+                  continue
+              match = re.fullmatch(r"([0-9a-f]{64})  (.+)", raw)
+              if not match:
+                  raise SystemExit(f"invalid checksum line {line_no}: {raw!r}")
+              digest, rel = match.groups()
+              path = Path(rel)
+              if not path.is_file():
+                  raise SystemExit(f"missing checksummed file: {rel}")
+              actual = hashlib.sha256(path.read_bytes()).hexdigest()
+              if actual != digest:
+                  raise SystemExit(f"checksum mismatch: {rel}")
+              listed[rel] = digest
+
+          tracked = set(subprocess.check_output(["git", "ls-files"], text=True).splitlines())
+          expected = {
+              rel for rel in tracked
+              if rel != "SOURCE-SHA256SUMS"
+              and not rel.startswith(".github/workflows/")
+          }
+          if set(listed) != expected:
+              missing = sorted(expected - set(listed))
+              stale = sorted(set(listed) - expected)
+              raise SystemExit(
+                  f"checksum inventory mismatch; missing={missing[:20]} stale={stale[:20]}"
+              )
+          print("source integrity ok:", len(listed))
+          PY
+
+      - name: Lock VLESS and Cascade RUN31 contracts
+        run: |
+          python -m pytest -q             tests/test_run32_optimized_ajax.py             tests/test_run30_cascade_selection_ui.py             tests/test_2302_cascade_ui.py             tests/test_2303_cascade_grid12_run22.py             tests/test_2303_cascade_live_gateway_b.py             tests/test_2303_cascade_runtime21.py
+
+      - name: Run complete test suite
+        run: python -m pytest -q tests
+
+      - name: Set up Python 3.14 for protected release
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build protected RUN32A
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+        run: |
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 32A-SG-Gateway-0.1.0-023.03-CASCADE-AJAX-STABLE.run
+          chmod +x 32A-SG-Gateway-0.1.0-023.03-CASCADE-AJAX-STABLE.run
+          ./32A-SG-Gateway-0.1.0-023.03-CASCADE-AJAX-STABLE.run --verify-only
+          sha256sum 32A-SG-Gateway-0.1.0-023.03-CASCADE-AJAX-STABLE.run > 32A-SG-Gateway-0.1.0-023.03-CASCADE-AJAX-STABLE-SHA256.txt
+          cat 32A-SG-Gateway-0.1.0-023.03-CASCADE-AJAX-STABLE-SHA256.txt
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete run32a-cascade-ajax-stable --cleanup-tag -y || true
+          gh release create run32a-cascade-ajax-stable             --target "${GITHUB_SHA}"             --title "SG-Gateway 23.03 RUN32A Cascade AJAX Stable"             --notes "RUN31 baseline preserved. VLESS Reality TCP and XHTTP Reality retained. RUN32 AJAX is optimized: lightweight live JSON endpoint, structured save/refresh errors, no 5-second full-page polling, full-suite verification before release."             32A-SG-Gateway-0.1.0-023.03-CASCADE-AJAX-STABLE.run             32A-SG-Gateway-0.1.0-023.03-CASCADE-AJAX-STABLE-SHA256.txt
