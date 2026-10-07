@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from app.db import connect, init_db
 from app.engines.provisioning import build_engine_config
 from app.maintenance.operations import log_operation
-from app.security.tls import overview as tls_overview
 
 
 MAX_CLIENT_NAME_LENGTH = 80
@@ -220,9 +219,6 @@ def _parse_access(access: str) -> tuple[list[str], list[str], list[str]]:
 def _validate_access(engines: list[str], raw_tokens: list[str]) -> str | None:
     if not engines:
         return "Не выбран ни один протокол"
-    if TLS_PROTOCOL_TOKENS & set(raw_tokens):
-        if not bool(tls_overview().get("https_ready")):
-            return "TLS-протоколы требуют настроенного HTTPS в Security"
     sources = {"xray", "mihomo", "anytls", "tuic"}
     if "sgclient" in engines and not (sources & set(engines)):
         return "SG Client требует хотя бы один ссылочный протокол"
