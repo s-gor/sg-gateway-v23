@@ -88,7 +88,7 @@ def test_database_migration_is_additive_and_idempotent(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     init_db()
     settings = get_connection_settings("xray")
-    assert settings.config["hysteria2_obfs_mode"] == "none"
+    assert settings.config["hysteria2_obfs_mode"] == "gecko"
     assert settings.config["hysteria2_obfs_password"] is None
     before = json.dumps(settings.config, ensure_ascii=False, sort_keys=True)
     init_db()
@@ -108,7 +108,7 @@ def test_settings_transaction_rolls_back_and_commits(tmp_path, monkeypatch):
     assert pending("xray").id == transaction.id
     assert get_connection_settings("xray").config["hysteria2_obfs_mode"] == "salamander"
     assert rollback(transaction.id)
-    assert get_connection_settings("xray").config["hysteria2_obfs_mode"] == "none"
+    assert get_connection_settings("xray").config["hysteria2_obfs_mode"] == "gecko"
 
     transaction = begin("xray", "203.0.113.40", 443, candidate)
     assert commit(transaction.id)
