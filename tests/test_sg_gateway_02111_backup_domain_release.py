@@ -222,8 +222,8 @@ def test_restore_never_overwrites_live_operation_job_files() -> None:
 def test_restore_https_bootstrap_can_defer_xray_check() -> None:
     access = text("deploy/configure-panel-access.sh")
     runtime = text("hostd/sg_hostd/full_backup_runtime.py")
-    assert "SG_GATEWAY_02111_RESTORE_HTTPS_BOOTSTRAP_FIX" in access
-    assert 'SG_GATEWAY_HTTPS_DEFER_XRAY_CHECK' in access
+    assert "SG_GATEWAY_02111_RESTORE_HTTPS_BOOTSTRAP_FIX" in runtime
+    assert 'SG_GATEWAY_HTTPS_DEFER_XRAY_CHECK' not in access
     assert 'env["SG_GATEWAY_HTTPS_DEFER_XRAY_CHECK"] = "1"' in runtime
     assert "allow_xray_inactive=True" in runtime
     assert "allow_xray_inactive=False" in runtime
