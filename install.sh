@@ -1125,7 +1125,7 @@ for item in rows:
     old_uuid=str(item.get('uuid') or '').strip()
     if not name or not old_uuid:
         continue
-    client_id=create_client(name,'xray_reality_tcp,xray_xhttp_reality,sgclient')
+    client_id=create_client(name,'xray_xhttp_tls,xray_hysteria2,sgclient')
     if not client_id:
         raise RuntimeError(f'Не удалось восстановить клиента {name}')
     device=get_primary_device(client_id)
