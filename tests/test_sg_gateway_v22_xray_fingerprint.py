@@ -24,20 +24,15 @@ EXPECTED = (
 def _base_config(fingerprint: str = "firefox") -> dict:
     return {
         "fingerprint": fingerprint,
-        "reality_tcp_enabled": True,
-        "reality_tcp_port": 443,
-        "xhttp_reality_enabled": False,
-        "xhttp_reality_port": 8444,
-        "xhttp_reality_path": "/sg-xhttp-reality",
-        "xhttp_reality_mode": "stream-one",
-        "xhttp_tls_enabled": False,
-        "xhttp_tls_port": 8445,
+        "xhttp_tls_enabled": True,
+        "xhttp_tls_port": 10445,
         "xhttp_tls_path": "/sg-xhttp-tls",
         "xhttp_tls_mode": "auto",
         "hysteria2_enabled": False,
-        "hysteria2_port": 8446,
-        "hysteria2_obfs_mode": "none",
+        "hysteria2_port": 443,
+        "hysteria2_obfs_mode": "gecko",
         "hysteria2_finalmask": {},
+        "vless_encryption": "mlkem768x25519plus.native/xorpub/random.5min.0rtt",
     }
 
 
@@ -45,16 +40,10 @@ def _form(fingerprint: str) -> dict:
     return {
         "host": "203.0.113.10",
         "fingerprint": fingerprint,
-        "reality_tcp_enabled": "1",
-        "reality_tcp_port": "443",
-        "xhttp_reality_port": "8444",
-        "xhttp_reality_path": "/sg-xhttp-reality",
-        "xhttp_reality_mode": "stream-one",
-        "xhttp_tls_port": "8445",
+        "xhttp_tls_enabled": "1",
         "xhttp_tls_path": "/sg-xhttp-tls",
         "xhttp_tls_mode": "auto",
-        "hysteria2_port": "8446",
-        "hysteria2_obfs_mode": "none",
+        "hysteria2_obfs_mode": "gecko",
     }
 
 
@@ -63,7 +52,7 @@ def _patch_config(monkeypatch, fingerprint: str = "firefox") -> None:
     monkeypatch.setattr(
         profiles,
         "_config",
-        lambda: (settings, _base_config(fingerprint), {"https_ready": False}),
+        lambda: (settings, _base_config(fingerprint), {"https_ready": True}),
     )
 
 
