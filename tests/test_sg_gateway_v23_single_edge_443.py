@@ -8,44 +8,43 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_xray_tcp_profiles_have_private_unique_backends_and_public_443():
     values = _values({}, 443)
-    assert values["reality_tcp_port"] == 10443
-    assert values["xhttp_reality_port"] == 10444
     assert values["xhttp_tls_port"] == 10445
     assert values["hysteria2_port"] == 443
+    assert "reality_tcp_port" not in values
+    assert "xhttp_reality_port" not in values
 
 
 def test_xray_runtime_binds_all_single_edge_tcp_backends_to_loopback():
     text = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")
-    reality = text.split('if "reality_tcp" in enabled_profiles:', 1)[1].split('if "xhttp_reality" in enabled_profiles:', 1)[0]
-    xhttp_reality = text.split('if "xhttp_reality" in enabled_profiles:', 1)[1].split('tls_needed =', 1)[0]
     xhttp_tls = text.split('if "xhttp_tls" in enabled_profiles:', 1)[1].split('if "hysteria2" in enabled_profiles:', 1)[0]
-    assert 'port=profile.port' in reality
-    assert 'listen="127.0.0.1"' in reality
-    assert 'listen="127.0.0.1"' in xhttp_reality
+    hysteria2 = text.split('if "hysteria2" in enabled_profiles:', 1)[1].split('try:\n        from app.routing.runtime', 1)[0]
     assert '"listen": "127.0.0.1"' in xhttp_tls
-    assert 'listen=public_listen' not in xhttp_reality
+    assert '"listen": "127.0.0.1"' in hysteria2
     assert '"listen": tcp_listen' not in xhttp_tls
-    assert 'public_listen = "::"' in text
+    assert 'reality_tcp' not in text
+    assert 'xhttp_reality' not in text
 
 
-def test_xhttp_reality_uses_router_sni_contract_end_to_end():
+def test_xhttp_tls_uses_public_tls_domain_and_public_443_exports():
     runtime = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")
     exports = (ROOT / "app/clients/exports.py").read_text(encoding="utf-8")
-    assert "dest=XHTTP_REALITY_DEFAULT_TARGET" in runtime
-    assert "server_name=XHTTP_REALITY_DEFAULT_SNI" in runtime
-    assert "server_name=XHTTP_REALITY_DEFAULT_SNI" in exports
+    assert '"sg-vless-xhttp-tls"' in runtime
+    assert '"listen": "127.0.0.1"' in runtime
+    assert "_working_tls_domain()" in exports
     assert "PUBLIC_TCP_PORT" in exports
-    assert "XHTTP_REALITY_DEFAULT_SNI" in exports
+    assert "xray_xhttp_tls" in exports
+    assert "xhttp_reality" not in runtime
 
 
 def test_installer_owns_one_public_tcp_443_edge_and_no_secondary_tcp_ingress():
     text = (ROOT / "install.sh").read_text(encoding="utf-8")
-    assert 'XHTTP_REALITY_PORT="10444"' in text
     assert 'XHTTP_TLS_PORT="10445"' in text
     assert 'NAIVEPROXY_INTERNAL_PORT="10447"' in text
     assert text.count('listen 443 reuseport;') == 1
-    assert 'default 127.0.0.1:${REALITY_INTERNAL_PORT};' in text
+    assert 'default 127.0.0.1:${PLACEHOLDER_TLS_INTERNAL_PORT};' in text
     assert '"${PANEL_PORT}/tcp" "443/tcp" "443/udp"' in text
+    assert 'XHTTP_REALITY_PORT=' not in text
+    assert 'REALITY_INTERNAL_PORT=' not in text
     assert '8444/tcp' not in text
     assert '8445/tcp' not in text
     assert '9443/tcp' not in text
@@ -82,11 +81,13 @@ def test_naiveproxy_backend_is_loopback_and_export_is_public_443():
     assert ":10447" not in uri
 
 
-def test_single_edge_router_has_deterministic_sni_routes_and_reality_fallback():
+def test_single_edge_router_has_deterministic_tls_routes_and_placeholder_fallback():
     text = (ROOT / "install.sh").read_text(encoding="utf-8")
     assert '$ssl_preread_server_name' in text
-    assert 'SG_GATEWAY_XHTTP_REALITY_SNI' in text
     assert 'SG_GATEWAY_TLS_EDGE_SNI' in text
+    assert '${SG_GATEWAY_TLS_EDGE_ROUTE}' in text
+    assert 'default 127.0.0.1:${PLACEHOLDER_TLS_INTERNAL_PORT};' in text
+    assert 'SG_GATEWAY_XHTTP_REALITY_SNI' not in text
     assert 'ssl_preread on;' in text
 
 
