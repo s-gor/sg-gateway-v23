@@ -179,7 +179,7 @@
           <strong>OpenWrt · HomeProxy SUB</strong>
           {% if subscription and subscription.status == 'applied' and subscription.payload %}
           <span>Подписка устройства для HomeProxy-совместимых клиентов.</span>
-          <small>Legacy Base64: VLESS Reality TCP · Hysteria2 · AnyTLS · TUIC v5 — только выбранные и готовые.</small>
+          <small>Legacy Base64: XHTTP TLS · Hysteria2 · AnyTLS · TUIC v5 — только выбранные и готовые.</small>
           {% else %}
           <span>Подписка ещё не создана.</span>
           {% endif %}
@@ -212,7 +212,7 @@
           <strong>Keenetic · Xkeen UI SUB</strong>
           {% if keenetic_subscription %}
           <span>Персональная подписка устройства для Xkeen UI.</span>
-          <small>Только готовые VLESS: Reality TCP · XHTTP Reality · XHTTP TLS.</small>
+          <small>Только готовые Xray-профили: XHTTP TLS · Hysteria 2.</small>
           {% else %}
           <span>Подписка недоступна для отключённого устройства.</span>
           {% endif %}
@@ -322,7 +322,7 @@
     <section class="dv16-recommended">
       <div>
         <strong>Рекомендуемый набор уже выбран</strong>
-        <span>VLESS Reality TCP, Mieru для SG Client и персональная SUB.</span>
+        <span>XHTTP TLS, Hysteria 2 и персональная SUB.</span>
       </div>
     </section>
 
@@ -333,7 +333,7 @@
         {% for profile in xray_profiles.profiles %}
         {% set token = 'xray_' ~ profile.id %}
         <label class="dv16-protocol {{ 'is-locked' if not profile.ready else '' }}">
-          <input type="checkbox" name="protocols" value="{{ token }}" {% if profile.ready and profile.id == 'reality_tcp' %}checked{% elif not profile.ready %}disabled{% endif %}>
+          <input type="checkbox" name="protocols" value="{{ token }}" {% if profile.ready and profile.id == 'xhttp_tls' %}checked{% elif not profile.ready %}disabled{% endif %}>
           <span><strong>{{ profile.title }}</strong><small>{% if profile.ready %}Доступен{% elif profile.tls_required %}Нужен HTTPS{% else %}Сначала включите профиль в Connections{% endif %}</small></span>
         </label>
         {% endfor %}
