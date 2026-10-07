@@ -29,7 +29,7 @@ from app.single_edge import (
     TUIC_UDP_INTERNAL_PORT,
 )
 from app.xray.encryption import VlessEncryptionError, normalize_pair
-from app.xray.profiles import REALITY_TCP_FLOW, XRAY_MINIMUM_VERSION, overview as xray_profiles_overview
+from app.xray.profiles import VLESS_VISION_FLOW, XRAY_MINIMUM_VERSION, overview as xray_profiles_overview
 from app.xray.salamander import SalamanderError, merge_finalmask
 from app.xray.settings_transactions import begin as begin_settings_transaction, commit as commit_settings_transaction, pending as pending_settings_transaction, rollback as rollback_settings_transaction, update_candidate_config as update_settings_candidate_config
 from app.maintenance.udp443_compat import normalise_hysteria2_config
@@ -1056,7 +1056,7 @@ def _render_xray_config(rows) -> str:
                 )
             elif profile_id == "xhttp_tls":
                 grouped[profile_id].append(
-                    {"id": user_id, "email": email, "flow": REALITY_TCP_FLOW}
+                    {"id": user_id, "email": email, "flow": VLESS_VISION_FLOW}
                 )
             else:
                 grouped[profile_id].append({"id": user_id, "email": email})
