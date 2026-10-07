@@ -20,8 +20,6 @@ SERVICE_CLIENT_NAME = "SG Cascade Service"
 BUNDLE_FORMAT = "sg-cascade-bundle-v1"
 BASE_SERVICE_ACCESS = (
     "amneziawg31",
-    "xray_reality_tcp",
-    "xray_xhttp_reality",
     "mihomo",
 )
 HTTPS_SERVICE_ACCESS = (
@@ -33,8 +31,6 @@ HTTPS_SERVICE_ACCESS = (
 )
 
 BASE_CHANNEL_SPECS = (
-    ("reality_tcp", "Reality TCP", "xray-reality-tcp", "Xray"),
-    ("xhttp_reality", "XHTTP Reality", "xray-xhttp-reality", "Xray"),
     ("awg31", "AmneziaWG 3.1", "amneziawg31-uri", "AWG"),
     ("mieru", "Mieru", "mieru", "Mihomo"),
 )
@@ -49,8 +45,6 @@ CHANNEL_SPECS = BASE_CHANNEL_SPECS + HTTPS_CHANNEL_SPECS
 
 SERVICE_CHANNEL_COUNT = 4
 ACCESS_TOKEN_BY_CHANNEL_ID = {
-    "reality_tcp": "xray_reality_tcp",
-    "xhttp_reality": "xray_xhttp_reality",
     "awg31": "amneziawg31",
     "mieru": "mihomo",
     "xhttp_tls": "xray_xhttp_tls",
@@ -59,7 +53,7 @@ ACCESS_TOKEN_BY_CHANNEL_ID = {
     "tuic": "tuic",
     "naiveproxy": "naiveproxy",
 }
-DEFAULT_SERVICE_CHANNEL_IDS = ("awg31", "reality_tcp", "xhttp_reality", "mieru")
+DEFAULT_SERVICE_CHANNEL_IDS = ("awg31", "mieru", "xhttp_tls", "hysteria2")
 
 
 def _selection_path():
@@ -163,7 +157,7 @@ def _service_client():
     if not client_id:
         raise CascadeBundleError(
             "Не удалось создать служебный доступ Каскада "
-            "(Reality TCP, XHTTP Reality, AmneziaWG 3.1, Mieru и HTTPS-каналы)"
+            "(AmneziaWG 3.1, Mieru и HTTPS-каналы)"
         )
     client = get_client(client_id)
     if client is None:
