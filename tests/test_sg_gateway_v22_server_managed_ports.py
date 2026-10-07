@@ -11,14 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def _xray_config() -> dict:
     return {
         "fingerprint": "firefox",
-        "reality_tcp_enabled": True,
-        "reality_tcp_port": 10443,
-        "xhttp_reality_enabled": False,
-        "xhttp_reality_port": 18444,
-        "xhttp_reality_path": "/sg-xhttp-reality",
-        "xhttp_reality_mode": "stream-one",
-        "xhttp_tls_enabled": False,
-        "xhttp_tls_port": 18445,
+        "xhttp_tls_enabled": True,
+        "xhttp_tls_port": 10445,
         "xhttp_tls_path": "/sg-xhttp-tls",
         "xhttp_tls_mode": "auto",
         "hysteria2_enabled": False,
@@ -27,11 +21,12 @@ def _xray_config() -> dict:
         "hysteria2_obfs_password": "",
         "hysteria2_finalmask": {},
         "hysteria2_uri_scheme": "hysteria2",
+        "vless_encryption": "mlkem768x25519plus.native.0rtt.100-111-1111.75-0-111.50-0-3333.Q0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0M",
     }
 
 
 def test_xray_listener_ports_ignore_forged_form_values(monkeypatch) -> None:
-    settings = SimpleNamespace(host="203.0.113.10", port=10443)
+    settings = SimpleNamespace(host="203.0.113.10", port=10445)
     monkeypatch.setattr(
         xray_profiles,
         "_config",
@@ -42,11 +37,7 @@ def test_xray_listener_ports_ignore_forged_form_values(monkeypatch) -> None:
         {
             "host": "203.0.113.10",
             "fingerprint": "firefox",
-            "reality_tcp_enabled": "1",
-            "reality_tcp_port": "20443",
-            "xhttp_reality_port": "28444",
-            "xhttp_reality_path": "/sg-xhttp-reality",
-            "xhttp_reality_mode": "stream-one",
+            "xhttp_tls_enabled": "1",
             "xhttp_tls_port": "28445",
             "xhttp_tls_path": "/sg-xhttp-tls",
             "xhttp_tls_mode": "auto",
@@ -55,9 +46,7 @@ def test_xray_listener_ports_ignore_forged_form_values(monkeypatch) -> None:
         }
     )
 
-    assert prepared.port == 10443
-    assert prepared.config["reality_tcp_port"] == 10443
-    assert prepared.config["xhttp_reality_port"] == 10444
+    assert prepared.port == 10445
     assert prepared.config["xhttp_tls_port"] == 10445
     assert prepared.config["hysteria2_port"] == 18446
 
@@ -164,7 +153,6 @@ def test_real_user_controls_remain_available() -> None:
     mihomo = (ROOT / "app/web/templates/_mihomo_panel.html").read_text(encoding="utf-8")
 
     assert 'name="fingerprint"' in template
-    assert 'name="server_name"' in template
     assert 'name="{{ profile.id }}_mode"' in template
     assert "XHTTP mode клиента" in template
     assert 'name="hysteria2_obfs_mode"' in template
