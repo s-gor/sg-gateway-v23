@@ -507,3 +507,12 @@ def status() -> dict:
         "port": (state.get("settings") or {}).get("port", DEFAULT_PORT),
         "users": int(state.get("users") or 0),
     }
+
+
+def stop() -> dict:
+    result = _run(["systemctl", "disable", "--now", SERVICE], timeout=60)
+    if result.returncode != 0:
+        raise RuntimeError(
+            _redact(result.stderr or result.stdout or "NaiveProxy stop failed")
+        )
+    return {"ok": True, "service": SERVICE, "active": False}
