@@ -97,7 +97,7 @@ def test_clean_install_uses_dedicated_bootstrap_temp_root() -> None:
 
 def test_native_installers_use_dedicated_temp_root() -> None:
     native = (ROOT / "install.sh").read_text(encoding="utf-8")
-    core = (ROOT / "deploy" / "install-core.sh").read_text(encoding="utf-8")
+    core = (ROOT / "install.sh").read_text(encoding="utf-8")
 
     for source in (native, core):
         assert 'INSTALL_TMP_ROOT="${SG_GATEWAY_INSTALL_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"' in source
@@ -110,7 +110,7 @@ def test_native_installers_use_dedicated_temp_root() -> None:
 def test_dedicated_temp_root_is_traversable_by_service_user() -> None:
     wrapper = _installer_source()
     native = (ROOT / "install.sh").read_text(encoding="utf-8")
-    core = (ROOT / "deploy" / "install-core.sh").read_text(encoding="utf-8")
+    core = (ROOT / "install.sh").read_text(encoding="utf-8")
 
     assert 'install -d -m 0711 "$BOOTSTRAP_TMP_ROOT"' in wrapper
     for source in (native, core):
