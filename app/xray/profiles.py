@@ -550,7 +550,6 @@ def overview() -> dict[str, Any]:
         "xhttp_modes": XHTTP_MODES,
         "xhttp_mode_options": XHTTP_MODE_OPTIONS,
         "xhttp_xmux_rf": dict(XHTTP_XMUX_RF),
-        "key_ready": key_ready,
         "vless_encryption_ready": encryption_ready,
         "vless_encryption_algorithm": (
             vless_encryption.split(".", 1)[0] if encryption_ready else ""
