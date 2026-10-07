@@ -5,25 +5,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Exact Git blob ids for the protected Cascade baseline.
-# Backend/runtime remain on the RUN22 baseline; the three web UI files include
-# the intentional RUN31 selection/partial-refresh visual changes.
+# Exact Git blob ids for the protected RUN33 Cascade baseline.
+# RUN33 intentionally removed retired Reality channels while preserving the
+# accepted Cascade layout and current active transport set.
 FROZEN = {
-    "app/main.py": "f6a09c382c92a28e7cc2a6085d5448e78b0a6ffd",
+    "app/main.py": "d36536ed57775ccd3ff65ab7ca95d049dd68a078",
     "app/cascade/__init__.py": "a3d7ff487628322d0ef18d61f327892b6c692129",
-    "app/cascade/adapters.py": "dc0dc7358e2f7e02021b6c430493541370c9b612",
+    "app/cascade/adapters.py": "101f009039b2641b4575ae5b39acf07b8607e54b",
     "app/cascade/awg_ingress.py": "c43466ffe29d5a275e1efc12735c16aa6d3ea4c7",
     "app/cascade/awg_test_helper.py": "ca65c3cc958a533de97dbafb913958a2dbf697dd",
-    "app/cascade/bundle.py": "852500e0fab6d508705ca284d19bb9b39b7e13ab",
-    "app/cascade/channel_test.py": "f640142c902291ba9a07880b6e774ae863f85b87",
+    "app/cascade/bundle.py": "ab9c0eb86a1435165482f1821be700e0218a3d71",
+    "app/cascade/channel_test.py": "509dbdf5b79177099744cbe98f23880714b1c625",
     "app/cascade/peer_heartbeat.py": "8868768d2a53391ad7ada18576fad2fdb959b91d",
-    "app/cascade/peer_state.py": "6a4251e57ec03c7d49921e5a82d90e43af220a39",
-    "app/cascade/runtime.py": "a197fff56dbd77686e13deb2a98030bc050ec44b",
+    "app/cascade/peer_state.py": "2848f4cef378bb68fd8f13b6039443051bbfd652",
+    "app/cascade/runtime.py": "9f06ae622a95dc609d543d38431496de20042500",
     "app/cascade/runtime_helper.py": "c641d189dd8619436fe5013b887417338a54c427",
-    "app/cascade/sidecar.py": "ddbe3ab24db3f73b7b91c9de188703242609e685",
+    "app/cascade/sidecar.py": "337d70578e4c980127ec2814f8d73297b4a55670",
     "app/routing/runtime.py": "12e02562982bcbb6ddadb5098362f15e7b215308",
-    "app/web/templates/cascade.html": "2549e39af3716e939d5a83a9b7d74e9196f5bf3d",
-    "app/web/static/sg-cascade-v23-02.js": "0e3e1f3ed313506c5c7552650d96371a84a5e430",
+    "app/web/templates/cascade.html": "ef201fc9f24f42dd9696f050d2c5040e95a74174",
+    "app/web/static/sg-cascade-v23-02.js": "26001d22d14e97a7a55c7ff3ff56bb5fdcbd4918",
     "app/web/static/sg-ui-cascade-v23-02.css": "67381cb6bad4cab3e4d04e82811937415ac1103c",
 }
 
@@ -42,6 +42,6 @@ def test_run25_restore_work_cannot_modify_frozen_cascade():
         if actual != expected:
             mismatches[rel] = {"expected": expected, "actual": actual}
     assert not mismatches, (
-        "RUN25 restore branch modified frozen RUN22 Cascade files: "
+        "RUN33 cleanup modified frozen Cascade files: "
         f"{mismatches}"
     )
