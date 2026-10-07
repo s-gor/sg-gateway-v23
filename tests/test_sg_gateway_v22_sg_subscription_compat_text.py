@@ -30,7 +30,7 @@ def _document() -> dict:
             {
                 "id": 101, "name": "Primary", "primary": True, "enabled": True,
                 "profiles": [
-                    {"id": "xray_xhttp_reality", "name": "VLESS XHTTP Reality", "format": "uri", "ready": True, "uri": "vless://uuid@example.test:443?security=reality#old"},
+                    {"id": "xray_xhttp_tls", "name": "VLESS XHTTP TLS", "format": "uri", "ready": True, "uri": "vless://uuid@example.test:443?security=tls#old"},
                     {"id": "amneziawg", "name": "AmneziaWG 2.0", "format": "config", "ready": True, "config": "[Interface]\nPrivateKey = test\n"},
                 ],
             },
@@ -72,11 +72,11 @@ def _awg_contract_document() -> dict:
                 "enabled": True,
                 "profiles": [
                     {
-                        "id": "xray_xhttp_reality",
-                        "name": "VLESS XHTTP Reality",
+                        "id": "xray_xhttp_tls",
+                        "name": "VLESS XHTTP TLS",
                         "format": "uri",
                         "ready": True,
-                        "uri": "vless://uuid@example.test:443?security=reality#old",
+                        "uri": "vless://uuid@example.test:443?security=tls#old",
                     },
                     *config_profiles("primary"),
                 ],
@@ -142,7 +142,7 @@ def test_text_envelope_preserves_v1_headers_devices_ready_uris_and_awg2_config(m
     assert devices[1] == {"id": 102, "name": "Phone", "primary": False, "enabled": True}
     uris = [line for line in lines if line.startswith(("vless://", "mierus://"))]
     assert len(uris) == 2
-    assert unquote(urlsplit(uris[0]).fragment) == "Compat Client-XHTTP"
+    assert unquote(urlsplit(uris[0]).fragment) == "Compat Client-XHTTP-TLS"
     assert unquote(urlsplit(uris[1]).fragment) == "Compat Client-Phone-MIERU"
     assert not any("tuic://" in line for line in lines)
     markers = [json.loads(line.removeprefix("# SG-CONFIG ")) for line in lines if line.startswith("# SG-CONFIG ")]
@@ -183,7 +183,7 @@ def test_awg_markers_render_primary_and_named_devices_without_client_fallback_la
     assert _fix24_visible_awg_names(text) == ["sg-admin"] * 3 + ["sg-admin · Phone"] * 3
 
     uris = [line for line in lines if line.startswith(("vless://", "mierus://"))]
-    assert unquote(urlsplit(uris[0]).fragment) == "sg-admin-XHTTP"
+    assert unquote(urlsplit(uris[0]).fragment) == "sg-admin-XHTTP-TLS"
     assert unquote(urlsplit(uris[1]).fragment) == "sg-admin-Phone-MIERU"
 
 
@@ -193,7 +193,7 @@ def test_fragment_replacement_and_awg_profile_order() -> None:
     assert unquote(urlsplit(value).fragment) == "Новая метка"
     assert subscription._with_fragment("plain-text", "ignored") == "plain-text"
     assert subscription.canonical_profile_ids() == (
-        "xray_reality_tcp", "xray_xhttp_reality", "xray_xhttp_tls", "xray_hysteria2",
+        "xray_reality_tcp", "xray_xhttp_tls", "xray_xhttp_tls", "xray_hysteria2",
         "amneziawg", "amneziawg3", "amneziawg31", "mieru", "anytls", "tuic",
         "naiveproxy",
     )
