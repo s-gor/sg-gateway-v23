@@ -14,6 +14,8 @@ _START_LOCK = threading.Lock()
 _STARTED = False
 _STATE = None
 _SAMPLE_INTERVAL = 10.0
+_PERSIST_INTERVAL = 60.0
+_LAST_PERSIST_AT = 0.0
 
 
 def _primary_interface():
@@ -127,6 +129,7 @@ def _prune(state):
 
 
 def _sample_once():
+    global _LAST_PERSIST_AT
     now_ts = time.time()
     now = datetime.now().astimezone()
     rx, tx = _network_totals()
@@ -167,7 +170,9 @@ def _sample_once():
         state["last_sample_at"] = now_ts
         state["boot_id"] = boot
         _prune(state)
-        _write_state_unlocked(state)
+        if now_ts - _LAST_PERSIST_AT >= _PERSIST_INTERVAL:
+            _write_state_unlocked(state)
+            _LAST_PERSIST_AT = now_ts
 
 
 def _collector():
