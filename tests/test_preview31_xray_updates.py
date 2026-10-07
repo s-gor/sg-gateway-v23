@@ -100,7 +100,7 @@ def test_manifest_and_updates_ui_declare_safe_update_flow():
     assert manifest["xray"]["required_version"] == "v26.9.30"
     assert manifest["xray"]["updates"]["automatic_rollback"] is True
     assert manifest["xray"]["updates"]["official_channels_locked"] is True
-    assert manifest["xray"]["updates"]["lock_reason"] == "reality-x25519-compat"
+    assert manifest["xray"]["updates"]["lock_reason"] == "xhttp-tls-mlkem-compat"
     assert "Backups" in template and "Updates" in template
     assert "Стабильная версия" in template
     assert "Предварительная версия" in template
@@ -116,7 +116,7 @@ def test_release_manifest_locks_official_xray_channels():
     assert updates["stable"] is False
     assert updates["prerelease"] is False
     assert updates["official_channels_locked"] is True
-    assert updates["lock_reason"] == "reality-x25519-compat"
+    assert updates["lock_reason"] == "xhttp-tls-mlkem-compat"
 
     template = (ROOT / "app/web/templates/maintenance.html").read_text(encoding="utf-8")
     assert "Закреплено SG1" in template
