@@ -501,8 +501,16 @@
     } catch (_) {}
   };
 
-  refresh();
-  window.setInterval(() => { if (!document.hidden) refresh(); }, 10000);
+  let peerTimer = 0;
+  const schedulePeerRefresh = () => {
+    window.clearTimeout(peerTimer);
+    if (!document.hidden) peerTimer = window.setTimeout(async () => { await refresh(); schedulePeerRefresh(); }, 30000);
+  };
+  document.addEventListener("visibilitychange", () => {
+    window.clearTimeout(peerTimer);
+    if (!document.hidden) { refresh(); schedulePeerRefresh(); }
+  });
+  refresh().finally(schedulePeerRefresh);
 })();
 
 
@@ -786,5 +794,4 @@
     refreshReadiness(true);
   });
 
-  window.setInterval(() => { if (!document.hidden) refreshReadiness(false); }, 30000);
 })();
