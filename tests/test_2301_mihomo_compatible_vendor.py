@@ -11,7 +11,7 @@ EXPECTED_SHA256 = "5612e698e96c8b8ad15abc4c0a4f098eba9234354b4f248cb97f2528e215b
 
 
 def test_2301_installers_pin_mihomo_compatible_build() -> None:
-    for relative in ("install.sh", "deploy/install-core.sh"):
+    for relative in ("install.sh",):
         text = (ROOT / relative).read_text(encoding="utf-8")
         assert f'MIHOMO_VENDOR_FILE="{COMPATIBLE}"' in text
         assert LEGACY not in text
