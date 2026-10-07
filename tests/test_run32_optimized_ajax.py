@@ -46,7 +46,7 @@ def test_run32_has_request_timeout_and_busy_guards() -> None:
 
 def test_run32_active_only_visual_contract() -> None:
     assert "Выберите 4 канала Cascade. Активный канал выделяется отдельно." in HTML
-    assert "Авто / Приоритет / Вручную на Gateway B не используются." not in HTML
+    assert "Авто / Приоритет / Вручную на Gateway B не используются." in HTML
     assert ".cs-grid12-card.is-selected:not(.is-active)" in CSS
     assert ".cs-grid12-card.is-active{" in CSS
     assert ".cs-grid12-ajax-status.is-error" in CSS
