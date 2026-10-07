@@ -37,7 +37,7 @@ from app.xray.settings_transactions import (
 )
 
 
-REALITY_TCP_FLOW = "xtls-rprx-vision"
+VLESS_VISION_FLOW = "xtls-rprx-vision"
 XRAY_MINIMUM_VERSION = "26.9.30"
 # Compatibility name used by older modules; the policy is minimum, not exact.
 XRAY_REQUIRED_VERSION = XRAY_MINIMUM_VERSION
@@ -529,7 +529,7 @@ def overview() -> dict[str, Any]:
             path_key="xhttp_tls_path", tls_required=True,
             encryption_required=True,
             note="XHTTP + TLS с обязательными VLESS Encryption и XTLS Vision.",
-            flow=REALITY_TCP_FLOW,
+            flow=VLESS_VISION_FLOW,
             mode_key="xhttp_tls_mode",
             xmux_enabled_key="xhttp_tls_xmux_enabled",
         ),
