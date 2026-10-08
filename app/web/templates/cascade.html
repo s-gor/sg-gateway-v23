@@ -331,9 +331,10 @@
                          value="{{ cascade.priority | join(',') }}"
                          data-cascade-grid-priority>
 
-                  {% set grid_left = ['awg31','reality_tcp','xhttp_reality','mieru',none,none] %}
-                  {% set grid_right = ['anytls','tuic','naiveproxy','xhttp_tls','hysteria2','sgnet'] %}
+                  {% set grid_left = ['reality_tcp','xhttp_reality','awg31','mieru','xhttp_tls'] %}
+                  {% set grid_right = ['hysteria2','anytls','tuic','naiveproxy','sgnet'] %}
 
+                  <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ</div>
                   <div class="cs-grid12-columns">
                     {% for grid_column in [grid_left, grid_right] %}
                     {% set column_index = loop.index0 %}
@@ -341,7 +342,7 @@
                       {% for channel_id in grid_column %}
                       <div class="cs-grid12-slot"
                            data-cascade-grid-slot
-                           data-slot-index="{{ column_index * 6 + loop.index0 }}">
+                           data-slot-index="{{ column_index * 5 + loop.index0 }}">
                         {% if channel_id %}
                           {% for profile in cascade_catalog %}
                             {% if profile[0] == channel_id %}
