@@ -1067,7 +1067,7 @@ body.page-cascade .cs-soc-lanes::after{right:-18px}
 body.page-cascade .cs-soc-lane{
   position:relative;
   display:grid;
-  grid-template-columns:30px minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr) auto;
   grid-template-areas:
     "num title state"
     "stats stats stats";
@@ -1977,7 +1977,7 @@ body.page-cascade .cs-story-channel{
   min-width:0;
   min-height:42px;
   display:grid;
-  grid-template-columns:34px minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr) auto;
   gap:9px;
   align-items:center;
   padding:0 10px;
@@ -4742,7 +4742,7 @@ body.page-cascade .cs-grid12-card{
   height:40px;
   min-width:0;
   display:grid;
-  grid-template-columns:28px minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr) auto;
   align-items:center;
   gap:8px;
   padding:0 9px;
@@ -4770,21 +4770,6 @@ body.page-cascade .cs-grid12-card input{
   position:absolute;
   opacity:0;
   pointer-events:none
-}
-body.page-cascade .cs-grid12-rank{
-  width:25px;
-  height:25px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:50%;
-  color:transparent;
-  font-size:11px;
-  font-weight:900
-}
-body.page-cascade .cs-grid12-card.is-selected .cs-grid12-rank{
-  background:var(--sg-green);
-  color:#fff
 }
 body.page-cascade .cs-grid12-card strong{
   min-width:0;
@@ -4969,3 +4954,35 @@ body.page-cascade .cs-grid12-top-actions .button.is-loading{
 }
 /* SG_GATEWAY_RUN32_OPTIMIZED:CSS-END */
 
+
+
+/* RUN32C · Cascade geometry cleanup */
+body.page-cascade .cs-grid12-selector,
+body.page-cascade .cs-ten-channel-shell{
+  align-self:stretch;
+  margin-top:0!important
+}
+body.page-cascade .cs-grid12-columns,
+body.page-cascade .cs-ten-channel-grid{
+  align-content:start
+}
+body.page-cascade .cs-grid12-column{
+  grid-template-rows:repeat(6,44px)
+}
+body.page-cascade .cs-grid12-slot{
+  height:44px
+}
+body.page-cascade .cs-grid12-card{
+  height:42px;
+  min-height:42px;
+  padding:0 12px;
+  gap:10px
+}
+body.page-cascade .cs-ten-channel-grid .cs-story-channel,
+body.page-cascade .cs-ten-channel-grid .cs-client-story-channel{
+  min-height:44px;
+  height:44px;
+  padding:0 12px;
+  gap:10px;
+  grid-template-columns:minmax(0,1fr) auto
+}
