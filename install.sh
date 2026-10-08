@@ -2531,10 +2531,37 @@ include_pattern = re.compile(
 # Adding a wildcard too would load the same file twice and duplicate port 443.
 # Ubuntu 26 / Nginx 1.28 may default stream map_hash_bucket_size to 32,
 # which is too small for our Single Edge SNI/ALPN map keys.
-if "map_hash_bucket_size 128;" not in body:
-    if "stream {" in body:
-        pos = body.index("stream {") + len("stream {")
-        body = body[:pos] + "\n    map_hash_bucket_size 128;" + body[pos:]
+# Normalize it exactly like server_names_hash_bucket_size: stale installs may
+# leave more than one directive in stream{}, which makes nginx -t fail.
+def normalize_stream_map_hash(text: str) -> str:
+    marker = "stream {"
+    if marker not in text:
+        return text
+    start = text.index(marker)
+    open_brace = text.index("{", start)
+    depth = 0
+    end = None
+    for index in range(open_brace, len(text)):
+        char = text[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                end = index
+                break
+    if end is None:
+        return text
+    block = text[open_brace + 1:end]
+    block = re.sub(
+        r"(?m)^\s*map_hash_bucket_size\s+\d+\s*;\s*\n?",
+        "",
+        block,
+    )
+    block = "\n    map_hash_bucket_size 128;" + block
+    return text[:open_brace + 1] + block + text[end:]
+
+body = normalize_stream_map_hash(body)
 
 existing = include_pattern.findall(body)
 if len(existing) > 1:
