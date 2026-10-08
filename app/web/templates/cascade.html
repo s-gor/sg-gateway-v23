@@ -280,7 +280,7 @@
                   </svg>
                 </div>
 
-                <article class="cs-client-story-node cs-client-device">
+                <article class="cs-story-node cs-client-story-node cs-client-device">
                   <div class="cs-client-device-art" aria-hidden="true">
                     <svg viewBox="0 0 120 120">
                       <rect x="18" y="24" width="62" height="44" rx="5"></rect>
@@ -294,7 +294,7 @@
                   <small>SG-Mobile · SG-Client</small>
                 </article>
 
-                <article class="cs-client-story-node cs-client-gateway cs-client-gateway-a">
+                <article class="cs-story-node cs-client-story-node cs-client-gateway cs-client-gateway-a">
                   <span class="cs-client-node-index">A</span>
                   <div class="cs-story-art cs-story-art-a" aria-hidden="true">
                     <svg class="cs-rack-svg" viewBox="0 0 120 150">
@@ -318,7 +318,7 @@
                 </article>
 
                 {% if cascade.configured %}
-                <form class="cs-client-story-channels cs-ten-channel-shell cs-story-selector cs-grid12-selector"
+                <form class="cs-story-channels cs-client-story-channels cs-ten-channel-shell cs-story-selector"
                       id="cascade-mode"
                       method="post"
                       action="{{ url_for('cascade_mode') }}"
@@ -331,71 +331,47 @@
                          value="{{ cascade.priority | join(',') }}"
                          data-cascade-grid-priority>
 
-                  {% set grid_left = ['awg31','reality_tcp','xhttp_reality','mieru',none,none] %}
-                  {% set grid_right = ['anytls','tuic','naiveproxy','xhttp_tls','hysteria2','sgnet'] %}
-
-                  <div class="cs-grid12-columns">
-                    {% for grid_column in [grid_left, grid_right] %}
-                    {% set column_index = loop.index0 %}
-                    <div class="cs-grid12-column">
-                      {% for channel_id in grid_column %}
-                      <div class="cs-grid12-slot"
-                           data-cascade-grid-slot
-                           data-slot-index="{{ column_index * 6 + loop.index0 }}">
-                        {% if channel_id %}
-                          {% for profile in cascade_catalog %}
-                            {% if profile[0] == channel_id %}
-                              {% set row = namespace(available=false, selected=false, ready=false, active=false) %}
-                              {% for option in cascade.available_channels %}
-                                {% if option.id == profile[0] %}{% set row.available = true %}{% endif %}
-                              {% endfor %}
-                              {% if profile[0] in cascade.selected_channels %}{% set row.selected = true %}{% endif %}
-                              {% for channel in cascade.channels %}
-                                {% if channel.id == profile[0] %}
-                                  {% set row.ready = channel.ready %}
-                                  {% set row.active = channel.active %}
-                                {% endif %}
-                              {% endfor %}
-                              <article class="cs-grid12-card {{ 'is-selected' if row.selected else '' }} {{ 'is-active' if row.active else '' }} {{ 'is-ready' if row.ready else '' }} {{ 'is-reserved' if profile[3] == 'reserve' else '' }} {{ 'is-locked' if not row.available else '' }}"
-                                       draggable="true"
-                                       data-cascade-grid-card
-                                       data-channel-id="{{ profile[0] }}"
-                                       data-channel-title="{{ profile[1] }}"
-                                       data-available="{{ '1' if row.available and profile[3] != 'reserve' else '0' }}">
-                                <input type="checkbox"
-                                       name="channels"
-                                       value="{{ profile[0] }}"
-                                       {% if row.selected %}checked{% endif %}
-                                       {% if not row.available or profile[3] == 'reserve' %}disabled{% endif %}
-                                       data-cascade-grid-input>
-                                <strong>{{ profile[1] }}</strong>
-                                {% if profile[3] == 'reserve' %}
-                                <span class="cs-grid12-note">РЕЗЕРВ</span>
-                                {% elif not row.available and profile[3] == 'tls' %}
-                                <span class="cs-grid12-note">НУЖЕН TLS</span>
-                                {% elif not row.available %}
-                                <span class="cs-grid12-note">НЕТ CONFIG</span>
-                                {% else %}
-                                <span class="cs-grid12-grip" aria-hidden="true">⋮⋮</span>
-                                {% endif %}
-                              </article>
-                            {% endif %}
-                          {% endfor %}
-                        {% endif %}
-                      </div>
+                  <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ</div>
+                  <div class="cs-ten-channel-grid">
+                    {% for profile in cascade_catalog %}
+                      {% set row = namespace(available=false, selected=false, ready=false, active=false) %}
+                      {% for option in cascade.available_channels %}
+                        {% if option.id == profile[0] %}{% set row.available = true %}{% endif %}
                       {% endfor %}
-                    </div>
+                      {% if profile[0] in cascade.selected_channels %}{% set row.selected = true %}{% endif %}
+                      {% for channel in cascade.channels %}
+                        {% if channel.id == profile[0] %}
+                          {% set row.ready = channel.ready %}
+                          {% set row.active = channel.active %}
+                        {% endif %}
+                      {% endfor %}
+                      {% set base_status = 'АКТИВЕН' if row.active else ('ВЫБРАН' if row.selected else ('ГОТОВ' if row.ready else ('РЕЗЕРВ' if profile[3] == 'reserve' else ('НУЖЕН TLS' if not row.available and profile[3] == 'tls' else ('НЕТ CONFIG' if not row.available else 'ДОСТУПЕН'))))) %}
+                      <div class="cs-story-channel {{ 'is-selected' if row.selected else '' }} {{ 'is-active' if row.active else '' }} {{ 'is-ready' if row.ready else '' }} {{ 'is-reserved' if profile[3] == 'reserve' else '' }} {{ 'is-locked' if not row.available else '' }}"
+                           draggable="true"
+                           data-cascade-grid-card
+                           data-channel-id="{{ profile[0] }}"
+                           data-channel-title="{{ profile[1] }}"
+                           data-available="{{ '1' if row.available and profile[3] != 'reserve' else '0' }}">
+                        <input type="checkbox"
+                               name="channels"
+                               value="{{ profile[0] }}"
+                               {% if row.selected %}checked{% endif %}
+                               {% if not row.available or profile[3] == 'reserve' %}disabled{% endif %}
+                               data-cascade-grid-input>
+                        <strong>{{ profile[1] }}</strong>
+                        <b data-cascade-selector-status><i></i>{{ base_status }}</b>
+                      </div>
                     {% endfor %}
                   </div>
                 </form>
                 {% else %}
-                <div class="cs-client-story-channels cs-ten-channel-shell">
+                <div class="cs-story-channels cs-client-story-channels cs-ten-channel-shell">
                   <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ</div>
                   <div class="cs-story-selector-empty">Сначала импортируйте Gateway B</div>
                 </div>
                 {% endif %}
 
-                <article class="cs-client-story-node cs-client-gateway cs-client-gateway-b">
+                <article class="cs-story-node cs-client-story-node cs-client-gateway cs-client-gateway-b">
                   <span class="cs-client-node-index">B</span>
                   <div class="cs-story-art cs-story-art-b" aria-hidden="true">
                     <svg class="cs-rack-svg" viewBox="0 0 120 150">
