@@ -6,24 +6,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 RUN32C_FROZEN = {
-    'app/cascade/runtime.py': '37a716327c19c8bdd77b75fcf62d2b1d62de47d9',
-    'app/web/templates/cascade.html': '3146b8bf8244c37ae7dca1b39d874367ce3a7038',
-    'app/web/static/sg-cascade-v23-02.js': '3e350df1bbaefa7cbd40bfb173e926ccbdafde81',
-    'app/web/static/sg-ui-cascade-v23-02.css': '4ce46ff6841a707ccc5329142a5d1e94c9bf6b5b'
+    'app/cascade/runtime.py': 'a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1',
+    'app/web/templates/cascade.html': '57d8f89025e3f6518df8127ac3905f2b7c8f5de8287a1021154a7a494de20baf',
+    'app/web/static/sg-cascade-v23-02.js': '2de8fb3af7566ad284b817c847ad5e7f257f4ff6ddc907a2a0e4b3673eec5ba8',
+    'app/web/static/sg-ui-cascade-v23-02.css': '299c86fe1a72dec8a7a365a37e063e7471b5ff946b4ab487367dca17ed9dbc2a'
 }
 
 
-def _git_blob_sha1(path: Path) -> str:
-    data = path.read_bytes()
-    header = f"blob {len(data)}\\0".encode("ascii")
-    return hashlib.sha1(header + data).hexdigest()
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def test_run32c_cascade_surface_is_frozen() -> None:
     mismatches = {}
     for rel, expected in RUN32C_FROZEN.items():
         path = ROOT / rel
-        actual = _git_blob_sha1(path) if path.is_file() else "<missing>"
+        actual = _sha256(path) if path.is_file() else "<missing>"
         if actual != expected:
             mismatches[rel] = {"expected": expected, "actual": actual}
     assert not mismatches, f"RUN32C Cascade surface drifted: {mismatches}"
