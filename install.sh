@@ -3141,7 +3141,10 @@ service_was_enabled_before_update() {
 restore_update_runtime_services() {
   (( UPDATE_MODE == 1 )) || return 0
   local service
-  for service in mihomo.service sg-gateway-singbox.service; do
+  for service in \
+    mihomo.service sg-gateway-awg.service sg-gateway-awg3.service \
+    sg-gateway-awg31.service sg-gateway-singbox.service sg-gateway-cascade.service \
+    sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service; do
     if service_was_enabled_before_update "$service"; then
       systemctl_with_retry enable "$service"
     fi
