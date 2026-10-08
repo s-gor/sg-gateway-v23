@@ -123,80 +123,110 @@ def _deferred_result(base: dict, settings: dict, credential_ids: list[int], reas
     return result
 
 
+def _apply_naiveproxy_after_base(base: dict, client_runtime, runtime) -> dict:
+    if not isinstance(base, dict):
+        raise client_runtime.ClientRuntimeError(
+            "Client runtime returned an invalid result"
+        )
+    if not base.get("ok"):
+        return base
+    if not _profile_present(runtime):
+        return base
+
+    settings: dict = {}
+    credential_ids: list[int] = []
+    try:
+        settings, users, credential_ids = runtime._load()
+        configured = bool(str(settings.get("domain") or "").strip())
+        if not configured and not credential_ids:
+            return base
+        readiness_issue = _restore_readiness_issue(runtime, settings)
+        if readiness_issue:
+            return _deferred_result(
+                base,
+                settings,
+                credential_ids,
+                readiness_issue,
+            )
+        payload = runtime.sync()
+        if not payload.get("ok", True):
+            raise RuntimeError("NaiveProxy runtime apply failed")
+    except Exception as exc:
+        readiness_issue = _restore_readiness_exception(exc)
+        if readiness_issue:
+            return _deferred_result(
+                base,
+                settings,
+                credential_ids,
+                readiness_issue,
+            )
+        redact = getattr(runtime, "_redact", str)
+        raise client_runtime.ClientRuntimeError(
+            f"NaiveProxy: {redact(str(exc))}"
+        ) from exc
+
+    clear_dirty = getattr(client_runtime, "_clear_runtime_dirty", None)
+    if callable(clear_dirty):
+        clear_dirty({"naiveproxy"})
+
+    engine = {
+        "engine": "naiveproxy",
+        "ok": True,
+        "message": "NaiveProxy применён; клиентов: "
+        + str(int(payload.get("users") or len(users))),
+        "clients": int(payload.get("users") or len(users)),
+        "critical": True,
+        "service": str(
+            payload.get("service") or "sg-gateway-naiveproxy.service"
+        ),
+        "port": int(payload.get("port") or settings.get("port") or 8447),
+        "credentials": len(credential_ids),
+    }
+    result = dict(base)
+    result["engines"] = [*list(base.get("engines") or []), engine]
+    base_message = str(base.get("message") or "").strip()
+    result["message"] = (
+        base_message + "; " + engine["message"]
+        if base_message
+        else engine["message"]
+    )
+    result["ok"] = True
+    return result
+
+
 def install(client_runtime, commands, runtime) -> None:
     if getattr(client_runtime, "_naiveproxy_apply_installed", False):
         return
 
-    original = client_runtime.apply_all_clients
+    original_all = client_runtime.apply_all_clients
+    original_changed = client_runtime.apply_changed_clients
 
-    @wraps(original)
+    @wraps(original_all)
     def apply_all_clients() -> dict:
-        base = original()
-        if not isinstance(base, dict):
-            raise client_runtime.ClientRuntimeError(
-                "Client runtime returned an invalid result"
-            )
-        if not base.get("ok"):
-            return base
-        if not _profile_present(runtime):
-            return base
-
-        settings: dict = {}
-        credential_ids: list[int] = []
-        try:
-            settings, users, credential_ids = runtime._load()
-            configured = bool(str(settings.get("domain") or "").strip())
-            if not configured and not credential_ids:
-                return base
-            readiness_issue = _restore_readiness_issue(runtime, settings)
-            if readiness_issue:
-                return _deferred_result(
-                    base,
-                    settings,
-                    credential_ids,
-                    readiness_issue,
-                )
-            payload = runtime.sync()
-            if not payload.get("ok", True):
-                raise RuntimeError("NaiveProxy runtime apply failed")
-        except Exception as exc:
-            readiness_issue = _restore_readiness_exception(exc)
-            if readiness_issue:
-                return _deferred_result(
-                    base,
-                    settings,
-                    credential_ids,
-                    readiness_issue,
-                )
-            redact = getattr(runtime, "_redact", str)
-            raise client_runtime.ClientRuntimeError(
-                f"NaiveProxy: {redact(str(exc))}"
-            ) from exc
-
-        engine = {
-            "engine": "naiveproxy",
-            "ok": True,
-            "message": "NaiveProxy применён; клиентов: "
-            + str(int(payload.get("users") or len(users))),
-            "clients": int(payload.get("users") or len(users)),
-            "critical": True,
-            "service": str(
-                payload.get("service") or "sg-gateway-naiveproxy.service"
-            ),
-            "port": int(payload.get("port") or settings.get("port") or 8447),
-            "credentials": len(credential_ids),
-        }
-        result = dict(base)
-        result["engines"] = [*list(base.get("engines") or []), engine]
-        base_message = str(base.get("message") or "").strip()
-        result["message"] = (
-            base_message + "; " + engine["message"]
-            if base_message
-            else engine["message"]
+        return _apply_naiveproxy_after_base(
+            original_all(),
+            client_runtime,
+            runtime,
         )
-        result["ok"] = True
-        return result
+
+    @wraps(original_changed)
+    def apply_changed_clients() -> dict:
+        base = original_changed()
+        changed = {
+            str(item)
+            for item in base.get("changed_engines", [])
+            if str(item).strip()
+        } if isinstance(base, dict) else set()
+        if "naiveproxy" not in changed:
+            return base
+        return _apply_naiveproxy_after_base(
+            base,
+            client_runtime,
+            runtime,
+        )
 
     client_runtime.apply_all_clients = apply_all_clients
+    client_runtime.apply_changed_clients = apply_changed_clients
     commands.apply_all_clients = apply_all_clients
+    commands.apply_changed_clients = apply_changed_clients
     client_runtime._naiveproxy_apply_installed = True
