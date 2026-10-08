@@ -5,13 +5,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# RUN32A intentionally changes only these Cascade integration/UI files on top
-# of the RUN31 baseline. Freeze them so future cleanup cannot silently drift.
+# RUN32C intentionally changes the Cascade template/JS/CSS. Keep the RUN32A
+# backend integration point frozen here; the new UI/runtime surface is frozen
+# in test_run32c_cascade_freeze_guard.py.
 RUN32A_FROZEN = {
     "app/main.py": "b4e06a31cc165f63eec5d28d24fd4633da2c1525",
-    "app/web/templates/cascade.html": "2549e39af3716e939d5a83a9b7d74e9196f5bf3d",
-    "app/web/static/sg-cascade-v23-02.js": "9fc0457b1e0c4fb819178c97552255e9e3811d1f",
-    "app/web/static/sg-ui-cascade-v23-02.css": "83ad2d7f42e50b597025d750f3e1938675078c53",
 }
 
 
