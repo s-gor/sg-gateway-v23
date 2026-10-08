@@ -107,24 +107,23 @@ def normalize_stream_map_hash(text: str) -> str:
   return text
  start=text.index(marker)
  open_brace=text.index('{',start)
- depth=0; end=None
+ depth=0
+ end=None
  for index in range(open_brace,len(text)):
   char=text[index]
-  if char=='{': depth+=1
+  if char=='{':
+   depth+=1
   elif char=='}':
    depth-=1
    if depth==0:
-    end=index; break
+    end=index
+    break
  if end is None:
   return text
  block=text[open_brace+1:end]
- lines=[
-  line for line in block.splitlines()
-  if not re.match(r'^\s*map_hash_bucket_size\s+\d+\s*;\s* return text[:open_brace+1]+block+text[end:]
-
-b=normalize_stream_map_hash(b)
-if len(existing)>1:
- kept=False; lines=[]
+ kept_lines=[]
+ for line in block.splitlines():
+  if re.match(r'^\\s*map_hash_bucket_size\\s+\\d+\\s*;\\s* kept=False; lines=[]
  for line in b.splitlines():
   if pattern.fullmatch(line):
    if kept: continue
@@ -350,11 +349,12 @@ refresh_stream_config(){ local domain; domain="$(read_state_value domain)"; [[ -
 renew_https(){ local domain="$(read_state_value domain)"; [[ -n "$domain" ]] || fail "HTTPS ещё не настроен"; certbot renew --cert-name "$domain" --non-interactive; refresh_https; apply_client_runtime; }
 rollback_https(){ local latest current; latest="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '*-panel-access' -printf '%f\n' | sort | tail -n 1 || true)"; [[ -n "$latest" ]] || fail "нет резервной конфигурации HTTPS"; current="$(create_backup)"; restore_backup "$BACKUP_ROOT/$latest"; if ! nginx -t || ! systemctl reload nginx.service; then restore_backup "$current"; nginx -t >/dev/null 2>&1 && systemctl reload nginx.service >/dev/null 2>&1 || true; fail "резервная конфигурация не принята"; fi; log "Восстановлена конфигурация $latest"; }
 case "$MODE" in https) configure_https;; renew) renew_https;; rollback) rollback_https;; refresh) refresh_https;; stream-refresh) refresh_stream_config;; esac
-,line)
- ]
- block='\n    map_hash_bucket_size 128;'
- if lines:
-  block+='\n'+'\n'.join(lines)
+,line):
+   continue
+  kept_lines.append(line)
+ block='\\n    map_hash_bucket_size 128;'
+ if kept_lines:
+  block+='\\n'+'\\n'.join(kept_lines)
  return text[:open_brace+1]+block+text[end:]
 
 b=normalize_stream_map_hash(b)
