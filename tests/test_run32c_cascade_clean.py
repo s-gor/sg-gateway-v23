@@ -73,7 +73,7 @@ def test_cascade_ui_has_no_misleading_tls_readiness_row_or_numeric_ranks() -> No
 
 def test_cascade_protocol_geometry_is_uniform() -> None:
     css = (ROOT / "app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-    assert "/* RUN32C · Cascade geometry cleanup */" in css
-    assert "grid-template-rows:repeat(6,44px)" in css
-    assert "height:44px" in css
-    assert "height:42px" in css
+    assert "/* RUN32G · One shared Cascade row component for Gateway A and Gateway B. */" in css
+    assert "grid-template-rows:repeat(5,minmax(0,1fr))" in css
+    assert "body.page-cascade .cs-shared-row>.cs-shared-channels" in css
+    assert "height:360px" in css
