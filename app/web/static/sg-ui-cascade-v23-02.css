@@ -2555,12 +2555,12 @@ body.page-cascade .cs-client-story-flow{
   position:relative;
   isolation:isolate;
   display:grid;
-  grid-template-columns:minmax(170px,.78fr) minmax(215px,1fr) minmax(470px,2.15fr) minmax(220px,1fr);
-  gap:18px;
+  grid-template-columns:190px 210px minmax(430px,1fr) 170px;
+  gap:24px;
   align-items:stretch;
   min-height:0;
   margin-top:16px;
-  padding:20px;
+  padding:24px 20px;
   overflow:hidden;
   border:1px solid color-mix(in srgb,var(--sg-line) 78%,transparent);
   border-radius:14px;
@@ -2743,7 +2743,7 @@ body.page-cascade .cs-client-story-channel.is-active>b i{
 }
 @media(max-width:1280px){
   body.page-cascade .cs-client-story-flow{
-    grid-template-columns:150px 185px minmax(400px,1fr) 190px;
+    grid-template-columns:170px 190px minmax(390px,1fr) 150px;
     gap:14px;
     padding-inline:14px
   }
