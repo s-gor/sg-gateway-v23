@@ -509,151 +509,85 @@
 
 
 
-/* SG-CASCADE-GRID12-RUN22 */
+/* RUN33 · Gateway A 2x5 drag matrix: first four left positions are selected. */
 (() => {
-  const form = document.querySelector("[data-cascade-grid-form]");
+  const form = document.querySelector("[data-cascade-role='client'] [data-cascade-grid-form]")
+    || document.querySelector("[data-cascade-grid-form]");
   if (!(form instanceof HTMLFormElement)) return;
 
-  const slots = () =>
-    Array.from(form.querySelectorAll("[data-cascade-grid-slot]"))
-      .sort((a, b) => Number(a.dataset.slotIndex || 0) - Number(b.dataset.slotIndex || 0));
-  const cards = () => Array.from(form.querySelectorAll("[data-cascade-grid-card]"));
-  const inputs = () => Array.from(form.querySelectorAll("[data-cascade-grid-input]"));
+  const grid = form.querySelector(".cs-ten-channel-grid");
+  if (!(grid instanceof HTMLElement)) return;
+
   const orderInput = form.querySelector("[data-cascade-grid-order]");
   const priorityInput = form.querySelector("[data-cascade-grid-priority]");
-  const submit = document.querySelector("[data-cascade-grid-submit]");
-  const defaultSelected = ["awg31", "reality_tcp", "xhttp_reality", "mieru"];
-  const storageKey = "sg-cascade-grid12-v1:" + location.host;
-
+  const saveButton = document.querySelector("[data-cascade-grid-submit]");
+  const storageKey = "sg-cascade-a-2x5-order:" + location.host;
   let dragged = null;
-  let draggedFrom = null;
-  let suppressClickUntil = 0;
 
+  const cards = () => Array.from(grid.querySelectorAll("[data-cascade-grid-card]"));
   const cardId = card => card instanceof HTMLElement ? (card.dataset.channelId || "") : "";
-  const cardById = id => cards().find(card => cardId(card) === id);
-  const inputById = id => inputs().find(input => input.value === id);
   const selectable = card => card instanceof HTMLElement && card.dataset.available === "1";
 
-  const orderedCards = () =>
-    slots().map(slot => slot.querySelector("[data-cascade-grid-card]")).filter(Boolean);
+  const statusText = (card, selected) => {
+    if (card.classList.contains("is-active")) return "АКТИВЕН";
+    if (selected) return "ВЫБРАН";
+    if (card.classList.contains("is-reserved")) return "РЕЗЕРВ";
+    if (!selectable(card)) return "НЕТ CONFIG";
+    if (card.classList.contains("is-ready")) return "ГОТОВ";
+    return "ДОСТУПЕН";
+  };
 
-  const selectedCards = () =>
-    orderedCards().filter(card => {
+  const applySelectionFromPositions = () => {
+    const all = cards();
+    all.forEach((card, index) => {
       const input = card.querySelector("[data-cascade-grid-input]");
-      return input instanceof HTMLInputElement && input.checked;
+      if (!(input instanceof HTMLInputElement)) return;
+      const selected = index < 4 && selectable(card);
+      input.checked = selected;
+      card.classList.toggle("is-selected", selected);
+
+      const status = card.querySelector("[data-cascade-selector-status]");
+      if (status instanceof HTMLElement) {
+        const dot = status.querySelector("i");
+        status.textContent = statusText(card, selected);
+        if (dot) status.prepend(dot);
+      }
     });
+
+    const ids = all.slice(0, 4).filter(selectable).map(cardId).filter(Boolean);
+    if (orderInput instanceof HTMLInputElement) orderInput.value = ids.join(",");
+    if (priorityInput instanceof HTMLInputElement) priorityInput.value = ids.join(",");
+    if (saveButton instanceof HTMLButtonElement) saveButton.disabled = ids.length !== 4;
+    return ids;
+  };
 
   const saveLayout = () => {
-    const layout = slots().map(slot => {
-      const card = slot.querySelector("[data-cascade-grid-card]");
-      return card instanceof HTMLElement ? cardId(card) : "";
-    });
     try {
-      localStorage.setItem(storageKey, JSON.stringify(layout));
+      localStorage.setItem(storageKey, JSON.stringify(cards().map(cardId).filter(Boolean)));
     } catch (_) {}
   };
 
   const restoreLayout = () => {
-    let layout = null;
+    let saved = null;
     try {
-      layout = JSON.parse(localStorage.getItem(storageKey) || "null");
+      saved = JSON.parse(localStorage.getItem(storageKey) || "null");
     } catch (_) {}
-    if (!Array.isArray(layout) || layout.length !== 12) return;
+    if (!Array.isArray(saved)) return;
 
-    const current = cards().map(cardId).filter(Boolean).sort();
-    const stored = layout.filter(Boolean).slice().sort();
-    if (current.length !== stored.length || current.some((id, index) => id !== stored[index])) return;
-
-    const allSlots = slots();
-    layout.forEach((id, index) => {
-      if (!id) return;
-      const card = cardById(id);
-      if (card instanceof HTMLElement && allSlots[index] instanceof HTMLElement) {
-        allSlots[index].appendChild(card);
-      }
+    const current = cards();
+    const byId = new Map(current.map(card => [cardId(card), card]));
+    if (saved.length !== current.length || saved.some(id => !byId.has(id))) return;
+    saved.forEach(id => {
+      const card = byId.get(id);
+      if (card instanceof HTMLElement) grid.appendChild(card);
     });
   };
-
-  const ensureFourSelected = () => {
-    const enabledChecked = inputs().filter(input => input.checked && !input.disabled);
-    if (enabledChecked.length === 4) return;
-
-    inputs().forEach(input => {
-      if (!input.disabled) input.checked = false;
-    });
-    defaultSelected.forEach(id => {
-      const input = inputById(id);
-      if (input instanceof HTMLInputElement && !input.disabled) input.checked = true;
-    });
-  };
-
-  const sync = () => {
-    const selected = selectedCards().slice(0, 4);
-    const selectedSet = new Set(selected);
-
-    cards().forEach(card => {
-      const input = card.querySelector("[data-cascade-grid-input]");
-      if (!(input instanceof HTMLInputElement)) return;
-      card.classList.toggle("is-selected", input.checked);
-    });
-
-    const ids = selected.map(cardId).filter(Boolean);
-    if (orderInput instanceof HTMLInputElement) orderInput.value = ids.join(",");
-    if (priorityInput instanceof HTMLInputElement) priorityInput.value = ids.join(",");
-    if (submit instanceof HTMLButtonElement) submit.disabled = ids.length !== 4;
-
-    // Keep only the first four checked if stale DOM/state ever contains extras.
-    inputs().forEach(input => {
-      const card = input.closest("[data-cascade-grid-card]");
-      if (input.checked && card instanceof HTMLElement && !selectedSet.has(card)) input.checked = false;
-    });
-  };
-
-  const selectCard = card => {
-    if (!selectable(card)) return;
-    const input = card.querySelector("[data-cascade-grid-input]");
-    if (!(input instanceof HTMLInputElement)) return;
-
-    if (input.checked) {
-      // Keep exactly four selected: selection is changed by choosing another card.
-      return;
-    }
-
-    const selected = selectedCards();
-    if (selected.length >= 4) {
-      const last = selected[selected.length - 1];
-      const lastInput = last?.querySelector("[data-cascade-grid-input]");
-      if (lastInput instanceof HTMLInputElement) lastInput.checked = false;
-    }
-    input.checked = true;
-    sync();
-  };
-
-  inputs().forEach(input => {
-    input.addEventListener("change", () => {
-      if (!(input instanceof HTMLInputElement) || input.disabled) return;
-      const card = input.closest("[data-cascade-grid-card]");
-      if (!(card instanceof HTMLElement)) return;
-
-      if (input.checked) {
-        const selected = selectedCards().filter(item => item !== card);
-        if (selected.length >= 4) {
-          const last = selected[selected.length - 1];
-          const lastInput = last?.querySelector("[data-cascade-grid-input]");
-          if (lastInput instanceof HTMLInputElement) lastInput.checked = false;
-        }
-      } else {
-        // Keep the contract at exactly four selected channels.
-        input.checked = true;
-      }
-      sync();
-    });
-  });
 
   cards().forEach(card => {
+    card.setAttribute("draggable", "true");
+
     card.addEventListener("dragstart", event => {
       dragged = card;
-      draggedFrom = card.parentElement;
       card.classList.add("is-dragging");
       if (event.dataTransfer) {
         event.dataTransfer.effectAllowed = "move";
@@ -661,57 +595,45 @@
       }
     });
 
-    card.addEventListener("dragend", () => {
-      card.classList.remove("is-dragging");
-      slots().forEach(slot => slot.classList.remove("is-drop-active"));
-      dragged = null;
-      draggedFrom = null;
-      suppressClickUntil = Date.now() + 250;
-      saveLayout();
-      sync();
+    card.addEventListener("dragover", event => {
+      if (!(dragged instanceof HTMLElement) || dragged === card) return;
+      event.preventDefault();
+      const rect = card.getBoundingClientRect();
+      const after = event.clientY > rect.top + rect.height / 2;
+      grid.insertBefore(dragged, after ? card.nextSibling : card);
+      applySelectionFromPositions();
     });
 
-    card.addEventListener("click", event => {
-      if (Date.now() < suppressClickUntil) return;
-      if (event.target instanceof Element && event.target.closest("button,input,select,label")) return;
-      selectCard(card);
+    card.addEventListener("drop", event => {
+      event.preventDefault();
+      applySelectionFromPositions();
+      saveLayout();
+    });
+
+    card.addEventListener("dragend", () => {
+      card.classList.remove("is-dragging");
+      dragged = null;
+      applySelectionFromPositions();
+      saveLayout();
     });
   });
 
-  slots().forEach(slot => {
-    slot.addEventListener("dragover", event => {
-      if (!(dragged instanceof HTMLElement)) return;
+  form.querySelectorAll("[data-cascade-grid-input]").forEach(input => {
+    input.addEventListener("change", () => applySelectionFromPositions());
+  });
+
+  form.addEventListener("submit", event => {
+    const ids = applySelectionFromPositions();
+    if (ids.length !== 4) {
       event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-      slot.classList.add("is-drop-active");
-    });
-
-    slot.addEventListener("dragleave", event => {
-      if (event.relatedTarget instanceof Node && slot.contains(event.relatedTarget)) return;
-      slot.classList.remove("is-drop-active");
-    });
-
-    slot.addEventListener("drop", event => {
-      if (!(dragged instanceof HTMLElement)) return;
-      event.preventDefault();
-      slot.classList.remove("is-drop-active");
-      if (slot === draggedFrom) return;
-
-      const target = slot.querySelector("[data-cascade-grid-card]");
-      if (target instanceof HTMLElement && draggedFrom instanceof HTMLElement) {
-        draggedFrom.appendChild(target);
-      }
-      slot.appendChild(dragged);
-
-      saveLayout();
-      sync();
-      suppressClickUntil = Date.now() + 250;
-    });
+      return;
+    }
+    if (orderInput instanceof HTMLInputElement) orderInput.value = ids.join(",");
+    if (priorityInput instanceof HTMLInputElement) priorityInput.value = ids.join(",");
   });
 
   restoreLayout();
-  ensureFourSelected();
-  sync();
+  applySelectionFromPositions();
 })();
 
 
