@@ -103,7 +103,15 @@ jobs:
 
       - name: RUN32D Cascade regression
         run: |
-          python -m pytest -q             tests/test_run32c_cascade_clean.py             tests/test_run32c_cascade_freeze_guard.py             tests/test_run32a_cascade_freeze_guard.py             tests/test_2303_run25_cascade_freeze_guard.py             tests/test_2303_cascade_runtime21.py             tests/test_run32_optimized_ajax.py             tests/test_run32b_nginx_map_hash.py
+          python -m pytest -q \
+            tests/test_run32d_equal_windows.py \
+            tests/test_run32c_cascade_clean.py \
+            tests/test_run32c_cascade_freeze_guard.py \
+            tests/test_run32a_cascade_freeze_guard.py \
+            tests/test_2303_run25_cascade_freeze_guard.py \
+            tests/test_2303_cascade_runtime21.py \
+            tests/test_run32_optimized_ajax.py \
+            tests/test_run32b_nginx_map_hash.py
 
       - name: Run complete test suite
         run: python -m pytest -q tests
