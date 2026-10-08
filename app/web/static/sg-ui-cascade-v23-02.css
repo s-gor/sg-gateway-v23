@@ -4680,134 +4680,6 @@ body.page-cascade .cs-dnd-card:not(.is-selected) .cs-dnd-rank{
 }
 
 
-/* SG-CASCADE-GRID12-RUN22 */
-body.page-cascade .cs-grid12-commandbar{
-  grid-template-columns:minmax(260px,1fr) auto;
-  gap:20px
-}
-body.page-cascade .cs-grid12-top-actions{
-  display:grid;
-  grid-template-columns:118px 110px 118px;
-  align-items:center;
-  gap:10px
-}
-body.page-cascade .cs-grid12-top-actions .button{
-  min-height:36px!important;
-  height:36px!important;
-  padding:0 14px!important;
-  font-size:10px!important
-}
-body.page-cascade .cs-grid12-priority-title{
-  min-height:36px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:var(--sg-text);
-  font-size:10px;
-  font-weight:850;
-  letter-spacing:.03em
-}
-body.page-cascade .cs-grid12-selector{
-  display:block!important;
-  padding:12px!important
-}
-body.page-cascade .cs-grid12-columns{
-  min-width:0;
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px
-}
-body.page-cascade .cs-grid12-column{
-  min-width:0;
-  display:grid;
-  grid-template-rows:repeat(6,42px);
-  gap:6px
-}
-body.page-cascade .cs-grid12-slot{
-  min-width:0;
-  height:42px;
-  display:block;
-  border:1px dashed color-mix(in srgb,var(--sg-line-soft) 82%,transparent);
-  border-radius:10px;
-  background:color-mix(in srgb,var(--sg-panel-soft) 45%,transparent);
-  transition:border-color .15s ease,background .15s ease,box-shadow .15s ease
-}
-body.page-cascade .cs-grid12-slot.is-drop-active{
-  border-color:var(--sg-green);
-  background:color-mix(in srgb,var(--sg-green) 7%,var(--sg-panel));
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-green) 18%,transparent)
-}
-body.page-cascade .cs-grid12-card{
-  width:100%;
-  height:40px;
-  min-width:0;
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  align-items:center;
-  gap:8px;
-  padding:0 9px;
-  box-sizing:border-box;
-  border:1px solid var(--sg-line-soft);
-  border-radius:9px;
-  background:var(--sg-panel);
-  color:var(--sg-text);
-  cursor:grab;
-  user-select:none;
-  transition:transform .12s ease,border-color .15s ease,background .15s ease,opacity .15s ease,box-shadow .15s ease
-}
-body.page-cascade .cs-grid12-card:hover{transform:translateY(-1px)}
-body.page-cascade .cs-grid12-card:active{cursor:grabbing}
-body.page-cascade .cs-grid12-card.is-dragging{
-  opacity:.38;
-  transform:scale(.985)
-}
-body.page-cascade .cs-grid12-card.is-selected{
-  border-color:color-mix(in srgb,var(--sg-green) 62%,var(--sg-line-soft));
-  background:color-mix(in srgb,var(--sg-green) 7%,var(--sg-panel));
-  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sg-green) 82%,transparent)
-}
-body.page-cascade .cs-grid12-card input{
-  position:absolute;
-  opacity:0;
-  pointer-events:none
-}
-body.page-cascade .cs-grid12-card strong{
-  min-width:0;
-  overflow:hidden;
-  color:var(--sg-text);
-  font-size:10.5px;
-  font-weight:800;
-  text-overflow:ellipsis;
-  white-space:nowrap
-}
-body.page-cascade .cs-grid12-grip{
-  color:var(--sg-muted);
-  font-size:14px;
-  font-weight:900;
-  letter-spacing:-3px;
-  opacity:.72
-}
-body.page-cascade .cs-grid12-note{
-  color:var(--sg-muted);
-  font-size:7.5px;
-  font-weight:800;
-  white-space:nowrap
-}
-body.page-cascade .cs-grid12-card.is-locked,
-body.page-cascade .cs-grid12-card.is-reserved{
-  opacity:.50
-}
-body.page-cascade .cs-grid12-card.is-locked.is-selected,
-body.page-cascade .cs-grid12-card.is-reserved.is-selected{
-  opacity:1
-}
-@media(max-width:1050px){
-  body.page-cascade .cs-grid12-commandbar{grid-template-columns:1fr}
-  body.page-cascade .cs-grid12-top-actions{justify-content:start}
-  body.page-cascade .cs-grid12-columns{grid-template-columns:1fr}
-}
-
-
 /* RUN31 · Cascade readiness refresh — same partial-refresh pattern as System. */
 body.page-cascade .cs-readiness-head-actions{
   display:flex;
@@ -4888,51 +4760,7 @@ body.page-cascade .cs-ten-channel-grid .cs-story-channel.is-active>b i{
   box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 58%,transparent)
 }
 
-/* Gateway A 4-of-10 selector: priority remains visible, but selection itself is not a green state. */
-body.page-cascade .cs-grid12-card.is-selected:not(.is-active){
-  border-color:var(--sg-line-soft);
-  background:var(--sg-panel);
-  box-shadow:none
-}
-body.page-cascade .cs-grid12-card.is-active{
-  border-color:var(--sg-blue);
-  background:color-mix(in srgb,var(--sg-blue) 7%,var(--sg-panel));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb,var(--sg-blue) 72%,transparent),
-    0 8px 22px color-mix(in srgb,var(--sg-blue) 10%,transparent)
-}
 
-/* SG_GATEWAY_RUN32_OPTIMIZED:CSS-BEGIN */
-body.page-cascade .cs-grid12-card.is-selected:not(.is-active){
-  border-color:var(--sg-line-soft)!important;
-  background:var(--sg-panel)!important;
-  box-shadow:none!important
-}
-body.page-cascade .cs-grid12-card.is-active{
-  border-color:var(--sg-blue)!important;
-  background:color-mix(in srgb,var(--sg-blue) 7%,var(--sg-panel))!important;
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb,var(--sg-blue) 72%,transparent),
-    0 8px 22px color-mix(in srgb,var(--sg-blue) 10%,transparent)!important
-}
-body.page-cascade .cs-grid12-ajax-status{
-  display:inline-flex;
-  align-items:center;
-  min-height:32px;
-  padding:0 10px;
-  border:1px solid var(--sg-line-soft);
-  border-radius:999px;
-  color:var(--sg-green);
-  font-size:12px;
-  font-weight:700;
-  white-space:nowrap
-}
-body.page-cascade .cs-grid12-ajax-status.is-error{color:var(--sg-red)}
-body.page-cascade .cs-grid12-top-actions .button.is-loading{
-  opacity:.72;
-  pointer-events:none
-}
-/* SG_GATEWAY_RUN32_OPTIMIZED:CSS-END */
 
 
 
@@ -4965,4 +4793,194 @@ body.page-cascade .cs-ten-channel-grid .cs-client-story-channel{
   padding:0 12px;
   gap:10px;
   grid-template-columns:minmax(0,1fr) auto
+}
+
+
+/* RUN32G · One shared Cascade row component for Gateway A and Gateway B. */
+body.page-cascade .cs-shared-row{
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  gap:24px;
+  align-items:stretch;
+  min-height:360px;
+  margin-top:16px;
+  padding:24px 20px;
+  overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--sg-line) 78%,transparent);
+  border-radius:14px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--sg-panel-soft) 82%,var(--sg-panel)),color-mix(in srgb,var(--sg-panel) 96%,white))
+}
+body.page-cascade .cs-shared-row-a{
+  grid-template-columns:190px 190px minmax(430px,1fr) 190px
+}
+body.page-cascade .cs-shared-row-b{
+  grid-template-columns:190px minmax(430px,1fr) 190px 190px
+}
+body.page-cascade .cs-shared-row>.cs-shared-node,
+body.page-cascade .cs-shared-row>.cs-shared-channels{
+  position:relative;
+  z-index:2;
+  min-width:0;
+  min-height:360px;
+  height:360px;
+  box-sizing:border-box;
+  align-self:stretch
+}
+body.page-cascade .cs-shared-row>.cs-shared-node{
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:7px;
+  padding:14px 12px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:13px;
+  background:color-mix(in srgb,var(--sg-panel) 94%,transparent);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--sg-text) 7%,transparent);
+  text-align:center
+}
+body.page-cascade .cs-shared-row>.cs-shared-node>strong{
+  max-width:100%;
+  overflow:hidden;
+  color:var(--sg-text);
+  font-size:16px;
+  line-height:1.15;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-shared-row>.cs-shared-node>small{
+  max-width:170px;
+  color:var(--sg-muted);
+  font-size:10.5px;
+  line-height:1.4
+}
+body.page-cascade .cs-shared-row>.cs-shared-channels{
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  gap:8px;
+  padding:16px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:13px;
+  background:color-mix(in srgb,var(--sg-panel) 92%,transparent);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--sg-text) 5%,transparent)
+}
+body.page-cascade .cs-shared-channels>.cnv1-card-kicker{
+  margin:0 2px 2px
+}
+body.page-cascade .cs-shared-channels>.cs-ten-channel-grid{
+  min-width:0;
+  min-height:0;
+  height:100%;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(5,minmax(0,1fr));
+  grid-auto-flow:column;
+  gap:7px 8px;
+  align-content:stretch
+}
+body.page-cascade .cs-shared-channels .cs-story-channel{
+  width:100%;
+  min-width:0;
+  min-height:0;
+  height:100%;
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:0 10px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:9px;
+  background:var(--sg-panel)
+}
+body.page-cascade .cs-shared-channels .cs-story-channel>strong{
+  min-width:0;
+  overflow:hidden;
+  font-size:10.5px;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-shared-channels .cs-story-channel>b{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  color:var(--sg-muted);
+  font-size:8px;
+  font-weight:750;
+  white-space:nowrap
+}
+body.page-cascade .cs-shared-channels .cs-story-channel>b i{
+  width:7px;
+  height:7px;
+  flex:0 0 7px;
+  border-radius:50%;
+  background:color-mix(in srgb,var(--sg-muted) 42%,var(--sg-panel))
+}
+body.page-cascade .cs-shared-channels .cs-story-channel input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none
+}
+body.page-cascade .cs-client-story-channels .cs-story-channel{
+  cursor:grab;
+  user-select:none
+}
+body.page-cascade .cs-client-story-channels .cs-story-channel:active{
+  cursor:grabbing
+}
+body.page-cascade .cs-client-story-channels .cs-story-channel.is-dragging{
+  opacity:.38
+}
+body.page-cascade .cs-client-story-channels .cs-story-channel.is-selected:not(.is-active){
+  border-color:var(--sg-line-soft);
+  background:var(--sg-panel);
+  box-shadow:none
+}
+body.page-cascade .cs-shared-channels .cs-story-channel.is-active{
+  border-color:var(--sg-blue);
+  background:color-mix(in srgb,var(--sg-blue) 7%,var(--sg-panel));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sg-blue) 72%,transparent),0 8px 22px color-mix(in srgb,var(--sg-blue) 10%,transparent)
+}
+body.page-cascade .cs-shared-channels .cs-story-channel.is-active>b{
+  color:var(--sg-green)
+}
+body.page-cascade .cs-shared-channels .cs-story-channel.is-active>b i{
+  background:var(--sg-green);
+  box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 58%,transparent)
+}
+body.page-cascade .cs-shared-channels .cs-story-channel.is-locked,
+body.page-cascade .cs-shared-channels .cs-story-channel.is-reserved{
+  opacity:.56;
+  border-style:dashed
+}
+@media(max-width:1280px){
+  body.page-cascade .cs-shared-row{
+    gap:14px;
+    padding-inline:14px
+  }
+  body.page-cascade .cs-shared-row-a{
+    grid-template-columns:170px 170px minmax(390px,1fr) 170px
+  }
+  body.page-cascade .cs-shared-row-b{
+    grid-template-columns:170px minmax(390px,1fr) 170px 170px
+  }
+  body.page-cascade .cs-shared-row>.cs-shared-node,
+  body.page-cascade .cs-shared-row>.cs-shared-channels{
+    min-height:350px;
+    height:350px
+  }
+}
+@media(max-width:1050px){
+  body.page-cascade .cs-shared-row-a,
+  body.page-cascade .cs-shared-row-b{
+    grid-template-columns:1fr 1fr
+  }
+  body.page-cascade .cs-shared-row>.cs-shared-node,
+  body.page-cascade .cs-shared-row>.cs-shared-channels{
+    min-height:280px;
+    height:auto
+  }
+  body.page-cascade .cs-shared-row>.cs-shared-channels{
+    grid-column:1/-1
+  }
 }
