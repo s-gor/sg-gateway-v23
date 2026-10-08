@@ -561,7 +561,7 @@ def test_gateway_a_client_server_story_matches_gateway_b_visual_language():
     assert "АКТИВНЫЙ" in template
     assert "Gateway A · сервер клиентов" in template
     assert "выходной сервер" in template
-    assert "grid-template-columns:190px 210px minmax(430px,1fr) 170px" in css
+    assert "grid-template-columns:190px 190px minmax(430px,1fr) 190px" in css
     assert "height:340px" in css
     assert "body.page-cascade .cs-client-wave-green" in css
     assert "body.page-cascade .cs-client-story-channel.is-active" in css
