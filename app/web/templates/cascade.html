@@ -472,12 +472,6 @@
           </header>
 
           {% set exit_readiness_pct = ((cascade_server.ready_count * 100) // cascade_server.required_count) if cascade_server.required_count else 0 %}
-          {% set exit_tls_state = namespace(ready=false) %}
-          {% for channel in cascade_server.channels %}
-            {% if channel.id in ['xhttp_tls','hysteria2','anytls','tuic','naiveproxy'] and channel.ready %}
-              {% set exit_tls_state.ready = true %}
-            {% endif %}
-          {% endfor %}
 
           <div class="cnv1-compact-protocol-grid cs-server-setup-dashboard cs-premium-setup-dashboard">
             <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
@@ -536,7 +530,6 @@
                 <div class="cs-health-list cs-exit-health-list">
                   <div><span><i class="{{ 'ok' if cascade_server.configured else '' }}"></i>Config</span><b>{{ 'Создан' if cascade_server.configured else 'Не создан' }}</b></div>
                   <div><span><i class="{{ 'ok' if cascade_server.configured else '' }}"></i>Служебный доступ</span><b>{{ 'Создан' if cascade_server.configured else 'Нет' }}</b></div>
-                  <div><span><i class="{{ 'ok' if exit_tls_state.ready else '' }}"></i>TLS-каналы</span><b>{{ 'Готов' if exit_tls_state.ready else 'Нет' }}</b></div>
                   <div><span><i class="{{ 'ok' if cascade_local_ip else '' }}"></i>Выход в Internet</span><b>{{ cascade_local_ip or 'Не проверен' }}</b></div>
                 </div>
               </div>
