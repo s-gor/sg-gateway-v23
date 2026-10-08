@@ -77,3 +77,11 @@ def test_cascade_protocol_geometry_is_uniform() -> None:
     assert "grid-template-columns:repeat(2,minmax(0,1fr))!important" in run33
     assert "grid-template-rows:repeat(5,minmax(0,1fr))!important" in run33
     assert "grid-auto-flow:column!important" in run33
+
+
+def test_update_restore_includes_cascade_service_before_stage9() -> None:
+    install = (ROOT / "install.sh").read_text(encoding="utf-8")
+    first = install.split("restore_update_runtime_services() {", 1)[1].split("stage9_verify_nginx() {", 1)[0]
+    assert "sg-gateway-cascade.service" in first
+    assert 'service_was_active_before_update "$service"' in first
+    assert 'systemctl_with_retry restart "$service"' in first
