@@ -133,15 +133,15 @@ jobs:
           SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
         run: |
           bash ./build-run.sh
-          mv SG-Gateway-0.1.0-023.03-FULL.run 32E-SG-Gateway-0.1.0-023.03-CASCADE-UNIFIED-LAYOUT.run
-          chmod +x 32E-SG-Gateway-0.1.0-023.03-CASCADE-UNIFIED-LAYOUT.run
-          ./32E-SG-Gateway-0.1.0-023.03-CASCADE-UNIFIED-LAYOUT.run --verify-only
-          sha256sum 32E-SG-Gateway-0.1.0-023.03-CASCADE-UNIFIED-LAYOUT.run > 32E-SG-Gateway-0.1.0-023.03-CASCADE-UNIFIED-LAYOUT-SHA256.txt
-          cat 32E-SG-Gateway-0.1.0-023.03-CASCADE-UNIFIED-LAYOUT-SHA256.txt
+          mv SG-Gateway-0.1.0-023.03-FULL.run 32E-CASCADE-UI.run
+          chmod +x 32E-CASCADE-UI.run
+          ./32E-CASCADE-UI.run --verify-only
+          sha256sum 32E-CASCADE-UI.run > 32E-CASCADE-UI-SHA256.txt
+          cat 32E-CASCADE-UI-SHA256.txt
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete run32e-cascade-unified-layout --cleanup-tag -y || true
-          gh release create run32e-cascade-unified-layout             --target "${GITHUB_SHA}"             --title "SG-Gateway 23.03 RUN32E Cascade Unified Layout"             --notes "UI-only RUN32E. Clients, Gateway A, Gateway B and Internet use one ordinary window width. Gateway A and Gateway B protocol windows use the same size, position, padding and 2x5 protocol matrix. Cascade runtime logic is unchanged."             32E-SG-Gateway-0.1.0-023.03-CASCADE-UNIFIED-LAYOUT.run             32E-SG-Gateway-0.1.0-023.03-CASCADE-UNIFIED-LAYOUT-SHA256.txt
+          gh release create run32e-cascade-unified-layout             --target "${GITHUB_SHA}"             --title "SG-Gateway 23.03 RUN32E Cascade Unified Layout"             --notes "UI-only RUN32E. Clients, Gateway A, Gateway B and Internet use one ordinary window width. Gateway A and Gateway B protocol windows use the same size, position, padding and 2x5 protocol matrix. Cascade runtime logic is unchanged."             32E-CASCADE-UI.run             32E-CASCADE-UI-SHA256.txt
