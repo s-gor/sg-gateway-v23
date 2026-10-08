@@ -155,7 +155,7 @@ def _choose_active_channel(state: dict) -> str:
     priority = state.get("priority")
     selected = _selected_channel_ids(state)
     order = [item for item in priority if item in selected] if isinstance(priority, list) else selected
-    return next((str(item) for item in order if str(item) in ready), sorted(ready)[0])
+    return next((str(item) for item in order if str(item) in ready), "")
 
 
 def _service_action(action: str, *, required: bool) -> None:
@@ -538,9 +538,10 @@ def _multi_channel_enabled(state: dict) -> bool:
     if not bool(state.get("enabled")):
         return False
     channels = _channel_map(state)
+    selected = _selected_channel_ids(state)
     return bool(channels) and any(
         isinstance(channels.get(channel_id), dict) and channels[channel_id].get("ready")
-        for channel_id in CHANNEL_IDS
+        for channel_id in selected
     ) and bool(_choose_active_channel(state))
 
 def configure(
