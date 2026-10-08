@@ -9,7 +9,7 @@ RUN32C_FROZEN = {
     'app/cascade/runtime.py': 'a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1',
     'app/web/templates/cascade.html': '57d8f89025e3f6518df8127ac3905f2b7c8f5de8287a1021154a7a494de20baf',
     'app/web/static/sg-cascade-v23-02.js': '2de8fb3af7566ad284b817c847ad5e7f257f4ff6ddc907a2a0e4b3673eec5ba8',
-    'app/web/static/sg-ui-cascade-v23-02.css': '299c86fe1a72dec8a7a365a37e063e7471b5ff946b4ab487367dca17ed9dbc2a'
+    'app/web/static/sg-ui-cascade-v23-02.css': 'd903da62739f20d566b3bf451c6900eed3ef47d0c9de90c9f7c221c617da65fb'
 }
 
 
