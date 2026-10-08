@@ -199,7 +199,7 @@ def install(client_runtime, commands, runtime) -> None:
         return
 
     original_all = client_runtime.apply_all_clients
-    original_changed = client_runtime.apply_changed_clients
+    original_changed = getattr(client_runtime, "apply_changed_clients", None)
 
     @wraps(original_all)
     def apply_all_clients() -> dict:
@@ -209,24 +209,26 @@ def install(client_runtime, commands, runtime) -> None:
             runtime,
         )
 
-    @wraps(original_changed)
-    def apply_changed_clients() -> dict:
-        base = original_changed()
-        changed = {
-            str(item)
-            for item in base.get("changed_engines", [])
-            if str(item).strip()
-        } if isinstance(base, dict) else set()
-        if "naiveproxy" not in changed:
-            return base
-        return _apply_naiveproxy_after_base(
-            base,
-            client_runtime,
-            runtime,
-        )
-
     client_runtime.apply_all_clients = apply_all_clients
-    client_runtime.apply_changed_clients = apply_changed_clients
     commands.apply_all_clients = apply_all_clients
-    commands.apply_changed_clients = apply_changed_clients
+
+    if callable(original_changed):
+        @wraps(original_changed)
+        def apply_changed_clients() -> dict:
+            base = original_changed()
+            changed = {
+                str(item)
+                for item in base.get("changed_engines", [])
+                if str(item).strip()
+            } if isinstance(base, dict) else set()
+            if "naiveproxy" not in changed:
+                return base
+            return _apply_naiveproxy_after_base(
+                base,
+                client_runtime,
+                runtime,
+            )
+
+        client_runtime.apply_changed_clients = apply_changed_clients
+        commands.apply_changed_clients = apply_changed_clients
     client_runtime._naiveproxy_apply_installed = True
