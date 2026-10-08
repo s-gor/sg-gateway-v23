@@ -438,9 +438,10 @@ def test_gateway_a_setup_has_visual_cascade_dashboard():
         "cs-readiness-ring",
         "cs-readiness-shell-a",
         "cs-health-list",
-        "TLS-каналы",
     ):
         assert token in template
+
+    assert "TLS-каналы" not in template
 
     for token in (
         "body.page-cascade .cs-setup-dashboard",
@@ -466,7 +467,7 @@ def test_2303_gateway_b_compact_readiness_dashboard_contract():
     assert 'cs-readiness-shell-b' in template
     assert 'Готовность Gateway B' in template
     assert 'Служебный доступ' in template
-    assert 'TLS-каналы' in template
+    assert 'TLS-каналы' not in template
     assert 'Выход в Internet' in template
     assert 'class="cs-exit-mini-route"' not in template
     assert 'Gateway A' in template
@@ -485,7 +486,7 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
     assert "conn · —" not in template
     assert "Выход в Internet" in template
     assert "Служебный доступ" in template
-    assert "TLS-каналы" in template
+    assert "TLS-каналы" not in template
     assert "grid-template-areas:\"num title state\"" in css
 
 
@@ -505,7 +506,7 @@ def test_gateway_a_selector_is_single_grid12_four_of_ten_flow():
 def test_gateway_a_priority_is_embedded_in_selected_grid_cards():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert 'draggable="true"' in template
-    assert "data-cascade-grid-rank" in template
+    assert "data-cascade-grid-rank" not in template
     assert "data-cascade-grid-priority" in template
     assert "cs-grid12-card" in template
 
@@ -580,7 +581,7 @@ def test_gateway_b_setup_matches_gateway_a_a13_polish():
     assert "Config готов" in exit_part
     assert "cs-a9-readiness-head" in exit_part
     assert "Готовность Gateway B" in exit_part
-    assert "TLS-каналы" in exit_part
+    assert "TLS-каналы" not in exit_part
     assert "НАСТРОЙКА GATEWAY B" not in exit_part
     assert "Этот сервер — выход в интернет" not in exit_part
     assert "body.page-cascade .cs-readiness-shell.cs-readiness-shell-b" in css
