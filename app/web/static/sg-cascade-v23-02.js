@@ -664,7 +664,7 @@
   inputs().forEach(input => {
     input.addEventListener("change", () => {
       if (!(input instanceof HTMLInputElement) || input.disabled) return;
-      if (!input.checked) input.checked = true;
+      // Keep the contract at exactly four selected channels.\n      if (!input.checked) input.checked = true;
       sync();
     });
   });
