@@ -5,45 +5,40 @@ from pathlib import Path
 from app.cascade import bundle, runtime
 
 
-def test_run22_grid12_template_contract():
+def test_run32g_shared_template_contract():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
-    client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
+    client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
     assert "data-cascade-grid-form" in client_part
-    assert client_part.count("data-cascade-grid-slot") == 1  # emitted by the 6x2 Jinja loop
-    assert "{% set grid_left = ['awg31','reality_tcp','xhttp_reality','mieru',none,none] %}" in client_part
-    assert "{% set grid_right = ['anytls','tuic','naiveproxy','xhttp_tls','hysteria2','sgnet'] %}" in client_part
-    assert '<span class="cs-grid12-priority-title">Приоритет</span>' not in client_part
+    assert "data-cascade-grid-slot" not in client_part
+    assert "cs-ten-channel-grid" in client_part
+    assert "cs-shared-channels" in client_part
+    assert "cs-shared-channels" in exit_part
     assert ">Сохранить</button>" in client_part
     assert ">Обновить B</button>" in client_part
-    assert ">Авто<" not in client_part
-    assert ">Вручную<" not in client_part
     assert '<input type="hidden" name="mode" value="priority">' in client_part
 
 
-def test_run22_grid12_js_supports_free_slot_swaps_and_persistent_layout():
+def test_run32g_shared_js_reorders_cards_directly():
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
-    grid = js.split("/* SG-CASCADE-GRID12-RUN22 */", 1)[1]
-
-    assert 'const defaultSelected = ["awg31", "reality_tcp", "xhttp_reality", "mieru"]' in grid
-    assert 'localStorage.setItem(storageKey' in grid
-    assert 'localStorage.getItem(storageKey)' in grid
-    assert 'slot.querySelector("[data-cascade-grid-card]")' in grid
-    assert "dragstart" in grid
-    assert "dragover" in grid
-    assert "drop" in grid
-    assert "draggedFrom.appendChild(target)" in grid
-    assert "slot.appendChild(dragged)" in grid
+    assert "RUN32G · Gateway A uses the same 2x5 channel matrix as Gateway B." in js
+    assert 'const defaultSelected = ["awg31", "reality_tcp", "xhttp_reality", "mieru"]' in js
+    assert 'localStorage.setItem(storageKey' in js
+    assert 'localStorage.getItem(storageKey)' in js
+    assert "dragstart" in js
+    assert "dragover" in js
+    assert "grid.insertBefore(dragged" in js
+    assert "data-cascade-grid-slot" not in js
 
 
-def test_run22_grid12_css_is_two_columns_of_six_slots():
+def test_run32g_shared_css_is_two_by_five_on_both_sides():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-    grid = css.split("/* SG-CASCADE-GRID12-RUN22 */", 1)[1]
-
-    assert "grid-template-columns:1fr 1fr" in grid
-    assert "grid-template-rows:repeat(6,42px)" in grid
-    assert ".cs-grid12-card.is-selected" in grid
-    assert ".cs-grid12-top-actions" in grid
+    assert "RUN32G · One shared Cascade row component for Gateway A and Gateway B." in css
+    assert "grid-template-columns:repeat(2,minmax(0,1fr))" in css
+    assert "grid-template-rows:repeat(5,minmax(0,1fr))" in css
+    assert ".cs-shared-row-a" in css
+    assert ".cs-shared-row-b" in css
+    assert "SG-CASCADE-GRID12-RUN22" not in css
 
 
 def test_run22_default_no_tls_quartet_order():
