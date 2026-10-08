@@ -5,11 +5,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-RUN32C_FROZEN = {
+RUN33_FROZEN = {
     'app/cascade/runtime.py': 'a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1',
-    'app/web/templates/cascade.html': '57d8f89025e3f6518df8127ac3905f2b7c8f5de8287a1021154a7a494de20baf',
-    'app/web/static/sg-cascade-v23-02.js': '2de8fb3af7566ad284b817c847ad5e7f257f4ff6ddc907a2a0e4b3673eec5ba8',
-    'app/web/static/sg-ui-cascade-v23-02.css': 'd903da62739f20d566b3bf451c6900eed3ef47d0c9de90c9f7c221c617da65fb'
+    'app/web/templates/cascade.html': 'e1062135c6169240fda93e7692cc51c2b1ed0ffb069cc2df60ca1882df5499e4',
+    'app/web/static/sg-cascade-v23-02.js': 'ca46c8e08e715d215d8ece1628ce4fcf1d7496db70aeaf653cc6e56d598ec310',
+    'app/web/static/sg-ui-cascade-v23-02.css': '75e1a5c49e5e38ac9458899159cd428126928660c5278b73190ceba7dd5ea75b'
 }
 
 
@@ -17,14 +17,14 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test_run32c_cascade_surface_is_frozen() -> None:
+def test_run33_cascade_surface_is_frozen() -> None:
     mismatches = {}
-    for rel, expected in RUN32C_FROZEN.items():
+    for rel, expected in RUN33_FROZEN.items():
         path = ROOT / rel
         actual = _sha256(path) if path.is_file() else "<missing>"
         if actual != expected:
             mismatches[rel] = {"expected": expected, "actual": actual}
-    assert not mismatches, f"RUN32C Cascade surface drifted: {mismatches}"
+    assert not mismatches, f"RUN33 Cascade surface drifted: {mismatches}"
 
 
 def test_run32c_keeps_vless_reality_contract() -> None:
