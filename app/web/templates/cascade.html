@@ -268,7 +268,7 @@
               </div>
               {% endif %}
 
-              <div class="cs-client-story-flow">
+              <div class="cs-client-story-flow cs-shared-row cs-shared-row-a">
                 <div class="cs-client-waves" aria-hidden="true">
                   <svg class="cs-client-wave cs-client-wave-green" viewBox="0 0 1200 210" preserveAspectRatio="none">
                     <path d="M0 118 C90 70 155 166 245 108 S390 64 480 118 S620 162 710 108"></path>
@@ -280,7 +280,7 @@
                   </svg>
                 </div>
 
-                <article class="cs-story-node cs-client-story-node cs-client-device">
+                <article class="cs-story-node cs-shared-node cs-client-story-node cs-client-device">
                   <div class="cs-client-device-art" aria-hidden="true">
                     <svg viewBox="0 0 120 120">
                       <rect x="18" y="24" width="62" height="44" rx="5"></rect>
@@ -294,7 +294,7 @@
                   <small>SG-Mobile · SG-Client</small>
                 </article>
 
-                <article class="cs-story-node cs-client-story-node cs-client-gateway cs-client-gateway-a">
+                <article class="cs-story-node cs-shared-node cs-client-story-node cs-client-gateway cs-client-gateway-a">
                   <span class="cs-client-node-index">A</span>
                   <div class="cs-story-art cs-story-art-a" aria-hidden="true">
                     <svg class="cs-rack-svg" viewBox="0 0 120 150">
@@ -318,7 +318,7 @@
                 </article>
 
                 {% if cascade.configured %}
-                <form class="cs-story-channels cs-client-story-channels cs-ten-channel-shell cs-story-selector"
+                <form class="cs-story-channels cs-shared-channels cs-client-story-channels cs-ten-channel-shell cs-story-selector"
                       id="cascade-mode"
                       method="post"
                       action="{{ url_for('cascade_mode') }}"
@@ -365,13 +365,13 @@
                   </div>
                 </form>
                 {% else %}
-                <div class="cs-story-channels cs-client-story-channels cs-ten-channel-shell">
+                <div class="cs-story-channels cs-shared-channels cs-client-story-channels cs-ten-channel-shell">
                   <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ</div>
                   <div class="cs-story-selector-empty">Сначала импортируйте Gateway B</div>
                 </div>
                 {% endif %}
 
-                <article class="cs-story-node cs-client-story-node cs-client-gateway cs-client-gateway-b">
+                <article class="cs-story-node cs-shared-node cs-client-story-node cs-client-gateway cs-client-gateway-b">
                   <span class="cs-client-node-index">B</span>
                   <div class="cs-story-art cs-story-art-b" aria-hidden="true">
                     <svg class="cs-rack-svg" viewBox="0 0 120 150">
@@ -569,7 +569,7 @@
             </div>
           </header>
 
-          <div class="cs-exit-story-flow">
+          <div class="cs-exit-story-flow cs-shared-row cs-shared-row-b">
             <div class="cs-clean-waves" aria-hidden="true">
               <svg class="cs-clean-wave cs-clean-wave-green" viewBox="0 0 1200 210" preserveAspectRatio="none">
                 <path d="M0 118 C80 72 135 168 215 110 S345 65 430 118 S555 164 635 110"></path>
@@ -582,7 +582,7 @@
                 <path d="M555 92 C645 45 730 140 815 87 S960 38 1045 96 S1130 142 1200 88"></path>
               </svg>
             </div>
-            <article class="cs-story-node cs-story-gateway cs-story-gateway-a">
+            <article class="cs-story-node cs-shared-node cs-story-gateway cs-story-gateway-a">
               <span class="cs-soc-node-index">A</span>
               <div class="cs-story-art cs-story-art-a" aria-hidden="true">
                 <svg class="cs-rack-svg" viewBox="0 0 120 150">
@@ -617,7 +617,7 @@
               </small>
             </article>
 
-            <div class="cs-story-channels cs-ten-channel-shell">
+            <div class="cs-story-channels cs-shared-channels cs-ten-channel-shell">
               <div class="cnv1-card-kicker">КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10</div>
               <div class="cs-ten-channel-grid">
                 {% for profile in cascade_catalog %}
@@ -641,7 +641,7 @@
               </div>
             </div>
 
-            <article class="cs-story-node cs-story-gateway cs-story-gateway-b {{ 'is-ready' if cascade_server.ready else '' }}">
+            <article class="cs-story-node cs-shared-node cs-story-gateway cs-story-gateway-b {{ 'is-ready' if cascade_server.ready else '' }}">
               <span class="cs-soc-node-index">B</span>
               <div class="cs-story-art cs-story-art-b" aria-hidden="true">
                 <svg class="cs-rack-svg" viewBox="0 0 120 150">
@@ -666,7 +666,7 @@
               <small>выходной сервер<br>{{ cascade_local_ip or 'IP не определён' }}</small>
             </article>
 
-            <article class="cs-story-node cs-story-internet">
+            <article class="cs-story-node cs-shared-node cs-story-internet">
               <strong>Internet</strong>
               <small>выход для трафика</small>
               <div class="cs-story-globe" aria-hidden="true">
