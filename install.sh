@@ -2560,6 +2560,7 @@ def normalize_stream_map_hash(text: str) -> str:
     block = "\n    map_hash_bucket_size 128;"
     if lines:
         block += "\n" + "\n".join(lines)
+    block += "\n"
     return text[:open_brace + 1] + block + text[end:]
 
 body = normalize_stream_map_hash(body)
