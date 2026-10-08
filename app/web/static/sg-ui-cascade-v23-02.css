@@ -4966,3 +4966,110 @@ body.page-cascade .cs-ten-channel-grid .cs-client-story-channel{
   gap:10px;
   grid-template-columns:minmax(0,1fr) auto
 }
+
+
+/* RUN33 · VERIFIED A 2x5 MATRIX */
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector{
+  display:grid!important;
+  grid-template-rows:auto minmax(0,1fr)!important;
+  gap:8px!important;
+  min-width:0!important;
+  min-height:360px!important;
+  height:360px!important;
+  padding:16px!important;
+  box-sizing:border-box!important;
+  border:1px solid var(--sg-line-soft)!important;
+  border-radius:13px!important;
+  background:var(--sg-panel)!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector>.cs-ten-channel-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:repeat(5,minmax(0,1fr))!important;
+  grid-auto-flow:column!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  gap:7px 8px!important;
+  align-content:stretch!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel{
+  position:relative!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:8px!important;
+  padding:0 12px!important;
+  border:1px solid var(--sg-line-soft)!important;
+  border-radius:9px!important;
+  background:var(--sg-panel)!important;
+  box-sizing:border-box!important;
+  cursor:grab!important;
+  user-select:none!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel:active{cursor:grabbing!important}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-dragging{
+  opacity:.38!important;
+  transform:scale(.985)
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel input{
+  position:absolute!important;
+  opacity:0!important;
+  pointer-events:none!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel>strong{
+  min-width:0!important;
+  overflow:hidden!important;
+  color:var(--sg-text)!important;
+  font-size:10.5px!important;
+  font-weight:700!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel>b{
+  display:flex!important;
+  align-items:center!important;
+  gap:5px!important;
+  color:var(--sg-muted)!important;
+  font-size:8px!important;
+  font-weight:750!important;
+  white-space:nowrap!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel>b i{
+  width:7px!important;
+  height:7px!important;
+  flex:0 0 7px!important;
+  border-radius:50%!important;
+  background:color-mix(in srgb,var(--sg-muted) 42%,var(--sg-panel))!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-selected:not(.is-active){
+  border-color:color-mix(in srgb,var(--sg-green) 32%,var(--sg-line-soft))!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-selected:not(.is-active)>b{
+  color:var(--sg-green)!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-selected:not(.is-active)>b i{
+  background:var(--sg-green)!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-active{
+  border-color:color-mix(in srgb,var(--sg-green) 68%,var(--sg-line-soft))!important;
+  background:color-mix(in srgb,var(--sg-green) 10%,var(--sg-panel))!important;
+  box-shadow:inset 4px 0 0 var(--sg-green),0 0 16px color-mix(in srgb,var(--sg-green) 18%,transparent)!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-active>b{
+  color:var(--sg-green)!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-active>b i{
+  background:var(--sg-green)!important;
+  box-shadow:0 0 10px color-mix(in srgb,var(--sg-green) 58%,transparent)!important
+}
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-locked,
+body.page-cascade [data-cascade-role="client"] .cs-a-channel-selector .cs-story-channel.is-reserved{
+  opacity:.56!important;
+  border-style:dashed!important
+}
