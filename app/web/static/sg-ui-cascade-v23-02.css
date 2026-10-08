@@ -4984,3 +4984,23 @@ body.page-cascade .cs-shared-channels .cs-story-channel.is-reserved{
     grid-column:1/-1
   }
 }
+
+
+/* RUN32G · Keep existing AJAX feedback styling; no legacy grid geometry. */
+body.page-cascade .cs-grid12-ajax-status{
+  display:inline-flex;
+  align-items:center;
+  min-height:32px;
+  padding:0 10px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:999px;
+  color:var(--sg-green);
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap
+}
+body.page-cascade .cs-grid12-ajax-status.is-error{color:var(--sg-red)}
+body.page-cascade .cs-grid12-top-actions .button.is-loading{
+  opacity:.72;
+  pointer-events:none
+}
