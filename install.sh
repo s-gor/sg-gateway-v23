@@ -2553,12 +2553,13 @@ def normalize_stream_map_hash(text: str) -> str:
     if end is None:
         return text
     block = text[open_brace + 1:end]
-    block = re.sub(
-        r"(?m)^\s*map_hash_bucket_size\s+\d+\s*;\s*\n?",
-        "",
-        block,
-    )
-    block = "\n    map_hash_bucket_size 128;" + block
+    lines = [
+        line for line in block.splitlines()
+        if not re.match(r"^\s*map_hash_bucket_size\s+\d+\s*;\s*$", line)
+    ]
+    block = "\n    map_hash_bucket_size 128;"
+    if lines:
+        block += "\n" + "\n".join(lines)
     return text[:open_brace + 1] + block + text[end:]
 
 body = normalize_stream_map_hash(body)
