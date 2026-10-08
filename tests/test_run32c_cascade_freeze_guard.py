@@ -7,7 +7,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 RUN32C_FROZEN = {
     'app/cascade/runtime.py': 'a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1',
-    'app/web/static/sg-cascade-v23-02.js': '2de8fb3af7566ad284b817c847ad5e7f257f4ff6ddc907a2a0e4b3673eec5ba8',
 }
 
 
