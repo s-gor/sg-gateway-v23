@@ -23,7 +23,7 @@ def test_gateway_b_exposes_bearer_peer_bundle_and_gateway_a_refreshes_it():
     assert "def refresh_from_bundle(" in runtime
     assert 'payload["channels"] = channels' in runtime
     assert "Обновить B" in template
-    assert "Перетаскивайте профили между 12 позициями." in template
+    assert "Перетаскивайте 10 профилей." in template
     assert "data-cascade-grid-form" in template
 
 
