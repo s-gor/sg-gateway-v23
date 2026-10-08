@@ -31,6 +31,9 @@ jobs:
               "tests/test_run32c_cascade_freeze_guard.py",
               "tests/test_run32f_identical_panels.py",
               "tests/test_run32_optimized_ajax.py",
+              "tests/test_2302_cascade_ui.py",
+              "tests/test_2303_cascade_peer_refresh.py",
+              "tests/test_2303_cascade_peer_state_contract.py",
           }
           changed = set(subprocess.check_output(
               ["git", "diff", "--name-only", base + "..HEAD"], text=True
