@@ -10,9 +10,9 @@ def test_run22_grid12_template_contract():
     client_part = template.split("{% elif cascade_role == 'exit' %}", 1)[0]
 
     assert "data-cascade-grid-form" in client_part
-    assert client_part.count("data-cascade-grid-slot") == 1  # emitted by the 6x2 Jinja loop
-    assert "{% set grid_left = ['awg31','reality_tcp','xhttp_reality','mieru',none,none] %}" in client_part
-    assert "{% set grid_right = ['anytls','tuic','naiveproxy','xhttp_tls','hysteria2','sgnet'] %}" in client_part
+    assert client_part.count("data-cascade-grid-slot") == 1  # emitted by the 5x2 Jinja loop
+    assert "{% set grid_left = ['reality_tcp','xhttp_reality','awg31','mieru','xhttp_tls'] %}" in client_part
+    assert "{% set grid_right = ['hysteria2','anytls','tuic','naiveproxy','sgnet'] %}" in client_part
     assert '<span class="cs-grid12-priority-title">Приоритет</span>' not in client_part
     assert ">Сохранить</button>" in client_part
     assert ">Обновить B</button>" in client_part
