@@ -96,7 +96,7 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "for channel in cascade.channels" in template
     assert "for channel in cascade_server.channels" in template
     assert "Проверить все каналы" in template
-    assert "Перетаскивайте профили между 12 позициями." in template
+    assert "Перетаскивайте 10 профилей." in template
     assert "Создать / скачать config" in template
     assert "КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10" in template
     assert "cascade.ready_count < 1" in template
@@ -378,7 +378,7 @@ def test_gateway_a_owns_four_selectable_protocol_slots_and_gateway_b_mirrors_the
     client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
     assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in client_part
-    assert "Перетаскивайте профили между 12 позициями." in client_part
+    assert "Перетаскивайте 10 профилей." in client_part
     assert "cascade_catalog" in client_part
     assert "cascade.available_channels" in client_part
     assert 'name="channels"' in client_part
