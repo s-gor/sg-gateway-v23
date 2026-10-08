@@ -5066,3 +5066,167 @@ body.page-cascade .cs-story-gateway .cs-story-art{
     min-height:280px
   }
 }
+
+
+/* RUN32F · Cascade A/B use the same visual panel geometry. */
+body.page-cascade .cs-client-story-flow{
+  grid-template-columns:190px 190px minmax(430px,1fr) 190px;
+  gap:24px;
+  align-items:stretch;
+  padding:24px 20px
+}
+body.page-cascade .cs-exit-story-flow{
+  grid-template-columns:190px minmax(430px,1fr) 190px 190px;
+  gap:24px;
+  align-items:stretch;
+  padding:24px 20px
+}
+
+/* One ordinary-card box model for Clients / Gateway A / Gateway B / Internet. */
+body.page-cascade .cs-client-story-node,
+body.page-cascade .cs-story-node{
+  min-height:360px;
+  height:360px;
+  box-sizing:border-box;
+  align-self:stretch;
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:7px;
+  padding:14px 12px;
+  border-radius:13px;
+  background:color-mix(in srgb,var(--sg-panel) 94%,transparent);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--sg-text) 7%,transparent);
+  text-align:center
+}
+body.page-cascade .cs-client-story-node>strong,
+body.page-cascade .cs-story-node>strong{
+  max-width:100%;
+  overflow:hidden;
+  color:var(--sg-text);
+  font-size:16px;
+  line-height:1.15;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-client-story-node>small,
+body.page-cascade .cs-story-node>small{
+  max-width:170px;
+  color:var(--sg-muted);
+  font-size:10.5px;
+  line-height:1.4
+}
+
+/* One protocol-window box model on Gateway A and Gateway B. */
+body.page-cascade .cs-client-story-channels.cs-ten-channel-shell.cs-grid12-selector,
+body.page-cascade .cs-story-channels.cs-ten-channel-shell{
+  min-height:360px;
+  height:360px;
+  box-sizing:border-box;
+  align-self:stretch;
+  display:grid!important;
+  grid-template-rows:auto minmax(0,1fr);
+  gap:8px;
+  padding:16px!important;
+  border:1px solid var(--sg-line-soft);
+  border-radius:13px;
+  background:color-mix(in srgb,var(--sg-panel) 92%,transparent);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--sg-text) 5%,transparent)
+}
+body.page-cascade .cs-client-story-channels>.cnv1-card-kicker,
+body.page-cascade .cs-story-channels>.cnv1-card-kicker{
+  margin:0 2px 2px
+}
+
+/* Gateway A selector is visually the exact same 2x5 matrix as Gateway B. */
+body.page-cascade .cs-grid12-columns,
+body.page-cascade .cs-ten-channel-grid{
+  min-width:0;
+  min-height:0;
+  height:100%;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(5,minmax(0,1fr));
+  gap:7px 8px
+}
+body.page-cascade .cs-grid12-columns{
+  grid-template-rows:minmax(0,1fr)
+}
+body.page-cascade .cs-grid12-column{
+  min-width:0;
+  min-height:0;
+  display:grid;
+  grid-template-rows:repeat(5,minmax(0,1fr));
+  gap:7px
+}
+body.page-cascade .cs-grid12-slot{
+  min-width:0;
+  min-height:0;
+  height:auto;
+  display:block;
+  border:0;
+  border-radius:9px;
+  background:transparent
+}
+body.page-cascade .cs-grid12-card,
+body.page-cascade .cs-ten-channel-grid .cs-story-channel{
+  width:100%;
+  min-width:0;
+  min-height:0;
+  height:100%;
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:0 10px;
+  border:1px solid var(--sg-line-soft);
+  border-radius:9px;
+  background:var(--sg-panel)
+}
+body.page-cascade .cs-grid12-card strong,
+body.page-cascade .cs-ten-channel-grid .cs-story-channel>strong{
+  min-width:0;
+  overflow:hidden;
+  font-size:10.5px;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+body.page-cascade .cs-grid12-note,
+body.page-cascade .cs-grid12-grip,
+body.page-cascade .cs-ten-channel-grid .cs-story-channel>b{
+  font-size:8px
+}
+
+@media(max-width:1280px){
+  body.page-cascade .cs-client-story-flow{
+    grid-template-columns:170px 170px minmax(390px,1fr) 170px;
+    gap:14px;
+    padding-inline:14px
+  }
+  body.page-cascade .cs-exit-story-flow{
+    grid-template-columns:170px minmax(390px,1fr) 170px 170px;
+    gap:14px;
+    padding-inline:14px
+  }
+  body.page-cascade .cs-client-story-node,
+  body.page-cascade .cs-story-node,
+  body.page-cascade .cs-client-story-channels.cs-ten-channel-shell.cs-grid12-selector,
+  body.page-cascade .cs-story-channels.cs-ten-channel-shell{
+    min-height:350px;
+    height:350px
+  }
+}
+@media(max-width:1050px){
+  body.page-cascade .cs-client-story-flow,
+  body.page-cascade .cs-exit-story-flow{
+    grid-template-columns:1fr 1fr
+  }
+  body.page-cascade .cs-client-story-node,
+  body.page-cascade .cs-story-node,
+  body.page-cascade .cs-client-story-channels.cs-ten-channel-shell.cs-grid12-selector,
+  body.page-cascade .cs-story-channels.cs-ten-channel-shell{
+    min-height:280px;
+    height:auto
+  }
+}
