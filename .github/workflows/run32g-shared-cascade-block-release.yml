@@ -31,6 +31,7 @@ jobs:
               "tests/test_run32c_cascade_clean.py",
               "tests/test_run32c_cascade_freeze_guard.py",
               "tests/test_run32_optimized_ajax.py",
+              "tests/test_run30_cascade_selection_ui.py",
               "tests/test_2302_cascade_ui.py",
               "tests/test_2303_cascade_grid12_run22.py",
               "tests/test_2303_cascade_peer_refresh.py",
