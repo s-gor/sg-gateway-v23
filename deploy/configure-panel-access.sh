@@ -118,8 +118,243 @@ def normalize_stream_map_hash(text: str) -> str:
  if end is None:
   return text
  block=text[open_brace+1:end]
- block=re.sub(r'(?m)^\s*map_hash_bucket_size\s+\d+\s*;\s*\n?','',block)
- block='\n    map_hash_bucket_size 128;'+block
+ lines=[
+  line for line in block.splitlines()
+  if not re.match(r'^\s*map_hash_bucket_size\s+\d+\s*;\s* return text[:open_brace+1]+block+text[end:]
+
+b=normalize_stream_map_hash(b)
+if len(existing)>1:
+ kept=False; lines=[]
+ for line in b.splitlines():
+  if pattern.fullmatch(line):
+   if kept: continue
+   line=direct; kept=True
+  lines.append(line)
+ b='\n'.join(lines)+('\n' if b.endswith('\n') else '')
+elif not existing:
+ if 'stream {' in b:
+  pos=b.index('stream {')+len('stream {'); b=b[:pos]+'\n'+direct+b[pos:]
+ else: b=b.rstrip()+'\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n    map_hash_bucket_size 128;\n'+direct+'\n}\n'
+p.write_text(b,encoding='utf-8',newline='\n')
+PY
+}
+nginx_cookie_security_directive(){ local version="$(nginx -v 2>&1 | sed -n 's#^nginx version: nginx/\([^ ]*\).*$#\1#p')"; if [[ -n "$version" ]] && command -v dpkg >/dev/null 2>&1 && dpkg --compare-versions "$version" ge '1.19.3'; then printf '%s' 'proxy_cookie_flags ~ secure httponly samesite=lax;'; else printf '%s' 'proxy_cookie_path / "/; Secure; HttpOnly; SameSite=Lax";'; fi; }
+write_stream_config(){ local default_backend="$1" domain="$2"; [[ -n "$domain" ]] || fail "не задан домен для stream routing"; cat > "$STREAM_CONF" <<EOF
+# SG_GATEWAY_PLACEHOLDER_80_443_V3
+map \$ssl_preread_server_name \$sg_gateway_sni_backend {
+    hostnames;
+    $REALITY_SNI 127.0.0.1:$XRAY_INTERNAL_PORT;
+    $XHTTP_REALITY_SNI 127.0.0.1:$XHTTP_REALITY_INTERNAL_PORT;
+    $domain 127.0.0.1:$TLS_EDGE_INTERNAL_PORT;
+    default $default_backend;
+}
+map \$ssl_preread_protocol \$sg_gateway_protocol_backend {
+    "" 127.0.0.1:$MIERU_TCP_INTERNAL_PORT;
+    default \$sg_gateway_sni_backend;
+}
+map \$ssl_preread_alpn_protocols \$sg_gateway_443_backend {
+    ~\b$ANYTLS_ALPN\b 127.0.0.1:$ANYTLS_TCP_INTERNAL_PORT;
+    default \$sg_gateway_protocol_backend;
+}
+server {
+    listen 443 reuseport;
+    listen [::]:443 reuseport;
+    proxy_pass \$sg_gateway_443_backend;
+    ssl_preread on;
+    proxy_connect_timeout 10s;
+    proxy_timeout 1h;
+}
+EOF
+}
+write_https_site(){ local domain="$1" cert="$2" key="$3" cookie_security_directive="$(nginx_cookie_security_directive)"; cat > "$NGINX_CONF" <<EOF
+# SG_GATEWAY_PLACEHOLDER_80_443_V3
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name $domain _;
+    root $PLACEHOLDER_ROOT;
+    index index.html;
+    location ^~ /.well-known/acme-challenge/ { root $ACME_ROOT; default_type text/plain; }
+    location = / { try_files /index.html =404; add_header Cache-Control "no-cache" always; add_header X-Content-Type-Options "nosniff" always; add_header X-Frame-Options "SAMEORIGIN" always; add_header Referrer-Policy "strict-origin-when-cross-origin" always; }
+    location = /index.html { try_files /index.html =404; add_header Cache-Control "no-cache" always; add_header X-Content-Type-Options "nosniff" always; add_header X-Frame-Options "SAMEORIGIN" always; add_header Referrer-Policy "strict-origin-when-cross-origin" always; }
+    location / { return 404; }
+}
+server {
+    listen 127.0.0.1:$PLACEHOLDER_TLS_INTERNAL_PORT ssl;
+    server_name $domain;
+    ssl_certificate $cert;
+    ssl_certificate_key $key;
+    ssl_session_cache shared:SG_GATEWAY_PLACEHOLDER_TLS:5m;
+    root $PLACEHOLDER_ROOT;
+    index index.html;
+    location = / { try_files /index.html =404; add_header Cache-Control "no-cache" always; add_header X-Content-Type-Options "nosniff" always; add_header X-Frame-Options "SAMEORIGIN" always; add_header Referrer-Policy "strict-origin-when-cross-origin" always; }
+    location = /index.html { try_files /index.html =404; add_header Cache-Control "no-cache" always; add_header X-Content-Type-Options "nosniff" always; add_header X-Frame-Options "SAMEORIGIN" always; add_header Referrer-Policy "strict-origin-when-cross-origin" always; }
+    location / { return 404; }
+}
+server {
+    listen 127.0.0.1:$PLACEHOLDER_HTTP_INTERNAL_PORT;
+    server_name $domain;
+    root $PLACEHOLDER_ROOT;
+    index index.html;
+    location = / { try_files /index.html =404; add_header Cache-Control "no-cache" always; add_header X-Content-Type-Options "nosniff" always; add_header X-Frame-Options "SAMEORIGIN" always; add_header Referrer-Policy "strict-origin-when-cross-origin" always; }
+    location = /index.html { try_files /index.html =404; add_header Cache-Control "no-cache" always; add_header X-Content-Type-Options "nosniff" always; add_header X-Frame-Options "SAMEORIGIN" always; add_header Referrer-Policy "strict-origin-when-cross-origin" always; }
+    location / { return 404; }
+}
+server {
+    listen $PUBLIC_PORT ssl;
+    listen [::]:$PUBLIC_PORT ssl;
+    server_name $domain;
+    ssl_certificate $cert;
+    ssl_certificate_key $key;
+    ssl_session_cache shared:SG_GATEWAY_PANEL_TLS:5m;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    # SG_GATEWAY_02111_RESTORE_RESTART_PAGE_FIX
+    error_page 502 503 504 =200 /__sg_gateway_restarting;
+    location = /__sg_gateway_restarting {
+        internal;
+        root $PLACEHOLDER_ROOT;
+        try_files /restarting.html =502;
+        default_type text/html;
+        add_header Cache-Control "no-store" always;
+    }
+    # SG_GATEWAY_FULL_BACKUP_UPLOAD_FIX1
+    location = /maintenance/full-backups/restore {
+        client_max_body_size 0;
+        proxy_pass http://127.0.0.1:$BACKEND_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+    location / {
+        proxy_pass http://127.0.0.1:$BACKEND_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        $cookie_security_directive
+        proxy_read_timeout 120s;
+    }
+}
+EOF
+rm -f "$ACME_LINK" "$ACME_CONF" /etc/nginx/sites-enabled/default; ln -sfn "$NGINX_CONF" "$NGINX_LINK"; }
+wait_backend(){ local i; for i in $(seq 1 45); do curl -fsS --max-time 3 "http://127.0.0.1:$BACKEND_PORT/health" >/dev/null 2>&1 && return 0; sleep 1; done; fail "backend панели не отвечает"; }
+# SG_GATEWAY_02110_HTTPS_VERIFY_RETRY_FIX1
+wait_placeholder_contract(){
+  local scheme="$1" port="$2" domain="$3" label="$4"
+  local output code attempt
+  output="$(mktemp)"
+  for attempt in $(seq 1 30); do
+    code="$(curl --noproxy '*' -ksS --max-time 5 \
+      --resolve "$domain:$port:127.0.0.1" \
+      -o "$output" -w '%{http_code}' \
+      "$scheme://$domain/" 2>/dev/null || true)"
+    if [[ "$code" == "200" ]] && cmp -s "$output" "$PLACEHOLDER_ROOT/index.html"; then
+      rm -f "$output"
+      log "$label: OK"
+      return 0
+    fi
+    sleep 1
+  done
+  rm -f "$output"
+  fail "$label не прошёл проверку после перезагрузки Nginx (HTTP ${code:-000})"
+}
+
+wait_panel_contract(){
+  local domain="$1" code="" attempt
+  for attempt in $(seq 1 30); do
+    code="$(curl --noproxy '*' -ksS --max-time 5 \
+      --resolve "$domain:$PUBLIC_PORT:127.0.0.1" \
+      -o /dev/null -w '%{http_code}' \
+      "https://$domain:$PUBLIC_PORT/health" 2>/dev/null || true)"
+    [[ "$code" == "200" ]] && { log "Панель HTTPS $PUBLIC_PORT: OK"; return 0; }
+    sleep 1
+  done
+  fail "панель не отвечает на $PUBLIC_PORT после перезагрузки Nginx (HTTP ${code:-000})"
+}
+
+verify_https_contract(){
+  local domain="$1"
+  # systemctl reload returns before every old worker has exited. During that
+  # short interval the temporary ACME vhost can still answer HTTP 404.
+  wait_placeholder_contract http 80 "$domain" "HTTP 80"
+  wait_placeholder_contract https 443 "$domain" "HTTPS 443 fallback"
+  wait_panel_contract "$domain"
+  grep -Fq "$REALITY_SNI 127.0.0.1:$XRAY_INTERNAL_PORT;" "$STREAM_CONF" || fail "SNI Reality не направлен в Xray"
+  grep -Fq "default 127.0.0.1:$PLACEHOLDER_TLS_INTERNAL_PORT;" "$STREAM_CONF" || fail "browser fallback не направлен на заглушку"
+  systemctl is-active --quiet nginx.service || fail "Nginx не активен"
+  # SG_GATEWAY_02111_RESTORE_HTTPS_BOOTSTRAP_FIX
+  if [[ "${SG_GATEWAY_HTTPS_DEFER_XRAY_CHECK:-0}" == "1" ]]; then
+    log "Xray: проверка активности отложена до пересборки runtime"
+  else
+    systemctl is-active --quiet xray.service || fail "Xray не активен"
+  fi
+}
+# SG_GATEWAY_02111_XRAY_FULL_ACCESS_POLICY
+xray_full_access(){ [[ ! -d /usr/local/etc/xray ]] || chmod -R 0777 /usr/local/etc/xray; }
+apply_client_runtime(){ local output; if output="$(cd "$APP_ROOT" && PYTHONPATH="$APP_ROOT:$APP_ROOT/hostd" "$APP_ROOT/.venv/bin/python" - "$ENV_FILE" "$RUNTIME_ENV" /etc/sg-gateway/engine-secrets.env <<'PY'
+import json,os,shlex,sys
+from pathlib import Path
+for filename in sys.argv[1:]:
+ p=Path(filename)
+ if not p.is_file(): continue
+ for raw in p.read_text(encoding='utf-8').splitlines():
+  line=raw.strip()
+  if not line or line.startswith('#') or '=' not in line: continue
+  key,value=line.split('=',1); key=key.strip(); value=value.strip()
+  if value[:1] in {'"',"'"}:
+   try: parsed=shlex.split(value,posix=True); value=parsed[0] if parsed else ''
+   except ValueError: value=value[1:-1] if len(value)>=2 else ''
+  os.environ[key]=value
+from sg_hostd.client_runtime import apply_all_clients
+result=apply_all_clients(); print(json.dumps(result,ensure_ascii=False,indent=2,default=str))
+if not result.get('ok'): raise SystemExit(1)
+PY
+)"; then log "$output"; else log "ПРЕДУПРЕЖДЕНИЕ: HTTPS включён, но не все клиентские runtime применились"; printf '%s\n' "$output" >&2; fi; xray_full_access; }
+bootstrap_tls_edge(){ local domain="$1" cert="$2" key="$3" output data_dir log_dir; data_dir="$(get_env "$ENV_FILE" SG_GATEWAY_DATA_DIR /var/lib/sg-gateway)"; log_dir="$(get_env "$ENV_FILE" SG_GATEWAY_LOG_DIR /var/log/sg-gateway)"; if ! output="$(cd "$APP_ROOT" && env SG_GATEWAY_ENV=production SG_GATEWAY_DATA_DIR="$data_dir" SG_GATEWAY_LOG_DIR="$log_dir" SG_GATEWAY_PORT="$BACKEND_PORT" SG_GATEWAY_PUBLIC_PORT="$PUBLIC_PORT" PYTHONPATH="$APP_ROOT:$APP_ROOT/hostd" "$APP_ROOT/.venv/bin/python" - "$domain" "$cert" "$key" <<'PYEDGE'
+import sys
+from app.connections.settings import get_connection_settings, update_connection_settings
+from sg_hostd.naiveproxy_runtime import sync
+domain, cert, key = sys.argv[1:4]
+current = get_connection_settings("naiveproxy")
+config = dict(current.config)
+config.update({"domain": domain, "certificate_path": cert, "private_key_path": key})
+if not update_connection_settings("naiveproxy", domain, 10447, config):
+    raise SystemExit("shared TLS edge settings update failed")
+result = sync()
+if not result.get("ok", True):
+    raise SystemExit("shared TLS edge runtime apply failed")
+print("Shared TLS edge 443 готов")
+PYEDGE
+)"; then fail "не удалось запустить shared TLS edge на 443"; fi; log "$output"; }
+detect_public_ipv4(){ local token="" value=""; token="$(curl -fsS --connect-timeout 1 --max-time 2 -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' http://169.254.169.254/latest/api/token 2>/dev/null || true)"; [[ -z "$token" ]] || value="$(curl -fsS --connect-timeout 1 --max-time 2 -H "X-aws-ec2-metadata-token: $token" http://169.254.169.254/latest/meta-data/public-ipv4 2>/dev/null || true)"; [[ "$value" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || value="$(curl -4fsS --max-time 15 https://checkip.amazonaws.com 2>/dev/null | tr -d '[:space:]' || true)"; printf '%s' "$value"; }
+configure_https(){ [[ -n "$HOST" ]] || fail "укажите домен"; HOST="${HOST,,}"; [[ "$HOST" =~ ^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$ ]] || fail "некорректное доменное имя"; local public_ip resolved cert_file key_file backup; SG_HTTPS_BACKUP_DIR=""; SG_HTTPS_COMMITTED=0; public_ip="$(detect_public_ipv4)"; resolved="$(getent ahostsv4 "$HOST" | awk '{print $1}' | sort -u || true)"; grep -Fxq "$public_ip" <<<"$resolved" || fail "A-запись домена ещё не указывает на этот сервер"; backup="$(create_backup)"; SG_HTTPS_BACKUP_DIR="$backup"; rollback(){ local rc=$?; trap - EXIT ERR INT TERM; if [[ "${SG_HTTPS_COMMITTED:-0}" -eq 0 && -n "$SG_HTTPS_BACKUP_DIR" ]]; then restore_backup "$SG_HTTPS_BACKUP_DIR"; nginx -t >/dev/null 2>&1 && systemctl reload nginx.service >/dev/null 2>&1 || true; fi; exit "$rc"; }; trap rollback EXIT ERR INT TERM; ensure_stream_include; cat > "$ACME_CONF" <<EOF
+server { listen 80; listen [::]:80; server_name $HOST; location ^~ /.well-known/acme-challenge/ { root $ACME_ROOT; default_type text/plain; } location / { return 404; } }
+EOF
+ln -sfn "$ACME_CONF" "$ACME_LINK"; nginx -t; systemctl enable --now nginx.service; systemctl reload nginx.service; cert_file="/etc/letsencrypt/live/$HOST/fullchain.pem"; key_file="/etc/letsencrypt/live/$HOST/privkey.pem"; if [[ -s "$cert_file" && -s "$key_file" ]] && openssl x509 -checkend 604800 -noout -in "$cert_file" >/dev/null 2>&1; then log "Использую существующий сертификат"; else certbot certonly --webroot -w "$ACME_ROOT" --domain "$HOST" --register-unsafely-without-email --agree-tos --non-interactive --keep-until-expiring; fi; [[ -s "$cert_file" && -s "$key_file" ]] || fail "сертификат не создан"; write_stream_config "127.0.0.1:$PLACEHOLDER_TLS_INTERNAL_PORT" "$HOST"; write_https_site "$HOST" "$cert_file" "$key_file"; bootstrap_tls_edge "$HOST" "$cert_file" "$key_file"; nginx -t; systemctl reload nginx.service; wait_backend; verify_https_contract "$HOST"; systemctl enable --now certbot.timer >/dev/null 2>&1 || true; cat > "$RENEW_HOOK" <<'EOF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+exec /bin/bash /opt/sg-gateway/deploy/configure-panel-access.sh --mode refresh
+EOF
+chmod 0755 "$RENEW_HOOK"; write_state "$HOST" issue "HTTPS, fallback 443 и панель проверены" "$(basename "$backup")"; apply_client_runtime; SG_HTTPS_COMMITTED=1; trap - EXIT ERR INT TERM; log "Панель: https://$HOST:$PUBLIC_PORT/"; log "Заглушка: http://$HOST/ и https://$HOST/"; }
+refresh_https(){ local domain cert key; domain="$(read_state_value domain)"; [[ -n "$domain" ]] || fail "HTTPS ещё не настроен"; cert="/etc/letsencrypt/live/$domain/fullchain.pem"; key="/etc/letsencrypt/live/$domain/privkey.pem"; [[ -s "$cert" && -s "$key" ]] || fail "файлы сертификата не найдены"; ensure_stream_include; write_stream_config "127.0.0.1:$PLACEHOLDER_TLS_INTERNAL_PORT" "$domain"; write_https_site "$domain" "$cert" "$key"; bootstrap_tls_edge "$domain" "$cert" "$key"; nginx -t; systemctl reload nginx.service; wait_backend; verify_https_contract "$domain"; write_state "$domain" refresh "Сертификат, fallback 443 и Nginx проверены" "$(read_state_value backup)"; apply_client_runtime; log "Панель HTTPS и fallback 443 обновлены"; }
+refresh_stream_config(){ local domain; domain="$(read_state_value domain)"; [[ -n "$domain" ]] || fail "HTTPS ещё не настроен"; ensure_stream_include; write_stream_config "127.0.0.1:$PLACEHOLDER_TLS_INTERNAL_PORT" "$domain"; nginx -t; if systemctl is-active --quiet nginx.service; then systemctl reload nginx.service; else systemctl start nginx.service; fi; log "Single Edge stream-конфигурация обновлена"; }
+renew_https(){ local domain="$(read_state_value domain)"; [[ -n "$domain" ]] || fail "HTTPS ещё не настроен"; certbot renew --cert-name "$domain" --non-interactive; refresh_https; apply_client_runtime; }
+rollback_https(){ local latest current; latest="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '*-panel-access' -printf '%f\n' | sort | tail -n 1 || true)"; [[ -n "$latest" ]] || fail "нет резервной конфигурации HTTPS"; current="$(create_backup)"; restore_backup "$BACKUP_ROOT/$latest"; if ! nginx -t || ! systemctl reload nginx.service; then restore_backup "$current"; nginx -t >/dev/null 2>&1 && systemctl reload nginx.service >/dev/null 2>&1 || true; fail "резервная конфигурация не принята"; fi; log "Восстановлена конфигурация $latest"; }
+case "$MODE" in https) configure_https;; renew) renew_https;; rollback) rollback_https;; refresh) refresh_https;; stream-refresh) refresh_stream_config;; esac
+,line)
+ ]
+ block='\n    map_hash_bucket_size 128;'
+ if lines:
+  block+='\n'+'\n'.join(lines)
  return text[:open_brace+1]+block+text[end:]
 
 b=normalize_stream_map_hash(b)
