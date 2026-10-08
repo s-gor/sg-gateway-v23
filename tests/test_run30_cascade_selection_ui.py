@@ -40,6 +40,6 @@ def test_only_active_cascade_channel_gets_connection_style_accent() -> None:
     assert ".cs-ten-channel-grid .cs-story-channel.is-selected" not in CSS
     assert ".cs-ten-channel-grid .cs-story-channel.is-ready{" in CSS
     assert ".cs-ten-channel-grid .cs-story-channel.is-active{" in CSS
-    assert ".cs-grid12-card.is-selected:not(.is-active)" in CSS
-    assert ".cs-grid12-card.is-active{" in CSS
+    assert ".cs-client-story-channels .cs-story-channel.is-selected:not(.is-active)" in CSS
+    assert ".cs-shared-channels .cs-story-channel.is-active{" in CSS
     assert "border-color:var(--sg-blue)" in CSS
