@@ -595,11 +595,6 @@
       const input = card.querySelector("[data-cascade-grid-input]");
       if (!(input instanceof HTMLInputElement)) return;
       card.classList.toggle("is-selected", input.checked);
-      const rank = card.querySelector("[data-cascade-grid-rank]");
-      if (rank) {
-        const index = selected.indexOf(card);
-        rank.textContent = index >= 0 ? String(index + 1) : "";
-      }
     });
 
     const ids = selected.map(cardId).filter(Boolean);
