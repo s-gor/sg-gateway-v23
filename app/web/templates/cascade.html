@@ -166,12 +166,6 @@
           </header>
 
           {% set readiness_pct = ((cascade.ready_count * 100) // cascade.required_count) if cascade.required_count else 0 %}
-          {% set tls_state = namespace(ready=false) %}
-          {% for channel in cascade.channels %}
-            {% if channel.id in ['xhttp_tls','hysteria2','anytls','tuic','naiveproxy'] and channel.ready %}
-              {% set tls_state.ready = true %}
-            {% endif %}
-          {% endfor %}
           <div class="cnv1-compact-protocol-grid cs-server-setup-dashboard cs-client-setup-dashboard cs-premium-setup-dashboard">
             <article class="cnv1-compact-protocol-card sg-ljd-nested sg-ui-nested cs-single-setup-card">
               <header class="cnv1-compact-protocol-head cs-a9-plain-head">
@@ -236,7 +230,6 @@
                 <div class="cs-health-list cs-exit-health-list">
                   <div><span><i class="{{ 'ok' if cascade.configured else '' }}"></i>Config</span><b>{{ 'Импортирован' if cascade.configured else 'Не импортирован' }}</b></div>
                   <div><span><i class="{{ 'ok' if cascade.enabled else '' }}"></i>Маршрутизация</span><b>{{ 'Включена' if cascade.enabled else 'Выключена' }}</b></div>
-                  <div><span><i class="{{ 'ok' if tls_state.ready else '' }}"></i>TLS-каналы</span><b>{{ 'Есть готовый' if tls_state.ready else 'Нет готовых' }}</b></div>
                   <div><span><i class="{{ 'ok' if cascade.ready_count > 0 else '' }}"></i>Доступность</span><b>{{ 'Есть канал' if cascade.ready_count > 0 else 'Нет канала' }}</b></div>
                 </div>
               </div>
@@ -375,7 +368,6 @@
                                        {% if row.selected %}checked{% endif %}
                                        {% if not row.available or profile[3] == 'reserve' %}disabled{% endif %}
                                        data-cascade-grid-input>
-                                <span class="cs-grid12-rank" data-cascade-grid-rank></span>
                                 <strong>{{ profile[1] }}</strong>
                                 {% if profile[3] == 'reserve' %}
                                 <span class="cs-grid12-note">РЕЗЕРВ</span>
@@ -569,7 +561,7 @@
           <div class="xps2-choice-grid cs-channel-grid cs-peer-channel-grid">
             {% for channel in cascade_peer.channels %}
             <article class="xps2-choice cs-channel {{ 'state-active' if channel.active else ('state-ready' if channel.ready else 'state-unchecked') }}" data-cascade-peer-card="{{ channel.id }}" data-cascade-peer-ready="{{ '1' if channel.ready else '0' }}">
-              <span class="xps2-choice-topline">{{ '%02d' | format(channel.rank) }} · ПРИОРИТЕТ</span>
+              <span class="xps2-choice-topline">ПРИОРИТЕТ</span>
               <strong>{{ channel.title }}</strong>
               <p>{% if channel.active %}По этому каналу Gateway A сейчас отправляет трафик.{% elif channel.ready %}Gateway A сообщил: канал готов как резервный.{% else %}Выбран Gateway A; ожидается подтверждение готовности.{% endif %}</p>
               <span class="xps2-choice-status {{ 'active' if channel.active or channel.ready else '' }}" data-cascade-peer-card-status>{{ 'Активный' if channel.active else ('Готов' if channel.ready else 'Выбран') }}</span>
@@ -673,7 +665,6 @@
                      data-cascade-live-channel="{{ profile[0] }}"
                      data-cascade-live-ready="{{ '1' if row.ready else '0' }}"
                      data-cascade-live-base-status="{{ base_status }}">
-                  <span>{{ '%02d' | format(loop.index) }}</span>
                   <strong>{{ profile[1] }}</strong>
                   <b data-cascade-live-channel-status><i></i>{% if is_live_channel %}АКТИВЕН{% else %}{{ base_status }}{% endif %}</b>
                 </div>
