@@ -33,6 +33,7 @@ jobs:
               "tests/test_run32c_cascade_freeze_guard.py",
               "tests/test_run32a_cascade_freeze_guard.py",
               "tests/test_2303_run25_cascade_freeze_guard.py",
+              "tests/test_2302_cascade_ui.py",
           }
           changed = set(subprocess.check_output(
               ["git", "diff", "--name-only", base + "..HEAD"], text=True
