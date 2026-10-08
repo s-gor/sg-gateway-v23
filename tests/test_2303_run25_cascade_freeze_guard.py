@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Exact Git blob ids for the protected Cascade backend/runtime baseline.
-# RUN32A intentionally changes app/main.py and two Cascade UI assets; those
-# deliberate changes are frozen separately in test_run32a_cascade_freeze_guard.py.
+# Exact Git blob ids for the protected historical Cascade baseline.
+# RUN32C intentionally changes runtime.py and cascade.html; those deliberate
+# changes are frozen separately in test_run32c_cascade_freeze_guard.py.
 FROZEN = {
     "app/cascade/__init__.py": "a3d7ff487628322d0ef18d61f327892b6c692129",
     "app/cascade/adapters.py": "dc0dc7358e2f7e02021b6c430493541370c9b612",
@@ -17,11 +17,9 @@ FROZEN = {
     "app/cascade/channel_test.py": "f640142c902291ba9a07880b6e774ae863f85b87",
     "app/cascade/peer_heartbeat.py": "8868768d2a53391ad7ada18576fad2fdb959b91d",
     "app/cascade/peer_state.py": "6a4251e57ec03c7d49921e5a82d90e43af220a39",
-    "app/cascade/runtime.py": "a197fff56dbd77686e13deb2a98030bc050ec44b",
     "app/cascade/runtime_helper.py": "c641d189dd8619436fe5013b887417338a54c427",
     "app/cascade/sidecar.py": "ddbe3ab24db3f73b7b91c9de188703242609e685",
     "app/routing/runtime.py": "12e02562982bcbb6ddadb5098362f15e7b215308",
-    "app/web/templates/cascade.html": "2549e39af3716e939d5a83a9b7d74e9196f5bf3d",
 }
 
 
