@@ -88,6 +88,7 @@ def test_routing_exposes_verified_cascade_actions():
 
 
 
+
 def test_cascade_dashboard_has_four_real_channel_slots():
     source = Path("app/cascade/bundle.py").read_text(encoding="utf-8")
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -96,14 +97,15 @@ def test_cascade_dashboard_has_four_real_channel_slots():
     assert "for channel in cascade.channels" in template
     assert "for channel in cascade_server.channels" in template
     assert "Проверить все каналы" in template
-    assert "Перетаскивайте профили между 12 позициями." in template
+    assert "Первые 4 позиции слева" in template
     assert "Создать / скачать config" in template
     assert "КАНАЛЫ CASCADE · {{ cascade_server.ready_count }}/10" in template
     assert "cascade.ready_count < 1" in template
     assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in template
     assert "ВХОДЯЩИЕ СОЕДИНЕНИЯ CASCADE" in template
     assert "data-cascade-grid-form" in template
-    assert "data-cascade-grid-slot" in template
+    assert "data-cascade-grid-card" in template
+    assert "data-cascade-grid-slot" not in template
     assert "Название выходного сервера" not in template
     assert "data-config-preview" in template
     assert "Config не выбран" in template
@@ -113,19 +115,19 @@ def test_cascade_uses_unified_four_of_ten_visual_priority():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
 
-    assert "cs-grid12-columns" in template
+    assert "cs-a-channel-selector" in template
+    assert "cs-ten-channel-grid" in template
     assert "data-cascade-grid-form" in template
     assert "data-cascade-grid-input" in template
     assert "data-cascade-grid-order" in template
     assert "data-cascade-grid-priority" in template
-    assert "data-cascade-grid-slot" in template
+    assert "data-cascade-grid-slot" not in template
     assert "sg-cascade-v23-02.js" in template
-    assert 'const defaultSelected = ["awg31", "reality_tcp", "xhttp_reality", "mieru"]' in js
+    assert "const selected = index < 4 && selectable(card)" in js
     assert "dragstart" in js
     assert "drop" in js
     assert "localStorage" in js
     assert "SG-Net" in template
-
 
 def test_cascade_channel_summary_replaces_large_state_panel():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -306,12 +308,12 @@ def test_gateway_a_toolbar_is_fixed_to_priority_mode():
     assert 'value="manual"' not in client_part
 
 
+
 def test_grid12_script_has_no_manual_mode_dependency():
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
-    grid = js.split("/* SG-CASCADE-GRID12-RUN22 */", 1)[1]
+    grid = js.split("/* RUN33 · Gateway A 2x5 drag matrix", 1)[1]
     assert "manual_channel" not in grid
     assert 'selectedMode === "manual"' not in grid
-
 
 def test_priority_label_is_removed_from_gateway_a_toolbar():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -372,13 +374,14 @@ def test_gateway_b_uses_compact_traffic_soc_instead_of_protocol_cards():
 
 
 
+
 def test_gateway_a_owns_four_selectable_protocol_slots_and_gateway_b_mirrors_them():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     source = Path("app/main.py").read_text(encoding="utf-8")
     client_part, exit_part = template.split("{% elif cascade_role == 'exit' %}", 1)
 
     assert "КАНАЛЫ CASCADE · 10 ПРОФИЛЕЙ" in client_part
-    assert "Перетаскивайте профили между 12 позициями." in client_part
+    assert "Первые 4 позиции слева" in client_part
     assert "cascade_catalog" in client_part
     assert "cascade.available_channels" in client_part
     assert 'name="channels"' in client_part
@@ -491,15 +494,17 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
 
 
 
+
 def test_gateway_a_selector_is_single_grid12_four_of_ten_flow():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
     assert "Исходящие каналы Cascade" not in template
     assert "data-cascade-grid-form" in template
     assert "data-cascade-grid-card" in template
-    assert "data-cascade-grid-slot" in template
-    assert "cs-grid12-columns" in template
-    assert "SG-CASCADE-GRID12-RUN22" in js
+    assert "data-cascade-grid-slot" not in template
+    assert "cs-a-channel-selector" in template
+    assert "cs-grid12-columns" not in template
+    assert "RUN33 · Gateway A 2x5 drag matrix" in js
     assert "localStorage" in js
 
 
@@ -508,7 +513,8 @@ def test_gateway_a_priority_is_embedded_in_selected_grid_cards():
     assert 'draggable="true"' in template
     assert "data-cascade-grid-rank" not in template
     assert "data-cascade-grid-priority" in template
-    assert "cs-grid12-card" in template
+    assert "cs-story-channel" in template
+    assert "cs-grid12-card" not in template
 
 def test_gateway_b_clean_rack_story_matches_real_panel_contract():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
