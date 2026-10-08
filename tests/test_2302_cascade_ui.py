@@ -306,9 +306,9 @@ def test_gateway_a_toolbar_is_fixed_to_priority_mode():
     assert 'value="manual"' not in client_part
 
 
-def test_grid12_script_has_no_manual_mode_dependency():
+def test_shared_channel_script_has_no_manual_mode_dependency():
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
-    grid = js.split("/* SG-CASCADE-GRID12-RUN22 */", 1)[1]
+    grid = js.split("/* RUN32G · Gateway A uses the same 2x5 channel matrix as Gateway B. */", 1)[1]
     assert "manual_channel" not in grid
     assert 'selectedMode === "manual"' not in grid
 
@@ -331,12 +331,11 @@ def test_unified_control_has_no_mode_switcher():
     assert "cs-grid12-priority-title" not in client_part
 
 
-def test_grid12_channel_cards_are_compact():
+def test_shared_channel_cards_are_compact():
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-    assert "cs-grid12-card" in css
-    assert "cs-grid12-columns" in css
-    assert "grid-template-columns:1fr 1fr" in css
-    assert "grid-template-rows:repeat(6,42px)" in css
+    assert "cs-shared-channels" in css
+    assert "grid-template-columns:repeat(2,minmax(0,1fr))" in css
+    assert "grid-template-rows:repeat(5,minmax(0,1fr))" in css
 
 def test_cascade_remove_action_is_confirmed_and_preserves_client_scope():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
@@ -491,24 +490,24 @@ def test_2303_gateway_b_visual_cleanup_removes_duplicate_dashboard_noise():
 
 
 
-def test_gateway_a_selector_is_single_grid12_four_of_ten_flow():
+def test_gateway_a_selector_uses_shared_four_of_ten_flow():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     js = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
     assert "Исходящие каналы Cascade" not in template
     assert "data-cascade-grid-form" in template
     assert "data-cascade-grid-card" in template
-    assert "data-cascade-grid-slot" in template
-    assert "cs-grid12-columns" in template
-    assert "SG-CASCADE-GRID12-RUN22" in js
+    assert "data-cascade-grid-slot" not in template
+    assert "cs-ten-channel-grid" in template
+    assert "RUN32G · Gateway A uses the same 2x5 channel matrix as Gateway B." in js
     assert "localStorage" in js
 
 
-def test_gateway_a_priority_is_embedded_in_selected_grid_cards():
+def test_gateway_a_priority_is_embedded_in_shared_channel_cards():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     assert 'draggable="true"' in template
     assert "data-cascade-grid-rank" not in template
     assert "data-cascade-grid-priority" in template
-    assert "cs-grid12-card" in template
+    assert "cs-story-channel" in template
 
 def test_gateway_b_clean_rack_story_matches_real_panel_contract():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
