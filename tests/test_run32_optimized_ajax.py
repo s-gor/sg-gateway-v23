@@ -45,8 +45,9 @@ def test_run32_has_request_timeout_and_busy_guards() -> None:
 
 
 def test_run32_active_only_visual_contract() -> None:
-    assert "Перетаскивайте профили между 12 позициями." in HTML
+    assert "Первые 4 позиции слева" in HTML
     assert "Авто / Приоритет / Вручную на Gateway B не используются." in HTML
-    assert ".cs-grid12-card.is-selected:not(.is-active)" in CSS
-    assert ".cs-grid12-card.is-active{" in CSS
+    run33 = CSS.split("/* RUN33 · VERIFIED A 2x5 MATRIX */", 1)[1]
+    assert ".cs-a-channel-selector .cs-story-channel.is-selected:not(.is-active)" in run33
+    assert ".cs-a-channel-selector .cs-story-channel.is-active" in run33
     assert ".cs-grid12-ajax-status.is-error" in CSS
