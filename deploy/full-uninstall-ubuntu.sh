@@ -234,6 +234,10 @@ from pathlib import Path
 import re, sys
 path = Path(sys.argv[1])
 body = path.read_text(encoding="utf-8")
+had_sg_stream = bool(
+    re.search(r"/etc/nginx/stream-conf\.d/sg-gateway-443\.conf", body)
+    or "SG_GATEWAY_PLACEHOLDER_80_443_V3" in body
+)
 # Current direct include and the historical wildcard marker block.
 body = re.sub(
     r"(?ms)\n*# SG_GATEWAY_PLACEHOLDER_80_443_V3\s*\nstream\s*\{\s*"
@@ -252,6 +256,15 @@ body = re.sub(
     "",
     body,
 )
+# If SG-Gateway owned the stream include/marker, remove the hash bucket
+# directive it injected as well. This prevents a clean reinstall from seeing
+# a stale duplicate while leaving unrelated nginx configs untouched.
+if had_sg_stream:
+    body = re.sub(
+        r"(?m)^\s*map_hash_bucket_size\s+128\s*;\s*\n?",
+        "",
+        body,
+    )
 path.write_text(body.rstrip() + "\n", encoding="utf-8", newline="\n")
 PYNGINXCLEAN
   fi
