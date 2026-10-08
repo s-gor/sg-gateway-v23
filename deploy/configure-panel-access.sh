@@ -130,6 +130,7 @@ def normalize_stream_map_hash(text: str) -> str:
  block='\n    map_hash_bucket_size 128;'
  if kept_lines:
   block+='\n'+'\n'.join(kept_lines)
+ block+='\n'
  return text[:open_brace+1]+block+text[end:]
 
 b=normalize_stream_map_hash(b)
