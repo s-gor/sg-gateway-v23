@@ -6,17 +6,17 @@ HTML = (ROOT / "app/web/templates/cascade.html").read_text(encoding="utf-8")
 CSS = (ROOT / "app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
 
 
-def test_checkbox_change_syncs_selection_and_hidden_order() -> None:
-    assert 'input.addEventListener("change", () => {' in JS
-    assert 'if (lastInput instanceof HTMLInputElement) lastInput.checked = false;' in JS
-    assert "sync();" in JS
+def test_drag_position_syncs_selection_and_hidden_order() -> None:
+    assert "applySelectionFromPositions" in JS
+    assert "const selected = index < 4 && selectable(card)" in JS
     assert 'orderInput.value = ids.join(",")' in JS
     assert 'priorityInput.value = ids.join(",")' in JS
 
 
-def test_exactly_four_channels_remain_selected() -> None:
-    assert "Keep the contract at exactly four selected channels." in JS
-    assert "input.checked = true;" in JS
+def test_exactly_first_four_left_positions_are_selected() -> None:
+    assert "all.slice(0, 4).filter(selectable)" in JS
+    assert 'saveButton.disabled = ids.length !== 4' in JS
+    assert "input.checked = selected" in JS
 
 
 def test_priority_caption_is_removed_from_commandbar() -> None:
@@ -36,10 +36,8 @@ def test_cascade_readiness_refresh_matches_system_partial_refresh_pattern() -> N
     assert "window.location.reload" not in JS
 
 
-def test_only_active_cascade_channel_gets_connection_style_accent() -> None:
-    assert ".cs-ten-channel-grid .cs-story-channel.is-selected" not in CSS
-    assert ".cs-ten-channel-grid .cs-story-channel.is-ready{" in CSS
-    assert ".cs-ten-channel-grid .cs-story-channel.is-active{" in CSS
-    assert ".cs-grid12-card.is-selected:not(.is-active)" in CSS
-    assert ".cs-grid12-card.is-active{" in CSS
-    assert "border-color:var(--sg-blue)" in CSS
+def test_a_matrix_has_selected_and_active_accents() -> None:
+    run33 = CSS.split("/* RUN33 · VERIFIED A 2x5 MATRIX */", 1)[1]
+    assert ".cs-a-channel-selector .cs-story-channel.is-selected:not(.is-active)" in run33
+    assert ".cs-a-channel-selector .cs-story-channel.is-active" in run33
+    assert "var(--sg-green)" in run33
