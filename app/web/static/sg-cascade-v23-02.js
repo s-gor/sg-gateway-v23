@@ -523,7 +523,7 @@
   const priorityInput = form.querySelector("[data-cascade-grid-priority]");
   const submit = document.querySelector("[data-cascade-grid-submit]");
   const defaultSelected = ["awg31", "reality_tcp", "xhttp_reality", "mieru"];
-  const storageKey = "sg-cascade-grid12-v1:" + location.host;
+  const storageKey = "sg-cascade-grid10-v2:" + location.host;
 
   let dragged = null;
   let draggedFrom = null;
@@ -558,7 +558,7 @@
     try {
       layout = JSON.parse(localStorage.getItem(storageKey) || "null");
     } catch (_) {}
-    if (!Array.isArray(layout) || layout.length !== 12) return;
+    if (!Array.isArray(layout) || layout.length !== slots().length) return;
 
     const current = cards().map(cardId).filter(Boolean).sort();
     const stored = layout.filter(Boolean).slice().sort();
