@@ -73,7 +73,7 @@ def test_cascade_ui_has_no_misleading_tls_readiness_row_or_numeric_ranks() -> No
 
 def test_cascade_protocol_geometry_is_uniform() -> None:
     css = (ROOT / "app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
-    assert "/* RUN32C · Cascade geometry cleanup */" in css
-    assert "grid-template-rows:repeat(6,44px)" in css
-    assert "height:44px" in css
-    assert "height:42px" in css
+    run33 = css.split("/* RUN33 · VERIFIED A 2x5 MATRIX */", 1)[1]
+    assert "grid-template-columns:repeat(2,minmax(0,1fr))!important" in run33
+    assert "grid-template-rows:repeat(5,minmax(0,1fr))!important" in run33
+    assert "grid-auto-flow:column!important" in run33
