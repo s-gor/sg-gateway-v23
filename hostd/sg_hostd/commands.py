@@ -371,6 +371,166 @@ def _cascade_xray_refresh() -> HostCommandResult:
     return _sg_gateway_privileged_result("cascade.xray.refresh")
 
 
+PROTOCOL_RUNTIME_UNITS = (
+    "xray.service",
+    "mihomo.service",
+    "sg-gateway-singbox.service",
+    "sg-gateway-naiveproxy.service",
+    "sg-gateway-awg.service",
+    "sg-gateway-awg3.service",
+    "sg-gateway-awg31.service",
+    "sg-gateway-udp-edge.service",
+    "sg-gateway-cascade.service",
+    "sg-gateway-cascade-awg-ingress.service",
+)
+
+
+def _restart_runtime_unit(command: str, unit: str) -> HostCommandResult:
+    try:
+        exists = subprocess.run(
+            ["systemctl", "cat", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        if exists.returncode != 0:
+            return HostCommandResult(
+                command=command,
+                status="error",
+                message=f"{unit}: служба не установлена",
+                payload={"unit": unit},
+            )
+        result = subprocess.run(
+            ["systemctl", "restart", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        if result.returncode != 0:
+            return HostCommandResult(
+                command=command,
+                status="error",
+                message=(result.stderr or result.stdout or f"{unit}: restart failed").strip(),
+                payload={"unit": unit},
+            )
+        active = subprocess.run(
+            ["systemctl", "is-active", "--quiet", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        ).returncode == 0
+        return HostCommandResult(
+            command=command,
+            status="ok" if active else "error",
+            message=f"{unit}: перезапущен" if active else f"{unit}: после restart не активен",
+            payload={"unit": unit, "active": active},
+        )
+    except Exception as exc:
+        return HostCommandResult(
+            command=command,
+            status="error",
+            message=f"{unit}: {exc}",
+            payload={"unit": unit},
+        )
+
+
+def _restart_active_protocol_runtimes() -> HostCommandResult:
+    command = "runtime.restart.all"
+    restarted: list[str] = []
+    skipped: list[str] = []
+    failed: list[str] = []
+    for unit in PROTOCOL_RUNTIME_UNITS:
+        exists = subprocess.run(
+            ["systemctl", "cat", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        if exists.returncode != 0:
+            skipped.append(unit)
+            continue
+        active = subprocess.run(
+            ["systemctl", "is-active", "--quiet", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        if active.returncode != 0:
+            skipped.append(unit)
+            continue
+        result = subprocess.run(
+            ["systemctl", "restart", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        if result.returncode != 0:
+            failed.append(unit)
+            continue
+        verify = subprocess.run(
+            ["systemctl", "is-active", "--quiet", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        if verify.returncode == 0:
+            restarted.append(unit)
+        else:
+            failed.append(unit)
+    return HostCommandResult(
+        command=command,
+        status="ok" if not failed else "error",
+        message=(
+            "Протоколы перезапущены: " + ", ".join(restarted)
+            if not failed
+            else "Не удалось перезапустить: " + ", ".join(failed)
+        ),
+        payload={"restarted": restarted, "skipped": skipped, "failed": failed},
+    )
+
+
+def _runtime_restart_xray() -> HostCommandResult:
+    return _restart_runtime_unit("runtime.restart.xray", "xray.service")
+
+
+def _runtime_restart_mihomo() -> HostCommandResult:
+    return _restart_runtime_unit("runtime.restart.mihomo", "mihomo.service")
+
+
+def _runtime_restart_singbox() -> HostCommandResult:
+    return _restart_runtime_unit("runtime.restart.singbox", "sg-gateway-singbox.service")
+
+
+def _runtime_restart_naiveproxy() -> HostCommandResult:
+    return _restart_runtime_unit("runtime.restart.naiveproxy", "sg-gateway-naiveproxy.service")
+
+
+def _runtime_restart_awg() -> HostCommandResult:
+    return _restart_runtime_unit("runtime.restart.awg", "sg-gateway-awg.service")
+
+
+def _runtime_restart_awg3() -> HostCommandResult:
+    return _restart_runtime_unit("runtime.restart.awg3", "sg-gateway-awg3.service")
+
+
+def _runtime_restart_awg31() -> HostCommandResult:
+    return _restart_runtime_unit("runtime.restart.awg31", "sg-gateway-awg31.service")
+
+
+def _runtime_restart_cascade_ingress() -> HostCommandResult:
+    return _restart_runtime_unit(
+        "runtime.restart.cascade-ingress",
+        "sg-gateway-cascade-awg-ingress.service",
+    )
+
+
 def _cascade_ingress_refresh() -> HostCommandResult:
     command = "cascade.ingress.refresh"
     try:
@@ -417,8 +577,22 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                 naive_refreshed = True
 
         unit = "sg-gateway-cascade-awg-ingress.service"
+        enable = subprocess.run(
+            ["systemctl", "enable", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=90,
+        )
+        if enable.returncode != 0:
+            return HostCommandResult(
+                command=command,
+                status="error",
+                message=(enable.stderr or enable.stdout or "AWG shared Routing ingress enable failed").strip(),
+                payload={"split": split},
+            )
         service = subprocess.run(
-            ["systemctl", "enable", "--now", unit],
+            ["systemctl", "restart", unit],
             capture_output=True,
             text=True,
             check=False,
