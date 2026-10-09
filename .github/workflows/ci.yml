@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   bootstrap-contract:
@@ -154,17 +154,22 @@ jobs:
           echo 'RUN14_DB_PYC314_END'
           sha256sum "$root/install.sh" "$root/deploy/configure-panel-access.sh" "$root/.sg-pyc/3.12/app/db.pyc" "$root/.sg-pyc/3.14/app/db.pyc"
 
-      - name: Upload release package artifact
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: sg-gateway-23.05-release
-          if-no-files-found: error
-          retention-days: 7
-          path: |
-            SG-Gateway-*-FULL.run
-            SG-Gateway-*-FULL-SHA256.txt
-            SG-Gateway-*-FULL-TRANSFER.zip
+      - name: Publish SG-Gateway 23.05 RUN01 to GitHub Releases
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=v0.1.0-023.05
+          ASSET=01-SG-Gateway-0.1.0-023.05-RUNTIME-CONTROL.run
+          cp SG-Gateway-0.1.0-023.05-FULL.run "$ASSET"
+          sha256sum "$ASSET" > "${ASSET%.run}-SHA256.txt"
+          sha256sum -c "${ASSET%.run}-SHA256.txt"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY"               --target "${{ github.event.pull_request.head.sha }}"               --title "SG-Gateway 23.05 · RUN01"               --notes "RUN35 baseline with restored Connections and native Runtime Control registration. CI must pass before publishing. Preliminary release; verify on VMware."               --prerelease
+          fi
+          gh release upload "$TAG" "$ASSET" "${ASSET%.run}-SHA256.txt"             --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets
 
 # RUN25_RESTORE_CLEAN_CASCADE_FREEZE
 
