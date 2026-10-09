@@ -319,7 +319,7 @@ def _prepare(form: Any) -> PreparedXraySettings:
         "xhttp_reality_xmux_enabled": True,
         "xhttp_reality_server_name": str(config.get("xhttp_reality_server_name") or XHTTP_REALITY_DEFAULT_SNI).strip().lower(),
         "xhttp_reality_target": str(config.get("xhttp_reality_target") or XHTTP_REALITY_DEFAULT_TARGET).strip(),
-                "xhttp_tls_enabled": tls_ready,
+        "xhttp_tls_enabled": tls_ready and encryption_ready,
         "xhttp_tls_port": int(current["xhttp_tls_port"]),
         "xhttp_tls_path": _path(
             form.get("xhttp_tls_path"), str(current["xhttp_tls_path"])
@@ -346,7 +346,7 @@ def _prepare(form: Any) -> PreparedXraySettings:
         raise XrayProfilesError("Сначала настройте HTTPS в Security")
     if (
         values["xhttp_reality_enabled"] or values["xhttp_tls_enabled"]
-    ) and not _vless_encryption_ready(config.get("vless_encryption")):
+    ) and not encryption_ready:
         raise XrayProfilesError(
             "VLESS Encryption не готов. Повторите установку текущей версии SG-Gateway."
         )
@@ -461,7 +461,8 @@ def overview() -> dict[str, Any]:
         and "PLACEHOLDER" not in str(config.get("short_id"))
     )
     tls_ready = bool(tls.get("https_ready"))
-    values["xhttp_tls_enabled"] = tls_ready
+    encryption_ready = _vless_encryption_ready(config.get("vless_encryption"))
+    values["xhttp_tls_enabled"] = tls_ready and encryption_ready
     values["hysteria2_enabled"] = tls_ready
     vless_encryption = str(config.get("vless_encryption") or "").strip()
     encryption_ready = _vless_encryption_ready(vless_encryption)
