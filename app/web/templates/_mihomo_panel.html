@@ -1,12 +1,9 @@
 <section class="mhv2-panel cnv1-engine-card cnv1-engine-mihomo sg-ljd-card" id="mihomo">
-  {% set mieru_state = mihomo.protocols|selectattr('id', 'equalto', 'mieru')|first %}
-  {% set anytls_state = mihomo.protocols|selectattr('id', 'equalto', 'anytls')|first %}
-  {% set tuic_state = mihomo.protocols|selectattr('id', 'equalto', 'tuic')|first %}
   <header class="mhv2-head">
     <div>
       <div class="mhv2-kicker">MIHOMO + SING-BOX</div>
-      <h2>Mieru · AnyTLS · TUIC v5</h2>
-      <p>Listeners запускаются автоматически. После HTTPS AnyTLS и TUIC готовы и ждут клиентов.</p>
+      <h2>Настройки Mieru · AnyTLS · TUIC v5</h2>
+      <p>Протоколы запускаются автоматически. Здесь только дополнительные параметры.</p>
     </div>
     <span class="mhv2-state {{ 'ok' if mihomo.service_active else 'warning' }}">
       {{ 'Работает' if mihomo.service_active else 'Не запущен' }}
@@ -14,7 +11,6 @@
   </header>
 
   <div class="mhv2-inner-rail sg-ui-rail">
-  <div class="mhv2-compact-meta">
     {% if not mihomo.settings.tls_ready %}
     <section class="mhv2-tls-warning mhv2-tls-warning-compact sg-ljd-warning">
       <div>
@@ -24,25 +20,12 @@
       <a class="button" href="{{ url_for('security') }}">Security</a>
     </section>
     {% endif %}
-  </div>
 
-  <form class="mhv2-form mhv2-form-compact" method="post" action="{{ url_for('update_mihomo') }}">
-    <section class="mhv2-listeners mhv2-listeners-compact">
-      <article class="mhv2-listener sg-ljd-nested">
-        <header>
-          <div class="mhv2-listener-title">
-            <span class="mhv2-listener-icon">MI</span>
-            <div>
-              <h3>Mieru</h3>
-              <p>TCP или UDP</p>
-            </div>
-          </div>
-          <span class="cnv1-engine-status {{ 'success' if mieru_state.state == 'active' else 'warning' }}">
-            <span></span>{{ mieru_state.state_label }}
-          </span>
-        </header>
-        <details class="mhv2-advanced">
-          <summary>Дополнительно</summary>
+    <form class="mhv2-form mhv2-form-compact" method="post" action="{{ url_for('update_mihomo') }}">
+      <section class="mhv2-settings-only">
+
+        <details class="mhv2-advanced sg-ljd-nested">
+          <summary>Mieru · Дополнительно</summary>
           <div class="mhv2-advanced-body">
             <label>
               <span>Multiplexing</span>
@@ -67,23 +50,9 @@
             </label>
           </div>
         </details>
-      </article>
 
-      <article class="mhv2-listener {{ '' if mihomo.settings.tls_ready else 'disabled' }} sg-ljd-nested">
-        <header>
-          <div class="mhv2-listener-title">
-            <span class="mhv2-listener-icon">AT</span>
-            <div>
-              <h3>AnyTLS</h3>
-              <p>TCP · TLS</p>
-            </div>
-          </div>
-          <span class="cnv1-engine-status {{ 'success' if anytls_state.state == 'active' else 'warning' }}">
-            <span></span>{{ anytls_state.state_label }}
-          </span>
-        </header>
-        <details class="mhv2-advanced">
-          <summary>Дополнительно</summary>
+        <details class="mhv2-advanced sg-ljd-nested">
+          <summary>AnyTLS · Дополнительно</summary>
           <div class="mhv2-advanced-body">
             <label>
               <span>Padding scheme</span>
@@ -93,23 +62,9 @@
             </label>
           </div>
         </details>
-      </article>
 
-      <article class="mhv2-listener {{ '' if mihomo.settings.tls_ready else 'disabled' }} sg-ljd-nested">
-        <header>
-          <div class="mhv2-listener-title">
-            <span class="mhv2-listener-icon">T5</span>
-            <div>
-              <h3>TUIC v5</h3>
-              <p>UDP/QUIC · TLS</p>
-            </div>
-          </div>
-          <span class="cnv1-engine-status {{ 'success' if tuic_state.state == 'active' else 'warning' }}">
-            <span></span>{{ tuic_state.state_label }}
-          </span>
-        </header>
-        <details class="mhv2-advanced">
-          <summary>Дополнительно</summary>
+        <details class="mhv2-advanced sg-ljd-nested">
+          <summary>TUIC v5 · Дополнительно</summary>
           <div class="mhv2-advanced-body two">
             <label>
               <span>Congestion controller</span>
@@ -129,46 +84,40 @@
             </label>
           </div>
         </details>
-      </article>
 
-    </section>
+      </section>
 
-    <div class="mhv2-actions">
-      <button class="button" type="submit" name="action" value="save">Сохранить</button>
-      <button class="button" type="submit" name="action" value="test">Проверить</button>
-      <button class="button primary sg-ljd-key-action" type="submit" name="action" value="apply">Применить</button>
-      <button class="button" type="submit" name="action" value="restart">Перезапустить</button>
-      <span class="mhv2-restart-note">Только для уже применённой конфигурации.</span>
-      {% if mihomo.backups %}
-      <button class="button danger" type="submit" name="action" value="rollback"
-              data-sg-confirm="Откатить последнее изменение Mihomo и восстановить предыдущую конфигурацию?" data-sg-confirm-title="Откатить Mihomo" data-sg-confirm-button="Откатить" data-sg-confirm-tone="danger">
-        Откатить
-      </button>
-      {% endif %}
-    </div>
-  </form>
-
+      <div class="mhv2-actions">
+        <button class="button" type="submit" name="action" value="save">Сохранить</button>
+        <button class="button" type="submit" name="action" value="test">Проверить</button>
+        <button class="button primary sg-ljd-key-action" type="submit" name="action" value="apply">Применить</button>
+        <button class="button" type="submit" name="action" value="restart">Перезапустить</button>
+        {% if mihomo.backups %}
+        <button class="button danger" type="submit" name="action" value="rollback"
+                data-sg-confirm="Откатить последнее изменение Mihomo и восстановить предыдущую конфигурацию?"
+                data-sg-confirm-title="Откатить Mihomo"
+                data-sg-confirm-button="Откатить"
+                data-sg-confirm-tone="danger">Откатить</button>
+        {% endif %}
+      </div>
+    </form>
   </div>
 </section>
 
 <style>
-#mihomo .mhv2-compact-meta {
+#mihomo .mhv2-settings-only {
   display: grid;
-  gap: 8px;
-  margin-bottom: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
-#mihomo .mhv2-form-compact {
-  gap: 10px;
+#mihomo .mhv2-advanced {
+  margin: 0;
 }
 #mihomo .mhv2-actions {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-}
-#mihomo .mhv2-restart-note {
-  color: var(--sg-muted);
-  font-size: 10px;
-  white-space: nowrap;
+  margin-top: 12px;
 }
 #mihomo .mhv2-check input[type="checkbox"] {
   width: 16px !important;
@@ -177,8 +126,9 @@
   min-height: 16px !important;
   flex: 0 0 16px !important;
 }
-#mihomo .sg-runtime-copy small {
-  display: none !important;
+@media (max-width: 900px) {
+  #mihomo .mhv2-settings-only {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
-
