@@ -112,6 +112,15 @@
               </label>
               {% endfor %}
 
+              {% set awg31_ready = awg31_status.status == 'ok' and awg31_status.payload.get('status') == 'active' %}
+              <article class="xps2-choice xps2-static-protocol-card">
+                <span class="xps2-choice-topline">UDP · VPN</span>
+                <strong>AmneziaWG 3.1</strong>
+                <span class="xps2-choice-status {{ 'active' if awg31_ready else '' }}">
+                  {{ 'Работает' if awg31_ready else 'Не запущен' }}
+                </span>
+              </article>
+
               {% set mieru_state = mihomo.protocols|selectattr('id', 'equalto', 'mieru')|first %}
               {% set anytls_state = mihomo.protocols|selectattr('id', 'equalto', 'anytls')|first %}
               {% set tuic_state = mihomo.protocols|selectattr('id', 'equalto', 'tuic')|first %}
@@ -137,15 +146,6 @@
                 <strong>TUIC v5</strong>
                 <span class="xps2-choice-status {{ 'active' if tuic_state.state == 'active' else '' }}">
                   {{ 'Работает' if tuic_state.state == 'active' else tuic_state.state_label }}
-                </span>
-              </article>
-
-              {% set awg31_ready = awg31_status.status == 'ok' and awg31_status.payload.get('status') == 'active' %}
-              <article class="xps2-choice xps2-static-protocol-card">
-                <span class="xps2-choice-topline">UDP · VPN</span>
-                <strong>AmneziaWG 3.1</strong>
-                <span class="xps2-choice-status {{ 'active' if awg31_ready else '' }}">
-                  {{ 'Работает' if awg31_ready else 'Не запущен' }}
                 </span>
               </article>
 
@@ -463,35 +463,37 @@ body.page-connections .xps2-primary-control > input {
 
 
 <style>
-/* TOP_ALL_PROTOCOLS_V2 */
+/* TOP_PROTOCOL_GRID_2X5_V4 */
 body.page-connections .xps2-choice-grid {
-  grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
-  gap: 12px !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 10px !important;
 }
 
 body.page-connections .xps2-choice,
 body.page-connections .xps2-static-protocol-card {
   min-width: 0 !important;
-  min-height: 154px !important;
-  padding: 16px 14px !important;
+  min-height: 132px !important;
+  padding: 13px 12px !important;
   box-sizing: border-box !important;
 }
 
 body.page-connections .xps2-choice-topline {
-  font-size: 11px !important;
-  line-height: 1.25 !important;
-  min-height: 28px !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  min-height: 22px !important;
 }
 
 body.page-connections .xps2-choice > strong,
 body.page-connections .xps2-static-protocol-card > strong {
-  font-size: 15px !important;
-  line-height: 1.18 !important;
-  margin-top: 10px !important;
+  font-size: 14px !important;
+  line-height: 1.15 !important;
+  margin-top: 7px !important;
 }
 
 body.page-connections .xps2-choice-status {
-  font-size: 11px !important;
+  font-size: 10px !important;
+  padding: 5px 9px !important;
   margin-top: auto !important;
   align-self: flex-start !important;
 }
@@ -502,13 +504,13 @@ body.page-connections .xps2-static-protocol-card {
   cursor: default !important;
 }
 
-@media (max-width: 1700px) {
+@media (max-width: 1100px) {
   body.page-connections .xps2-choice-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 }
 
-@media (max-width: 850px) {
+@media (max-width: 760px) {
   body.page-connections .xps2-choice-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
