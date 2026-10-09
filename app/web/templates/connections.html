@@ -106,6 +106,9 @@
                      for="xps2-{{ profile.id }}">
                 <span class="xps2-choice-topline">{{ profile.transport }} · {{ profile.security }}{% if profile.flow %} · XTLS VISION{% endif %}</span>
                 <strong>{{ profile.title }}</strong>
+                <span class="xps2-choice-status {{ 'active' if profile.enabled and profile.ready and xray_profiles.service_active else '' }}">
+                  {{ 'Работает' if profile.enabled and profile.ready and xray_profiles.service_active else profile.status }}
+                </span>
               </label>
               {% endfor %}
             </div>
