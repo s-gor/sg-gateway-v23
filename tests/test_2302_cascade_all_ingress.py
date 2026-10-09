@@ -98,15 +98,13 @@ def test_connections_exposes_runtime_restart_controls():
 
     assert 'id="runtime-restart"' in template
     for label in (
-        "Все протоколы",
+        "Все",
         "Xray",
         "Mieru / Mihomo",
         "AnyTLS / TUIC",
         "NaiveProxy",
-        "AWG 2",
-        "AWG 3",
         "AWG 3.1",
-        "Cascade AWG bridge",
+        "Cascade",
     ):
         assert label in template
 
