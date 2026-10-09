@@ -319,10 +319,7 @@ def _prepare(form: Any) -> PreparedXraySettings:
         "xhttp_reality_xmux_enabled": True,
         "xhttp_reality_server_name": str(config.get("xhttp_reality_server_name") or XHTTP_REALITY_DEFAULT_SNI).strip().lower(),
         "xhttp_reality_target": str(config.get("xhttp_reality_target") or XHTTP_REALITY_DEFAULT_TARGET).strip(),
-                "xhttp_tls_enabled": (
-            bool(form.get("xhttp_tls_enabled"))
-            if tls_ready else bool(current["xhttp_tls_enabled"])
-        ),
+                "xhttp_tls_enabled": tls_ready,
         "xhttp_tls_port": int(current["xhttp_tls_port"]),
         "xhttp_tls_path": _path(
             form.get("xhttp_tls_path"), str(current["xhttp_tls_path"])
@@ -331,10 +328,7 @@ def _prepare(form: Any) -> PreparedXraySettings:
             form.get("xhttp_tls_mode"), str(current["xhttp_tls_mode"])
         ),
         "xhttp_tls_xmux_enabled": True,
-        "hysteria2_enabled": (
-            bool(form.get("hysteria2_enabled"))
-            if tls_ready else bool(current["hysteria2_enabled"])
-        ),
+        "hysteria2_enabled": tls_ready,
         "hysteria2_port": int(current["hysteria2_port"]),
     }
 
@@ -467,6 +461,8 @@ def overview() -> dict[str, Any]:
         and "PLACEHOLDER" not in str(config.get("short_id"))
     )
     tls_ready = bool(tls.get("https_ready"))
+    values["xhttp_tls_enabled"] = tls_ready
+    values["hysteria2_enabled"] = tls_ready
     vless_encryption = str(config.get("vless_encryption") or "").strip()
     encryption_ready = _vless_encryption_ready(vless_encryption)
     installed_version = _installed_xray_version()
