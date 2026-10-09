@@ -587,7 +587,7 @@ def save_settings(form: Any) -> bool:
         {
             "country_code": metadata["country_code"],
             "domain": metadata["domain"],
-            "mieru_enabled": bool(form.get("mieru_enabled")),
+            "mieru_enabled": True,
             "mieru_port": PUBLIC_TCP_PORT,
             "mieru_transport": "TCP",
             "mieru_multiplexing": str(
@@ -605,7 +605,7 @@ def save_settings(form: Any) -> bool:
             "mieru_user_hint_mandatory": bool(
                 form.get("mieru_user_hint_mandatory")
             ),
-            "anytls_enabled": bool(form.get("anytls_enabled")),
+            "anytls_enabled": bool(_tls_ready(metadata["domain"])),
             "anytls_port": PUBLIC_TCP_PORT,
             "anytls_padding_scheme": str(
                 form.get(
@@ -613,7 +613,7 @@ def save_settings(form: Any) -> bool:
                     config.get("anytls_padding_scheme", ""),
                 )
             ),
-            "tuic_enabled": bool(form.get("tuic_enabled")),
+            "tuic_enabled": bool(_tls_ready(metadata["domain"])),
             "tuic_port": PUBLIC_UDP_PORT,
             "tuic_congestion_controller": str(
                 form.get(
@@ -657,7 +657,7 @@ def _settings_payload() -> dict[str, Any]:
         "endpoint_source": metadata["endpoint_source"],
         "domain": domain,
         "tls_ready": _tls_ready(domain),
-        "mieru_enabled": _bool(config.get("mieru_enabled", True)),
+        "mieru_enabled": True,
         "mieru_port": PUBLIC_TCP_PORT,
         "mieru_transport": "TCP",
         "mieru_multiplexing": str(
@@ -669,10 +669,10 @@ def _settings_payload() -> dict[str, Any]:
         "mieru_user_hint_mandatory": _bool(
             config.get("mieru_user_hint_mandatory", True)
         ),
-        "anytls_enabled": _bool(config.get("anytls_enabled", False)),
+        "anytls_enabled": bool(_tls_ready(domain)),
         "anytls_port": PUBLIC_TCP_PORT,
         "anytls_padding_scheme": str(config.get("anytls_padding_scheme", "")),
-        "tuic_enabled": _bool(config.get("tuic_enabled", False)),
+        "tuic_enabled": bool(_tls_ready(domain)),
         "tuic_port": PUBLIC_UDP_PORT,
         "tuic_congestion_controller": str(
             config.get("tuic_congestion_controller", "bbr")
@@ -687,17 +687,6 @@ def _validate_settings(
     settings: dict[str, Any],
     deployments: dict[str, list[MihomoProtocolDeployment]],
 ) -> None:
-
-    for protocol, label in (
-        ("mieru", "Mieru"),
-        ("anytls", "AnyTLS"),
-        ("tuic", "TUIC v5"),
-    ):
-        if settings[f"{protocol}_enabled"] and not deployments[protocol]:
-            raise MihomoError(
-                f"{label}: нет активных клиентских реквизитов. "
-                "Добавьте протокол хотя бы одному устройству."
-            )
 
     if (settings["anytls_enabled"] or settings["tuic_enabled"]) and not settings[
         "tls_ready"
@@ -741,6 +730,8 @@ def _render_server_yaml(
             "    transport: TCP",
             "    users:",
         ]
+        if not deployments["mieru"]:
+            lines[-1] = "    users: {}"
         for deployment in deployments["mieru"]:
             item = deployment.config
             username = str(item.get("username") or "").strip()
