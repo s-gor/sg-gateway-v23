@@ -33,7 +33,8 @@ def test_shared_routing_inbound_is_deduplicated():
 
 def test_hostd_xray_renderer_uses_shared_routing_inbound_without_vless():
     source = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")
-    assert "ensure_shared_routing_inbound" in source
+    assert "from app.routing.runtime import build_full_config" in source
+    assert "build_full_config(" in source
     assert 'raise ClientRuntimeError("У активных клиентов не выбран ни один Xray-профиль")' not in source
 
 
