@@ -114,17 +114,10 @@ def test_02208_rendered_pages_preserve_backend_and_javascript_contracts(tmp_path
         _contract(client, "/connections"),
         forms=(
             _form(
-                "/connections/amneziawg31",
-                "ContentPaddingAddition", "DisableCookies", "H1", "H2", "H3", "H4",
-                "I1", "I2", "I3", "I4", "I5", "Jc", "Jmax", "Jmin",
-                "KeepaliveTimeout", "MaxHandshakeAttempts", "RandomTrailers", "RejectAfterTime",
-                "RekeyAfterTime", "RekeyTimeout", "S1", "S2", "S3", "S4",
-            ),
-            _form(
                 "/connections/mihomo",
-                "action", "anytls_enabled", "anytls_padding_scheme", "mieru_enabled",
+                "action", "anytls_padding_scheme",
                 "mieru_handshake", "mieru_multiplexing",
-                "mieru_user_hint_mandatory", "tuic_congestion_controller", "tuic_enabled",
+                "mieru_user_hint_mandatory", "tuic_congestion_controller",
                 "tuic_udp_relay_mode",
             ),
             _form("/connections/xmux", "xhttp_extra_client_json", "xhttp_xmux_mode", ids=("xray-xmux-form",)),
@@ -138,11 +131,11 @@ def test_02208_rendered_pages_preserve_backend_and_javascript_contracts(tmp_path
                 ids=("xps2-form", "xps2-apply-button"),
             ),
         ),
-        ids=("awg31-settings", "mihomo", "xray-profiles", "xray-xmux", "xray-xmux-form"),
+        ids=("mihomo", "xray-profiles", "xray-xmux", "xray-xmux-form"),
         data_hooks=(
-            "data-awg31-profile", "data-profile", "data-profile-panel", "data-runtime-switch",
+            "data-profile", "data-profile-panel", "data-protocol-settings",
             "data-salamander-generate", "data-salamander-rotate", "data-xmux-dialog",
-            "data-xmux-form", "data-xmux-json", "data-xps2-top-apply",
+            "data-xmux-form", "data-xmux-json", "data-xps2-top-apply", "data-naive-top-card",
         ),
     )
 
