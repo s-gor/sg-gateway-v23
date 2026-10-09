@@ -120,6 +120,7 @@ jobs:
             tests/test_sg_gateway_02208_xmux_xray2699.py \
             tests/test_sg_gateway_v22_xray_compact_fingerprint_ui.py \
             tests/test_sg_gateway_v22_xray_fingerprint.py \
+            tests/test_sg_gateway_v22_compact_protocol_cards_ui_02207.py \
             tests/test_mihomo_ready_runtime.py \
             tests/test_sg_gateway_021_mihomo_startup_ready.py \
             tests/test_sg_gateway_021_mihomo_tls_state.py \
