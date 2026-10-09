@@ -22,7 +22,7 @@ REQUEST = Path(
 XRAY_CONFIG = Path("/usr/local/etc/xray/config.json")
 XRAY_PREVIOUS = XRAY_CONFIG.with_suffix(".json.previous")
 PYTHON = Path("/opt/sg-gateway/.venv/bin/python")
-PANEL_ACCESS_SCRIPT = Path("/opt/sg-gateway/deploy/configure-panel-access.sh")
+PANEL_ACCESS_SCRIPT = Path("/opt/sg-gateway/deploy/configure-panel-access-auto-runtime.sh")
 PANEL_UPDATE_SCRIPT = Path("/opt/sg-gateway/deploy/update-from-github.sh")
 AWG3_REPAIR_SCRIPT = Path("/opt/sg-gateway/deploy/repair-awg3-runtime.sh")
 
