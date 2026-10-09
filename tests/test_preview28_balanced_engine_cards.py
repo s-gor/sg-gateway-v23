@@ -3,13 +3,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_mihomo_meta_is_one_compact_row():
+def test_mihomo_is_settings_only_below_top_protocol_overview():
     panel = (ROOT / "app/web/templates/_mihomo_panel.html").read_text(encoding="utf-8")
-    css = (ROOT / "app/web/static/sg-preview28-final.css").read_text(encoding="utf-8")
-    assert 'class="mhv2-compact-meta"' in panel
-    assert ".mhv2-compact-meta" in css
-    assert "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)" in css
-
+    connections = (ROOT / "app/web/templates/connections.html").read_text(encoding="utf-8")
+    assert "mhv2-compact-meta" not in panel
+    assert "MIHOMO_SETTINGS_POPOVER_ONLY_V1" in panel
+    for key in ("mieru", "anytls", "tuic"):
+        assert f'data-protocol-panel="{key}"' in panel
+        assert f'data-protocol-settings="{key}"' in connections
 
 def test_three_mihomo_listeners_share_desktop_row():
     css = (ROOT / "app/web/static/sg-preview28-final.css").read_text(encoding="utf-8")
