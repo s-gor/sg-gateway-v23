@@ -88,7 +88,8 @@
               {% endif %}
             </header>
 
-            <div class="xps2-choice-grid">
+            <div class="xps2-choice-grid"
+                 style="display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:10px !important;">
               {% for profile in xray_profiles.profiles %}
               {% set tls_locked = profile.tls_required and not xray_profiles.tls_ready %}
               {% set encryption_locked = profile.encryption_required and not profile.encryption_ready %}
