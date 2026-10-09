@@ -19,6 +19,33 @@ NFT_TABLE = "sg_routing_ingress"
 AWG_INTERFACES = ("awg0", "awg31")
 
 
+def _interface_exists(name: str) -> bool:
+    return _run(
+        ["ip", "link", "show", "dev", name],
+        check=False,
+        timeout=5,
+    ).returncode == 0
+
+
+def active_awg_interfaces() -> tuple[str, ...]:
+    return tuple(name for name in AWG_INTERFACES if _interface_exists(name))
+
+
+def bridge_required() -> bool:
+    """Return true only when AWG traffic must enter active Cascade routing."""
+    try:
+        from app.cascade import runtime as cascade_runtime
+
+        if not cascade_runtime.enabled():
+            return False
+        if not cascade_runtime._routing_uses_cascade():
+            return False
+    except Exception:
+        return False
+
+    return bool(active_awg_interfaces())
+
+
 class CascadeAwgIngressError(RuntimeError):
     pass
 
@@ -50,6 +77,11 @@ def _cleanup() -> None:
     _run(["ip", "route", "flush", "table", TABLE], check=False)
 
 
+def cleanup_runtime() -> None:
+    """Idempotently remove every policy object owned by the AWG bridge."""
+    _cleanup()
+
+
 def _configure_policy() -> None:
     _run([
         "ip", "route", "replace", "local", "0.0.0.0/0",
@@ -68,7 +100,7 @@ def _configure_nft() -> None:
         "{", "type", "filter", "hook", "prerouting",
         "priority", "mangle", ";", "policy", "accept", ";", "}",
     ])
-    for iface in AWG_INTERFACES:
+    for iface in active_awg_interfaces():
         for proto in ("tcp", "udp"):
             _run([
                 "nft", "add", "rule", "ip", NFT_TABLE, "prerouting",
@@ -113,6 +145,10 @@ def _config() -> dict:
 
 
 def run() -> int:
+    if not bridge_required():
+        _cleanup()
+        return 0
+
     binary = shutil.which("sing-box") or "/usr/local/bin/sing-box"
     if not Path(binary).is_file():
         raise CascadeAwgIngressError("sing-box не найден для AWG Cascade ingress")
