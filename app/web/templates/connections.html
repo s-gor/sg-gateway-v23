@@ -105,7 +105,6 @@
                      {% if locked or auto_managed %}disabled{% endif %}>
               <label class="xps2-choice {{ 'is-locked' if locked else '' }}"
                      for="xps2-{{ profile.id }}">
-                <span class="xps2-choice-topline">{{ profile.transport }} · {{ profile.security }}{% if profile.flow %} · XTLS VISION{% endif %}</span>
                 <strong>{{ profile.title }}</strong>
                 <span class="xps2-choice-status {{ 'active' if profile.enabled and profile.ready and xray_profiles.service_active else '' }}">
                   {{ 'Работает' if profile.enabled and profile.ready and xray_profiles.service_active else profile.status }}
@@ -115,7 +114,6 @@
 
               {% set awg31_ready = awg31_status.status == 'ok' and awg31_status.payload.get('status') == 'active' %}
               <article class="xps2-choice xps2-static-protocol-card">
-                <span class="xps2-choice-topline">UDP · VPN</span>
                 <strong>AmneziaWG 3.1</strong>
                 <span class="xps2-choice-status {{ 'active' if awg31_ready else '' }}">
                   {{ 'Работает' if awg31_ready else 'Не запущен' }}
@@ -127,7 +125,6 @@
               {% set tuic_state = mihomo.protocols|selectattr('id', 'equalto', 'tuic')|first %}
 
               <article class="xps2-choice xps2-static-protocol-card">
-                <span class="xps2-choice-topline">TCP / UDP</span>
                 <strong>Mieru</strong>
                 <span class="xps2-choice-status {{ 'active' if mieru_state.state == 'active' else '' }}">
                   {{ 'Работает' if mieru_state.state == 'active' else mieru_state.state_label }}
@@ -135,7 +132,6 @@
               </article>
 
               <article class="xps2-choice xps2-static-protocol-card">
-                <span class="xps2-choice-topline">TCP · TLS</span>
                 <strong>AnyTLS</strong>
                 <span class="xps2-choice-status {{ 'active' if anytls_state.state == 'active' else '' }}">
                   {{ 'Работает' if anytls_state.state == 'active' else anytls_state.state_label }}
@@ -143,7 +139,6 @@
               </article>
 
               <article class="xps2-choice xps2-static-protocol-card">
-                <span class="xps2-choice-topline">UDP / QUIC · TLS</span>
                 <strong>TUIC v5</strong>
                 <span class="xps2-choice-status {{ 'active' if tuic_state.state == 'active' else '' }}">
                   {{ 'Работает' if tuic_state.state == 'active' else tuic_state.state_label }}
@@ -152,7 +147,6 @@
 
               <article class="xps2-choice xps2-static-protocol-card"
                        data-naive-top-card>
-                <span class="xps2-choice-topline">HTTPS PROXY · TLS</span>
                 <strong>NaiveProxy</strong>
                 <span class="xps2-choice-status" data-naive-top-state>
                   Проверка…
@@ -160,7 +154,6 @@
               </article>
 
               <article class="xps2-choice xps2-static-protocol-card">
-                <span class="xps2-choice-topline">SG FRAME · TLS</span>
                 <strong>SG-Net</strong>
                 <span class="xps2-choice-status">Не настроен</span>
               </article>
@@ -479,11 +472,6 @@ body.page-connections .xps2-static-protocol-card {
   box-sizing: border-box !important;
 }
 
-body.page-connections .xps2-choice-topline {
-  font-size: 10px !important;
-  line-height: 1.2 !important;
-  min-height: 22px !important;
-}
 
 body.page-connections .xps2-choice > strong,
 body.page-connections .xps2-static-protocol-card > strong {
