@@ -94,7 +94,6 @@
               {% set encryption_locked = profile.encryption_required and not profile.encryption_ready %}
               {% set auto_managed = profile.id in ['xhttp_tls', 'hysteria2'] %}
               {% set locked = tls_locked or encryption_locked %}
-              {% set initial_label = 'Нужен HTTPS' if tls_locked else ('Нужен VLESS Encryption' if encryption_locked else ('Работает сейчас' if profile.enabled and profile.ready and xray_profiles.service_active else ('Включён' if profile.enabled else ('Готов к включению' if profile.tls_required and xray_profiles.tls_ready else 'Выключен')))) %}
               <input class="xps2-selector" type="checkbox"
                      id="xps2-{{ profile.id }}"
                      name="{{ profile.id }}_enabled"
@@ -104,14 +103,9 @@
                      {% if profile.enabled %}checked{% endif %}
                      {% if locked or auto_managed %}disabled{% endif %}>
               <label class="xps2-choice {{ 'is-locked' if locked else '' }}"
-                     for="xps2-{{ profile.id }}"
-                     data-initial-label="{{ initial_label }}">
+                     for="xps2-{{ profile.id }}">
                 <span class="xps2-choice-topline">{{ profile.transport }} · {{ profile.security }}{% if profile.flow %} · XTLS VISION{% endif %}</span>
                 <strong>{{ profile.title }}</strong>
-                <p>{{ profile.note }}</p>
-                <span class="xps2-choice-status {{ 'locked' if locked else ('active' if profile.enabled else '') }}" data-choice-status>
-                  {{ initial_label }}
-                </span>
               </label>
               {% endfor %}
             </div>
