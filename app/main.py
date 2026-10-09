@@ -2035,6 +2035,30 @@ def create_app() -> Flask:
             client_total=count_clients(),
         )
 
+    @app.post("/connections/runtime/restart/<target>")
+    def restart_connection_runtime(target: str):
+        commands = {
+            "all": "runtime.restart.all",
+            "xray": "runtime.restart.xray",
+            "mihomo": "runtime.restart.mihomo",
+            "singbox": "runtime.restart.singbox",
+            "naiveproxy": "runtime.restart.naiveproxy",
+            "awg": "runtime.restart.awg",
+            "awg3": "runtime.restart.awg3",
+            "awg31": "runtime.restart.awg31",
+            "cascade-ingress": "runtime.restart.cascade-ingress",
+        }
+        command = commands.get(str(target or "").strip().lower())
+        if command is None:
+            abort(404)
+        result = run_hostd_command(command, timeout=180)
+        flash(
+            result.message or "Runtime перезапущен.",
+            "success" if result.status == "ok" else "error",
+        )
+        return redirect(url_for("connections") + "#runtime-restart")
+
+
     @app.post("/connections/awg-dns")
     def update_awg_dns():
         try:
