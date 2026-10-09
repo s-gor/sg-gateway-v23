@@ -160,11 +160,19 @@ jobs:
           sha256sum 36-SG-Gateway-0.1.0-023.03-UNIFIED-PROTOCOL-UI-GREEN.run > 36-SG-Gateway-0.1.0-023.03-UNIFIED-PROTOCOL-UI-GREEN-SHA256.txt
           cat 36-SG-Gateway-0.1.0-023.03-UNIFIED-PROTOCOL-UI-GREEN-SHA256.txt
 
-      - name: Upload RUN36 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: run36-unified-protocol-ui
-          retention-days: 7
-          path: |
-            36-SG-Gateway-0.1.0-023.03-UNIFIED-PROTOCOL-UI-GREEN.run
-            36-SG-Gateway-0.1.0-023.03-UNIFIED-PROTOCOL-UI-GREEN-SHA256.txt
+      - name: Publish RUN36 GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="run36-unified-protocol-ui-green"
+          RUN="36-SG-Gateway-0.1.0-023.03-UNIFIED-PROTOCOL-UI-GREEN.run"
+          SHA="36-SG-Gateway-0.1.0-023.03-UNIFIED-PROTOCOL-UI-GREEN-SHA256.txt"
+          TARGET="$(git rev-parse HEAD)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUN" "$SHA" --clobber
+          else
+            gh release create "$TAG" "$RUN" "$SHA" \
+              --target "$TARGET" \
+              --title "SG-Gateway RUN36 Unified Protocol UI Green" \
+              --notes "RUN36: unified protocol overview, per-protocol settings, automatic TLS runtimes, Cascade shared ingress fixes, NaiveProxy client apply fixes, runtime restart controls. Full test suite and protected RUN verification passed."
+          fi
