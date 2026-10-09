@@ -130,6 +130,9 @@
           </div>
         </details>
       </article>
+
+      {% include "_awg31_panel.html" %}
+      {% include "_naiveproxy_panel.html" %}
     </section>
 
     <div class="mhv2-actions">
@@ -151,6 +154,73 @@
 </section>
 
 <style>
+/* MHV2_FIVE_PROTOCOL_ROW_V1 */
+#mihomo .mhv2-listeners-compact {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+
+#mihomo .mhv2-listener,
+#mihomo .cnv1-compact-protocol-card {
+  min-width: 0 !important;
+  width: auto !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#mihomo .mhv2-listener header,
+#mihomo .cnv1-compact-protocol-head {
+  min-height: 64px !important;
+  align-items: center !important;
+}
+
+#mihomo .mhv2-listener h3,
+#mihomo .cnv1-compact-protocol-title h3 {
+  font-size: 15px !important;
+  line-height: 1.15 !important;
+  margin: 0 !important;
+}
+
+#mihomo .mhv2-listener p,
+#mihomo .cnv1-compact-protocol-title p {
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  margin: 4px 0 0 !important;
+}
+
+#mihomo .cnv1-engine-status {
+  font-size: 11px !important;
+  padding: 6px 9px !important;
+  white-space: nowrap !important;
+}
+
+#mihomo .mhv2-listener-icon,
+#mihomo .cnv1-compact-protocol-icon {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+}
+
+@media (max-width: 1450px) {
+  #mihomo .mhv2-listeners-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 900px) {
+  #mihomo .mhv2-listeners-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 560px) {
+  #mihomo .mhv2-listeners-compact {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 #mihomo .mhv2-compact-meta {
   display: grid;
   gap: 8px;
