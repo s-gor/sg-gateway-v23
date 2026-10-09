@@ -602,18 +602,33 @@ def _cascade_ingress_refresh() -> HostCommandResult:
             return HostCommandResult(
                 command=command,
                 status="error",
-                message=(service.stderr or service.stdout or "AWG shared Routing ingress start failed").strip(),
+                message=(service.stderr or service.stdout or "AWG shared Routing ingress restart failed").strip(),
                 payload={"split": split},
+            )
+
+        barrier = _restart_active_protocol_runtimes()
+        if barrier.status != "ok":
+            return HostCommandResult(
+                command=command,
+                status="error",
+                message="Cascade применён, но full runtime restart не завершён: " + barrier.message,
+                payload={
+                    "split": split,
+                    "awg_bridge": True,
+                    "naiveproxy": naive_refreshed,
+                    "restart_barrier": barrier.payload,
+                },
             )
 
         return HostCommandResult(
             command=command,
             status="ok",
-            message="Cascade ingress runtimes refreshed",
+            message="Cascade ingress runtimes refreshed; protocol runtimes restarted",
             payload={
                 "split": split,
                 "awg_bridge": True,
                 "naiveproxy": naive_refreshed,
+                "restart_barrier": barrier.payload,
             },
         )
     except Exception as exc:
