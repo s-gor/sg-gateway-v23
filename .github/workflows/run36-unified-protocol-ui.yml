@@ -1,6 +1,10 @@
 name: SG-Gateway RUN36 Unified Protocol UI Green
 
 on:
+  push:
+    branches: [fix/run36-awg-ingress-on-demand]
+    paths-ignore:
+      - 'SOURCE-SHA256SUMS'
   workflow_dispatch:
 
 permissions:
