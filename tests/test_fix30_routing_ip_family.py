@@ -204,7 +204,8 @@ def test_hostd_client_runtime_uses_family_routing_in_place(monkeypatch, tmp_path
 
     source = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")
     assert "sanitize_managed_fragment(payload)" in source
-    assert "build_managed_outbounds([])" in source
+    assert "from app.routing.runtime import build_full_config" in source
+    assert "build_full_config(" in source
     assert "client_runtime_impl" not in source
     assert "FIX30_FAMILY_ROUTING_ADAPTER" not in source
 
