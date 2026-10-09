@@ -480,7 +480,7 @@
     ],
     "xray_status_cards_theme_fixed": true
   },
-  "version": "0.1.0-023.03",
+  "version": "0.1.0-023.05",
   "vless_sg_panel_port": {
     "client_contract": {
       "fingerprint_normalized": true,
