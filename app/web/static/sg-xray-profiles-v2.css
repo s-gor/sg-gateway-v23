@@ -50,7 +50,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 30px;
-  border: 1px solid var(--sg-line);
+  border: 1px solid var(--sg-blue);
   border-radius: 999px;
   background: var(--sg-panel-soft);
   color: var(--sg-yellow);
@@ -99,7 +99,7 @@
 
 .xps2-choice.is-selected,
 .xps2-selector:checked + .xps2-choice {
-  border-color: var(--sg-line);
+  border-color: var(--sg-blue);
   background: var(--sg-panel);
   box-shadow: none;
 }
