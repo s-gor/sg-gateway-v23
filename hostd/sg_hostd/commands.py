@@ -381,7 +381,6 @@ PROTOCOL_RUNTIME_UNITS = (
     "sg-gateway-awg31.service",
     "sg-gateway-udp-edge.service",
     "sg-gateway-cascade.service",
-    "sg-gateway-cascade-awg-ingress.service",
 )
 
 
@@ -524,11 +523,91 @@ def _runtime_restart_awg31() -> HostCommandResult:
     return _restart_runtime_unit("runtime.restart.awg31", "sg-gateway-awg31.service")
 
 
+def _sync_cascade_awg_ingress(*, force_restart: bool = False) -> HostCommandResult:
+    command = "runtime.restart.cascade-ingress"
+    unit = "sg-gateway-cascade-awg-ingress.service"
+
+    try:
+        from app.cascade.awg_ingress import bridge_required, cleanup_runtime
+
+        required = bool(bridge_required())
+
+        if not required:
+            stop = subprocess.run(
+                ["systemctl", "disable", "--now", unit],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=90,
+            )
+            cleanup_runtime()
+            return HostCommandResult(
+                command=command,
+                status="ok",
+                message="AWG Cascade bridge не требуется; остановлен",
+                payload={
+                    "unit": unit,
+                    "required": False,
+                    "active": False,
+                    "skipped": True,
+                    "systemctl_returncode": stop.returncode,
+                },
+            )
+
+        enable = subprocess.run(
+            ["systemctl", "enable", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=90,
+        )
+        if enable.returncode != 0:
+            return HostCommandResult(
+                command=command,
+                status="error",
+                message=(enable.stderr or enable.stdout or "AWG Cascade bridge enable failed").strip(),
+                payload={"unit": unit, "required": True},
+            )
+
+        active = _service_is_active(unit)
+        if force_restart or not active:
+            action = subprocess.run(
+                ["systemctl", "restart" if active else "start", unit],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=90,
+            )
+            if action.returncode != 0:
+                return HostCommandResult(
+                    command=command,
+                    status="error",
+                    message=(action.stderr or action.stdout or "AWG Cascade bridge start failed").strip(),
+                    payload={"unit": unit, "required": True},
+                )
+
+        active = _service_is_active(unit)
+        return HostCommandResult(
+            command=command,
+            status="ok" if active else "error",
+            message=(
+                "AWG Cascade bridge активен"
+                if active
+                else "AWG Cascade bridge требуется, но не активен"
+            ),
+            payload={"unit": unit, "required": True, "active": active, "skipped": False},
+        )
+    except Exception as exc:
+        return HostCommandResult(
+            command=command,
+            status="error",
+            message=f"AWG Cascade bridge: {exc}",
+            payload={"unit": unit},
+        )
+
+
 def _runtime_restart_cascade_ingress() -> HostCommandResult:
-    return _restart_runtime_unit(
-        "runtime.restart.cascade-ingress",
-        "sg-gateway-cascade-awg-ingress.service",
-    )
+    return _sync_cascade_awg_ingress(force_restart=True)
 
 
 def _cascade_ingress_refresh() -> HostCommandResult:
@@ -576,34 +655,13 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                     )
                 naive_refreshed = True
 
-        unit = "sg-gateway-cascade-awg-ingress.service"
-        enable = subprocess.run(
-            ["systemctl", "enable", unit],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=90,
-        )
-        if enable.returncode != 0:
+        awg_bridge = _sync_cascade_awg_ingress()
+        if awg_bridge.status == "error":
             return HostCommandResult(
                 command=command,
                 status="error",
-                message=(enable.stderr or enable.stdout or "AWG shared Routing ingress enable failed").strip(),
-                payload={"split": split},
-            )
-        service = subprocess.run(
-            ["systemctl", "restart", unit],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=90,
-        )
-        if service.returncode != 0:
-            return HostCommandResult(
-                command=command,
-                status="error",
-                message=(service.stderr or service.stdout or "AWG shared Routing ingress restart failed").strip(),
-                payload={"split": split},
+                message=awg_bridge.message,
+                payload={"split": split, "awg_bridge": awg_bridge.payload},
             )
 
         barrier = _restart_active_protocol_runtimes()
@@ -614,7 +672,7 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                 message="Cascade применён, но full runtime restart не завершён: " + barrier.message,
                 payload={
                     "split": split,
-                    "awg_bridge": True,
+                    "awg_bridge": awg_bridge.payload,
                     "naiveproxy": naive_refreshed,
                     "restart_barrier": barrier.payload,
                 },
@@ -626,7 +684,7 @@ def _cascade_ingress_refresh() -> HostCommandResult:
             message="Cascade ingress runtimes refreshed; protocol runtimes restarted",
             payload={
                 "split": split,
-                "awg_bridge": True,
+                "awg_bridge": awg_bridge.payload,
                 "naiveproxy": naive_refreshed,
                 "restart_barrier": barrier.payload,
             },
@@ -1275,6 +1333,13 @@ _COMMANDS: dict[str, Callable[[], HostCommandResult]] = {
     "system.diagnostics": _system_diagnostics,
     "runtime.contract": _runtime_contract_status,
     "runtime.awg3.repair.start": _awg3_runtime_repair_start,
+    "runtime.restart.all": _restart_active_protocol_runtimes,
+    "runtime.restart.xray": _runtime_restart_xray,
+    "runtime.restart.mihomo": _runtime_restart_mihomo,
+    "runtime.restart.singbox": _runtime_restart_singbox,
+    "runtime.restart.naiveproxy": _runtime_restart_naiveproxy,
+    "runtime.restart.awg31": _runtime_restart_awg31,
+    "runtime.restart.cascade-ingress": _runtime_restart_cascade_ingress,
     "backup.data.create": _data_backup_create,
     "backup.data.verify": _data_backup_verify,
     "backup.data.promote": _data_backup_promote,
