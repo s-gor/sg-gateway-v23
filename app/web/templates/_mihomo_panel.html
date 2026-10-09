@@ -6,7 +6,7 @@
     <div>
       <div class="mhv2-kicker">MIHOMO + SING-BOX</div>
       <h2>Mieru · AnyTLS · TUIC v5</h2>
-      <p>Три независимых listener двух движков.</p>
+      <p>Listeners запускаются автоматически. После HTTPS AnyTLS и TUIC готовы и ждут клиентов.</p>
     </div>
     <span class="mhv2-state {{ 'ok' if mihomo.service_active else 'warning' }}">
       {{ 'Работает' if mihomo.service_active else 'Не запущен' }}
@@ -19,7 +19,7 @@
     <section class="mhv2-tls-warning mhv2-tls-warning-compact sg-ljd-warning">
       <div>
         <strong>HTTPS не настроен</strong>
-        <span>AnyTLS и TUIC v5 пока недоступны.</span>
+        <span>AnyTLS и TUIC v5 включатся автоматически после готового HTTPS.</span>
       </div>
       <a class="button" href="{{ url_for('security') }}">Security</a>
     </section>
@@ -37,16 +37,9 @@
               <p>TCP или UDP</p>
             </div>
           </div>
-          <label class="sg-runtime-switch state-{{ mieru_state.state }}" data-runtime-switch
-                 data-runtime-has-clients="{{ '1' if mieru_state.has_clients else '0' }}">
-            <input type="checkbox" name="mieru_enabled"
-                   {% if mihomo.settings.mieru_enabled %}checked{% endif %}>
-            <span class="sg-runtime-track" aria-hidden="true"><i></i></span>
-            <span class="sg-runtime-copy">
-              <strong data-runtime-label>{{ mieru_state.state_label }}</strong>
-              <small data-runtime-note>{{ mieru_state.state_note }}</small>
-            </span>
-          </label>
+          <span class="cnv1-engine-status {{ 'success' if mieru_state.state == 'active' else 'warning' }}">
+            <span></span>{{ mieru_state.state_label }}
+          </span>
         </header>
         <details class="mhv2-advanced">
           <summary>Дополнительно</summary>
@@ -85,17 +78,9 @@
               <p>TCP · TLS</p>
             </div>
           </div>
-          <label class="sg-runtime-switch state-{{ anytls_state.state }}" data-runtime-switch
-                 data-runtime-has-clients="{{ '1' if anytls_state.has_clients else '0' }}">
-            <input type="checkbox" name="anytls_enabled"
-                   {% if mihomo.settings.anytls_enabled %}checked{% endif %}
-                   {% if not mihomo.settings.tls_ready %}disabled{% endif %}>
-            <span class="sg-runtime-track" aria-hidden="true"><i></i></span>
-            <span class="sg-runtime-copy">
-              <strong data-runtime-label>{{ anytls_state.state_label }}</strong>
-              <small data-runtime-note>{{ anytls_state.state_note }}</small>
-            </span>
-          </label>
+          <span class="cnv1-engine-status {{ 'success' if anytls_state.state == 'active' else 'warning' }}">
+            <span></span>{{ anytls_state.state_label }}
+          </span>
         </header>
         <details class="mhv2-advanced">
           <summary>Дополнительно</summary>
@@ -119,17 +104,9 @@
               <p>UDP/QUIC · TLS</p>
             </div>
           </div>
-          <label class="sg-runtime-switch state-{{ tuic_state.state }}" data-runtime-switch
-                 data-runtime-has-clients="{{ '1' if tuic_state.has_clients else '0' }}">
-            <input type="checkbox" name="tuic_enabled"
-                   {% if mihomo.settings.tuic_enabled %}checked{% endif %}
-                   {% if not mihomo.settings.tls_ready %}disabled{% endif %}>
-            <span class="sg-runtime-track" aria-hidden="true"><i></i></span>
-            <span class="sg-runtime-copy">
-              <strong data-runtime-label>{{ tuic_state.state_label }}</strong>
-              <small data-runtime-note>{{ tuic_state.state_note }}</small>
-            </span>
-          </label>
+          <span class="cnv1-engine-status {{ 'success' if tuic_state.state == 'active' else 'warning' }}">
+            <span></span>{{ tuic_state.state_label }}
+          </span>
         </header>
         <details class="mhv2-advanced">
           <summary>Дополнительно</summary>
@@ -204,30 +181,3 @@
 }
 </style>
 
-<script id="sg-mihomo-runtime-switches-v1">
-(() => {
-  document.querySelectorAll('[data-runtime-switch]').forEach(control => {
-    const input = control.querySelector('input[type="checkbox"]');
-    const label = control.querySelector('[data-runtime-label]');
-    const note = control.querySelector('[data-runtime-note]');
-    if (!input || !label || !note) return;
-    const hasClients = control.dataset.runtimeHasClients === '1';
-    const pendingLabel = hasClients ? 'Готово к применению' : 'Подключите клиента';
-    const pendingNote = hasClients
-      ? 'клиентский доступ уже создан; нажмите «Применить»'
-      : 'создайте клиентский доступ и нажмите «Применить»';
-    if (input.checked && control.classList.contains('state-pending')) {
-      label.textContent = pendingLabel;
-      note.textContent = pendingNote;
-    }
-    input.addEventListener('change', () => {
-      control.classList.remove('state-active', 'state-off', 'state-error');
-      control.classList.add('state-pending');
-      label.textContent = input.checked ? pendingLabel : 'Выключено';
-      note.textContent = input.checked
-        ? pendingNote
-        : 'после применения будет выключен';
-    });
-  });
-})();
-</script>
