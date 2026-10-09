@@ -19,7 +19,11 @@ def test_installer_publishes_https_transaction_runtime() -> None:
 def test_hostd_exposes_transaction_jobs() -> None:
     jobs = read("hostd/sg_hostd/operation_jobs.py")
     commands = read("hostd/sg_hostd/commands.py")
-    assert 'PANEL_ACCESS_SCRIPT = Path("/opt/sg-gateway/deploy/configure-panel-access.sh")' in jobs
+    assert 'PANEL_ACCESS_SCRIPT = Path("/opt/sg-gateway/deploy/configure-panel-access-auto-runtime.sh")' in jobs
+    wrapper = read("deploy/configure-panel-access-auto-runtime.sh")
+    assert 'ORIGINAL="/opt/sg-gateway/deploy/configure-panel-access.sh"' in wrapper
+    assert "apply_xray_runtime" in wrapper
+    assert "apply_split_mihomo_singbox_runtime" in wrapper
     assert "start_tls_issue_job" in jobs
     assert "run_tls_maintenance" in jobs
     assert '"tls.issue.start"' in commands
