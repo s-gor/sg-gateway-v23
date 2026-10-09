@@ -11,25 +11,16 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def test_naiveproxy_is_native_bottom_engine_card() -> None:
-    naive = _read(NAIVE)
+
+def test_naiveproxy_is_top_runtime_status_card() -> None:
     connections = _read(CONNECTIONS)
 
-    assert '<article id="sg-naiveproxy-settings"' in naive
-    assert "cnv1-compact-protocol-card" in naive
-    assert "naiveproxy-compact-card" in naive
-    assert "data-naive-host" in naive
-    assert "data-naive-endpoint" not in naive
-    assert "data-naive-port" not in naive
-    assert "data-naive-runtime" not in naive
-    assert "data-naive-submit" in naive
-    assert "let activePort = 8447;" in naive
-    assert "activePort = Number(payload.port || payload.default_port || 8447);" in naive
-    assert "body: JSON.stringify({port: Number(activePort)})" in naive
-    assert "healthy ? 'Работает' : 'Не настроен'" in naive
-    assert connections.count('{% include "_naiveproxy_panel.html" %}') == 1
-    assert connections.index('_naiveproxy_panel.html') < connections.index("cnv1-note-panel")
-
+    assert "<strong>NaiveProxy</strong>" in connections
+    assert "data-naive-top-card" in connections
+    assert "data-naive-top-state" in connections
+    assert "'/api/naiveproxy/status'" in connections
+    assert '{% include "_naiveproxy_panel.html" %}' not in connections
+    assert "data-naive-submit" not in connections
 
 def test_hysteria2_has_effective_compact_overrides() -> None:
     css = _read(CSS)
