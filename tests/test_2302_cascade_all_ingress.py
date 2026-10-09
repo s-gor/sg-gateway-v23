@@ -82,3 +82,63 @@ def test_client_xray_renderer_preserves_shared_cascade_ingress_rule():
     assert "build_full_config(" in block
     assert '"routing": _load_managed_routing()' not in block
 
+def test_cascade_awg_ingress_refresh_is_real_restart_not_enable_now():
+    source = (ROOT / "hostd/sg_hostd/commands.py").read_text(encoding="utf-8")
+    start = source.index("def _cascade_ingress_refresh")
+    end = source.index("def _cascade_service", start)
+    block = source[start:end]
+    assert '["systemctl", "restart", unit]' in block
+    assert '["systemctl", "enable", "--now", unit]' not in block
+
+
+def test_connections_exposes_runtime_restart_controls():
+    template = (ROOT / "app/web/templates/connections.html").read_text(encoding="utf-8")
+    main = (ROOT / "app/main.py").read_text(encoding="utf-8")
+    commands = (ROOT / "hostd/sg_hostd/commands.py").read_text(encoding="utf-8")
+
+    assert 'id="runtime-restart"' in template
+    for label in (
+        "Все протоколы",
+        "Xray",
+        "Mieru / Mihomo",
+        "AnyTLS / TUIC",
+        "NaiveProxy",
+        "AWG 2",
+        "AWG 3",
+        "AWG 3.1",
+        "Cascade AWG bridge",
+    ):
+        assert label in template
+
+    assert '@app.post("/connections/runtime/restart/<target>")' in main
+    for command in (
+        "runtime.restart.all",
+        "runtime.restart.xray",
+        "runtime.restart.mihomo",
+        "runtime.restart.singbox",
+        "runtime.restart.naiveproxy",
+        "runtime.restart.awg",
+        "runtime.restart.awg3",
+        "runtime.restart.awg31",
+        "runtime.restart.cascade-ingress",
+    ):
+        assert command in main
+        assert command in commands
+
+
+def test_restart_all_covers_every_protocol_runtime_unit():
+    source = (ROOT / "hostd/sg_hostd/commands.py").read_text(encoding="utf-8")
+    for unit in (
+        "xray.service",
+        "mihomo.service",
+        "sg-gateway-singbox.service",
+        "sg-gateway-naiveproxy.service",
+        "sg-gateway-awg.service",
+        "sg-gateway-awg3.service",
+        "sg-gateway-awg31.service",
+        "sg-gateway-udp-edge.service",
+        "sg-gateway-cascade.service",
+        "sg-gateway-cascade-awg-ingress.service",
+    ):
+        assert unit in source
+
