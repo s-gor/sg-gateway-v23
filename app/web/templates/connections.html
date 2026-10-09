@@ -112,6 +112,34 @@
               </label>
               {% endfor %}
 
+              {% set mieru_state = mihomo.protocols|selectattr('id', 'equalto', 'mieru')|first %}
+              {% set anytls_state = mihomo.protocols|selectattr('id', 'equalto', 'anytls')|first %}
+              {% set tuic_state = mihomo.protocols|selectattr('id', 'equalto', 'tuic')|first %}
+
+              <article class="xps2-choice xps2-static-protocol-card">
+                <span class="xps2-choice-topline">TCP / UDP</span>
+                <strong>Mieru</strong>
+                <span class="xps2-choice-status {{ 'active' if mieru_state.state == 'active' else '' }}">
+                  {{ 'Работает' if mieru_state.state == 'active' else mieru_state.state_label }}
+                </span>
+              </article>
+
+              <article class="xps2-choice xps2-static-protocol-card">
+                <span class="xps2-choice-topline">TCP · TLS</span>
+                <strong>AnyTLS</strong>
+                <span class="xps2-choice-status {{ 'active' if anytls_state.state == 'active' else '' }}">
+                  {{ 'Работает' if anytls_state.state == 'active' else anytls_state.state_label }}
+                </span>
+              </article>
+
+              <article class="xps2-choice xps2-static-protocol-card">
+                <span class="xps2-choice-topline">UDP / QUIC · TLS</span>
+                <strong>TUIC v5</strong>
+                <span class="xps2-choice-status {{ 'active' if tuic_state.state == 'active' else '' }}">
+                  {{ 'Работает' if tuic_state.state == 'active' else tuic_state.state_label }}
+                </span>
+              </article>
+
               {% set awg31_ready = awg31_status.status == 'ok' and awg31_status.payload.get('status') == 'active' %}
               <article class="xps2-choice xps2-static-protocol-card">
                 <span class="xps2-choice-topline">UDP · VPN</span>
@@ -429,17 +457,17 @@ body.page-connections .xps2-primary-control > input {
 
 
 <style>
-/* TOP_SIX_PROTOCOLS_V1 */
+/* TOP_ALL_PROTOCOLS_V2 */
 body.page-connections .xps2-choice-grid {
-  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
   gap: 12px !important;
 }
 
 body.page-connections .xps2-choice,
 body.page-connections .xps2-static-protocol-card {
   min-width: 0 !important;
-  min-height: 184px !important;
-  padding: 20px 18px !important;
+  min-height: 154px !important;
+  padding: 16px 14px !important;
   box-sizing: border-box !important;
 }
 
@@ -451,9 +479,9 @@ body.page-connections .xps2-choice-topline {
 
 body.page-connections .xps2-choice > strong,
 body.page-connections .xps2-static-protocol-card > strong {
-  font-size: 17px !important;
+  font-size: 15px !important;
   line-height: 1.18 !important;
-  margin-top: 14px !important;
+  margin-top: 10px !important;
 }
 
 body.page-connections .xps2-choice-status {
@@ -468,7 +496,7 @@ body.page-connections .xps2-static-protocol-card {
   cursor: default !important;
 }
 
-@media (max-width: 1500px) {
+@media (max-width: 1700px) {
   body.page-connections .xps2-choice-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
