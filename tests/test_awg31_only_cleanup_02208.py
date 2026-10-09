@@ -10,12 +10,13 @@ def _read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
+
 def test_connections_page_exposes_only_awg31() -> None:
     body = _read("app/web/templates/connections.html")
-    panel = _read("app/web/templates/_awg31_panel.html")
     base = _read("app/web/templates/base.html")
 
-    assert '{% include "_awg31_panel.html" %}' in body
+    assert "<strong>AmneziaWG 3.1</strong>" in body
+    assert '{% include "_awg31_panel.html" %}' not in body
     for retired in (
         "UDP VPN · ТРИ ПОКОЛЕНИЯ",
         "AmneziaWG 2.0",
@@ -29,11 +30,8 @@ def test_connections_page_exposes_only_awg31() -> None:
     ):
         assert retired not in body, retired
 
-    assert "AmneziaWG 3.1" in body or "AmneziaWG 3.1" in panel
-    assert "AWG2 и AWG3.0" not in panel
     assert "AWG2/3" not in base
     assert "AWG3.1" in base
-
 
 def test_installer_master_has_22_stages_and_no_retired_runtime_stages() -> None:
     body = _read("install.sh")
