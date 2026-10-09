@@ -54,27 +54,23 @@ def test_first_failed_start_restores_absent_first_install_without_previous_files
     assert "active.unlink(missing_ok=True)" in source
 
 
-def test_ui_uses_clients_protocol_hook_and_native_connections_panel():
+
+def test_ui_uses_clients_protocol_hook_and_top_runtime_status_card():
     root = Path(__file__).parents[1]
     source = (root / "app/naiveproxy/http.py").read_text()
     template = (root / "app/web/templates/connections.html").read_text()
-    panel = (root / "app/web/templates/_naiveproxy_panel.html").read_text()
 
     assert '<input type="checkbox" name="protocols" value="naiveproxy"' in source
     assert "SG_PROTOCOL_ORDER_END" in source
     assert "app.after_request(_inject_naiveproxy_protocol_option)" in source
     assert "_inject_naiveproxy_ui" not in source
-    assert template.count('{% include "_naiveproxy_panel.html" %}') == 1
-    assert template.index('_naiveproxy_panel.html') < template.index("cnv1-note-panel")
-    assert 'id="sg-naiveproxy-settings"' in panel
-    assert "data-naive-host" in panel
-    assert "data-naive-submit" in panel
-    assert "let activePort = 8447;" in panel
-    assert "activePort = Number(payload.port || payload.default_port || 8447);" in panel
-    assert "'/api/naiveproxy/status'" in panel
-    assert "'/api/naiveproxy/settings'" in panel
-    assert "JSON.stringify({port: Number(activePort)})" in panel
 
+    assert '{% include "_naiveproxy_panel.html" %}' not in template
+    assert "<strong>NaiveProxy</strong>" in template
+    assert "data-naive-top-card" in template
+    assert "data-naive-top-state" in template
+    assert "'/api/naiveproxy/status'" in template
+    assert "data-naive-submit" not in template
 
 def test_first_assignment_prepares_8447_from_security_tls():
     source = (Path(__file__).parents[1] / "app/naiveproxy/integration.py").read_text()
