@@ -80,7 +80,7 @@ def test_client_xray_renderer_preserves_shared_cascade_ingress_rule():
     block = source[start:end]
     assert "from app.routing.runtime import build_full_config" in block
     assert "build_full_config(" in block
-    assert '"routing": _load_managed_routing()' not in block
+    assert '{"routing": _load_managed_routing()}' in block
 
 def test_cascade_awg_ingress_refresh_is_real_restart_not_enable_now():
     source = (ROOT / "hostd/sg_hostd/commands.py").read_text(encoding="utf-8")
