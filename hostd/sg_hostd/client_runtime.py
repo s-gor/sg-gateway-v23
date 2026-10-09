@@ -1403,6 +1403,7 @@ def _apply_mihomo() -> EngineResult:
             ],
             timeout=60,
         )
+        _run(["systemctl", "enable", "mihomo.service"])
         _set_engine_status(engine, ids, "applying")
         result = apply_candidate()
         if not result.get("ok"):
