@@ -5,15 +5,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "app/web/templates/_mihomo_panel.html"
 
 
+
 def test_mihomo_restart_is_visible_in_primary_action_row() -> None:
     source = TEMPLATE.read_text(encoding="utf-8")
-
-    assert 'class="mhv2-service-tools"' not in source
-    assert "Сервисные действия" not in source
-    assert "<summary>Перезапуск" not in source
-    assert 'class="mhv2-restart-row"' not in source
-    assert "Перезапустить Mihomo" not in source
-
     actions = source.split('<div class="mhv2-actions">', 1)[1].split("</div>", 1)[0]
     for value in ("save", "test", "apply", "restart"):
         assert f'name="action" value="{value}"' in actions
@@ -21,19 +15,16 @@ def test_mihomo_restart_is_visible_in_primary_action_row() -> None:
     assert actions.index('value="test"') < actions.index('value="apply"')
     assert actions.index('value="apply"') < actions.index('value="restart"')
     assert 'value="restart">Перезапустить</button>' in actions
-    assert '<span class="mhv2-restart-note">Только для уже применённой конфигурации.</span>' in actions
 
 
-def test_mihomo_listener_runtime_statuses_are_preserved_without_aggregate_counter() -> None:
-    source = TEMPLATE.read_text(encoding="utf-8")
-
-    assert source.count("data-runtime-switch") >= 3
-    assert "mieru_state.state_label" in source
-    assert "anytls_state.state_label" in source
-    assert "tuic_state.state_label" in source
-    assert "mihomo.listener_active" not in source
-    assert "mihomo.listener_total" not in source
-
+def test_mihomo_listener_runtime_statuses_move_to_top_overview() -> None:
+    panel = TEMPLATE.read_text(encoding="utf-8")
+    connections = (ROOT / "app/web/templates/connections.html").read_text(encoding="utf-8")
+    assert "data-runtime-switch" not in panel
+    for protocol in ("Mieru", "AnyTLS", "TUIC v5"):
+        assert f"<strong>{protocol}</strong>" in connections
+    for state in ("mieru_state.state", "anytls_state.state", "tuic_state.state"):
+        assert state in connections
 
 def test_mihomo_compact_spacing_contract() -> None:
     source = TEMPLATE.read_text(encoding="utf-8")
