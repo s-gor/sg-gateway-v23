@@ -293,6 +293,7 @@ def _prepare(form: Any) -> PreparedXraySettings:
     settings, config, tls = _config()
     current = _values(config, int(settings.port or 443))
     tls_ready = bool(tls.get("https_ready"))
+    encryption_ready = _vless_encryption_ready(config.get("vless_encryption"))
 
     current_fingerprint = str(current["fingerprint"])
     requested_fingerprint = _fingerprint(
