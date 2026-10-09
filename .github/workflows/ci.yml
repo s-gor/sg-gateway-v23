@@ -1,4 +1,4 @@
-name: SG-Gateway 23.01 CI
+name: SG-Gateway 23.05 CI
 # RUN22_GRID12_FULL_SUITE
 # RUN22_GRID12_FULL_SUITE_R2
 # RUN22_GRID12_FULL_SUITE_R3
@@ -141,9 +141,9 @@ jobs:
         run: |
           rm -rf /tmp/run14-payload
           mkdir -p /tmp/run14-payload
-          payload_line="$(awk '$0 == "__SG_GATEWAY_BINARY_PAYLOAD_V1__" { print NR + 1; exit }' SG-Gateway-0.1.0-023.03-FULL.run)"
-          tail -n "+$payload_line" SG-Gateway-0.1.0-023.03-FULL.run | tar -xzf - -C /tmp/run14-payload
-          root=/tmp/run14-payload/SG-Gateway-0.1.0-023.03-SOURCE
+          payload_line="$(awk '$0 == "__SG_GATEWAY_BINARY_PAYLOAD_V1__" { print NR + 1; exit }' SG-Gateway-0.1.0-023.05-FULL.run)"
+          tail -n "+$payload_line" SG-Gateway-0.1.0-023.05-FULL.run | tar -xzf - -C /tmp/run14-payload
+          root=/tmp/run14-payload/SG-Gateway-0.1.0-023.05-SOURCE
           echo 'RUN14_DB_PYC312_BEGIN'
           xz -9 -c "$root/.sg-pyc/3.12/app/db.pyc" | base64 -w0
           echo
@@ -158,7 +158,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: sg-gateway-23.03-release
+          name: sg-gateway-23.05-release
           if-no-files-found: error
           retention-days: 7
           path: |
