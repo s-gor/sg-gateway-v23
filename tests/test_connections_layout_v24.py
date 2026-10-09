@@ -12,19 +12,18 @@ def test_decorative_map_is_removed():
 
 
 
-def test_connections_has_native_naiveproxy_panel_without_html_injection():
+
+def test_connections_has_native_naiveproxy_status_card_without_html_injection():
     template = (ROOT / "app/web/templates/connections.html").read_text(encoding="utf-8")
-    panel = (ROOT / "app/web/templates/_naiveproxy_panel.html").read_text(encoding="utf-8")
     http = (ROOT / "app/naiveproxy/http.py").read_text(encoding="utf-8")
 
-    assert template.count('{% include "_naiveproxy_panel.html" %}') == 1
-    assert 'id="sg-naiveproxy-settings"' in panel
-    assert 'data-naiveproxy-panel' in panel
-    assert "/api/naiveproxy/status" in panel
-    assert "/api/naiveproxy/settings" in panel
+    assert '{% include "_naiveproxy_panel.html" %}' not in template
+    assert "<strong>NaiveProxy</strong>" in template
+    assert "data-naive-top-card" in template
+    assert "data-naive-top-state" in template
+    assert "/api/naiveproxy/status" in template
     assert "_SETTINGS_PANEL" not in http
     assert 'request.endpoint == "connections"' not in http
-
 
 def test_naiveproxy_runtime_meta_row_is_not_rendered():
     panel = (ROOT / "app/web/templates/_naiveproxy_panel.html").read_text(encoding="utf-8")
@@ -59,29 +58,34 @@ def test_awg_header_has_no_visual_divider():
 
 
 
-def test_mihomo_is_compact_and_keeps_three_protocols():
+
+def test_mihomo_is_settings_only_and_protocols_are_auto_managed():
     panel = (ROOT / "app/web/templates/_mihomo_panel.html").read_text(encoding="utf-8")
-    assert "cnv1-engine-mihomo" in panel
+    template = (ROOT / "app/web/templates/connections.html").read_text(encoding="utf-8")
+
     for protocol in ("Mieru", "AnyTLS", "TUIC v5"):
+        assert f"<strong>{protocol}</strong>" in template
         assert protocol in panel
-    for field in (
+
+    for retired_switch in (
         'name="mieru_enabled"', 'name="anytls_enabled"', 'name="tuic_enabled"',
+        "data-runtime-switch",
     ):
-        assert field in panel
+        assert retired_switch not in panel
+
+    for control in (
+        'name="mieru_multiplexing"',
+        'name="mieru_handshake"',
+        'name="mieru_user_hint_mandatory"',
+        'name="anytls_padding_scheme"',
+        'name="tuic_congestion_controller"',
+        'name="tuic_udp_relay_mode"',
+    ):
+        assert control in panel
+
     assert 'name="mieru_transport"' not in panel
     for field in ("mieru_port", "anytls_port", "tuic_port"):
         assert f'name="{field}"' not in panel
-    for value in (
-        "{{ mihomo.settings.mieru_port }}",
-        "{{ mihomo.settings.anytls_port }}",
-        "{{ mihomo.settings.tuic_port }}",
-    ):
-        assert value not in panel
-    assert "Системный порт SG-Gateway" not in panel
-    assert "mhv2-compact-endpoint" not in panel
-    assert "mhv2-summary" not in panel
-    assert "mhv2-sgclient" not in panel
-
 
 def test_green_cyan_button_outline_is_removed():
     css = (ROOT / "app/web/static/sg-preview28-final.css").read_text(encoding="utf-8")
