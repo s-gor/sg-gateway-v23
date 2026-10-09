@@ -57,6 +57,13 @@ jobs:
           print("manifest refreshed:", len(rows))
           PY
           git diff -- SOURCE-SHA256SUMS || true
+          if ! git diff --quiet -- SOURCE-SHA256SUMS; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add SOURCE-SHA256SUMS
+            git commit -m "RUN36: refresh source checksums"
+            git push
+          fi
 
       - name: Syntax checks
         run: |
