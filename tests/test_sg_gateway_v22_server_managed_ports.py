@@ -38,6 +38,8 @@ def test_xray_listener_ports_ignore_forged_form_values(monkeypatch) -> None:
         lambda: (settings, _xray_config(), {"https_ready": True}),
     )
 
+    monkeypatch.setattr(xray_profiles, "_installed_xray_version", lambda: "26.9.30")
+
     prepared = xray_profiles._prepare(
         {
             "host": "203.0.113.10",
