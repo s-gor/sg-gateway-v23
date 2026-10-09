@@ -13,19 +13,7 @@
     </span>
   </header>
 
-  <form method="post" action="{{ url_for('update_awg_dns') }}" class="cnv1-compact-protocol-controls awg31-compact-dns">
-    <label>
-      <span>DNS</span>
-      <input type="text" name="dns" value="{{ awg_dns.dns }}" autocomplete="off" required>
-    </label>
-    <button class="button primary" type="submit">Сохранить DNS</button>
-  </form>
-  {% if not awg_dns.consistent %}<p class="cnv1-compact-protocol-warning">DNS AWG3.1 требует синхронизации.</p>{% endif %}
-
   <form method="post" action="/connections/amneziawg31" class="cnv1-engine-form cnv1-engine-form-compact awgd-v31-form" hidden>
-    <div class="cnv1-compact-fields awgd-compact-single">
-      <label class="awgd-dns-field"><span>DNS</span><input type="text" value="{{ awg31_settings.dns }}" readonly></label>
-    </div>
     <details class="cnv1-advanced sg-ljd-nested awgd-v31-advanced">
       <summary><span>Дополнительно · параметры сервера</span><span>{{ 'Настроены' if awg31_settings.advanced_security else 'Создадутся автоматически' }}</span></summary>
       <div class="cnv1-advanced-body">
