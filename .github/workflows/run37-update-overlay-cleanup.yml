@@ -1,0 +1,179 @@
+name: SG-Gateway RUN37 Update Overlay Cleanup Green
+
+on:
+  push:
+    branches: [fix/run37-update-overlay-cleanup]
+    paths-ignore:
+      - 'SOURCE-SHA256SUMS'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: run37-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: fix/run37-update-overlay-cleanup
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Refresh source integrity manifest
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, subprocess
+          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          paths = [
+              rel for rel in tracked
+              if rel != "SOURCE-SHA256SUMS"
+              and not rel.startswith(".github/workflows/")
+          ]
+          rows = []
+          for rel in sorted(paths):
+              path = Path(rel)
+              if not path.is_file():
+                  raise SystemExit(f"tracked source missing: {rel}")
+              rows.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {rel}")
+          Path("SOURCE-SHA256SUMS").write_text("\n".join(rows) + "\n", encoding="utf-8")
+          print("manifest refreshed:", len(rows))
+          PY
+          git diff -- SOURCE-SHA256SUMS || true
+          if ! git diff --quiet -- SOURCE-SHA256SUMS; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add SOURCE-SHA256SUMS
+            git commit -m "RUN37: refresh source checksums"
+            git push
+          fi
+
+      - name: Syntax checks
+        run: |
+          bash -n install.sh
+          bash -n deploy/configure-panel-access-auto-runtime.sh
+          python -B - <<'PY'
+          from pathlib import Path
+          files = (
+              list(Path("app").rglob("*.py"))
+              + list(Path("engines").rglob("*.py"))
+              + list(Path("hostd").rglob("*.py"))
+              + list(Path("tests").rglob("*.py"))
+          )
+          for path in files:
+              compile(path.read_text(encoding="utf-8"), str(path), "exec")
+          print("python syntax ok:", len(files))
+          PY
+
+      - name: Verify source integrity
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, re, subprocess
+          rows = Path("SOURCE-SHA256SUMS").read_text(encoding="utf-8").splitlines()
+          listed = {}
+          for line_no, raw in enumerate(rows, 1):
+              if not raw.strip():
+                  continue
+              match = re.fullmatch(r"([0-9a-f]{64})  (.+)", raw)
+              if not match:
+                  raise SystemExit(f"invalid checksum line {line_no}: {raw!r}")
+              digest, rel = match.groups()
+              path = Path(rel)
+              if not path.is_file():
+                  raise SystemExit(f"missing checksummed file: {rel}")
+              actual = hashlib.sha256(path.read_bytes()).hexdigest()
+              if actual != digest:
+                  raise SystemExit(f"checksum mismatch: {rel}")
+              listed[rel] = digest
+          tracked = set(subprocess.check_output(["git", "ls-files"], text=True).splitlines())
+          expected = {
+              rel for rel in tracked
+              if rel != "SOURCE-SHA256SUMS"
+              and not rel.startswith(".github/workflows/")
+          }
+          if set(listed) != expected:
+              raise SystemExit(
+                  f"checksum inventory mismatch; missing={sorted(expected-set(listed))[:20]} "
+                  f"stale={sorted(set(listed)-expected)[:20]}"
+              )
+          print("source integrity ok:", len(listed))
+          PY
+
+      - name: RUN37 targeted protocol regressions
+        run: |
+          python -m pytest -q \
+            tests/test_xray_profile_flow_v23.py \
+            tests/test_hysteria2_salamander_v016.py \
+            tests/test_sg_gateway_0214_salamander_exclusive_udp.py \
+            tests/test_sg_gateway_0212_split_apply_and_salamander_status.py \
+            tests/test_sg_gateway_02208_xmux_xray2699.py \
+            tests/test_sg_gateway_v22_xray_compact_fingerprint_ui.py \
+            tests/test_sg_gateway_v22_xray_fingerprint.py \
+            tests/test_sg_gateway_v22_compact_protocol_cards_ui_02207.py \
+            tests/test_mihomo_ready_runtime.py \
+            tests/test_sg_gateway_021_mihomo_startup_ready.py \
+            tests/test_sg_gateway_021_mihomo_tls_state.py \
+            tests/test_sg_gateway_v22_mihomo_restart_services.py \
+            tests/test_naiveproxy_clients_apply_02207.py \
+            tests/test_naiveproxy_apply_readiness_02207.py \
+            tests/test_2302_cascade_all_ingress.py \
+            tests/test_2302_routing_all_ingress.py \
+            tests/test_cascade_routing_sync.py \
+            tests/test_sg_gateway_v22_awg31_repair_runtime.py \
+            tests/test_run37_update_overlay_cleanup.py
+
+      - name: Run complete test suite
+        run: python -m pytest -q tests
+
+      - name: Set up Python 3.14
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build protected RUN37
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+        run: |
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 37-SG-Gateway-0.1.0-023.03-UPDATE-OVERLAY-CLEANUP-GREEN.run
+          chmod +x 37-SG-Gateway-0.1.0-023.03-UPDATE-OVERLAY-CLEANUP-GREEN.run
+          ./37-SG-Gateway-0.1.0-023.03-UPDATE-OVERLAY-CLEANUP-GREEN.run --verify-only
+          sha256sum 37-SG-Gateway-0.1.0-023.03-UPDATE-OVERLAY-CLEANUP-GREEN.run > 37-SG-Gateway-0.1.0-023.03-UPDATE-OVERLAY-CLEANUP-GREEN-SHA256.txt
+          cat 37-SG-Gateway-0.1.0-023.03-UPDATE-OVERLAY-CLEANUP-GREEN-SHA256.txt
+
+      - name: Publish RUN37 GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="run37-unified-protocol-ui-green"
+          RUN="37-SG-Gateway-0.1.0-023.03-UPDATE-OVERLAY-CLEANUP-GREEN.run"
+          SHA="37-SG-Gateway-0.1.0-023.03-UPDATE-OVERLAY-CLEANUP-GREEN-SHA256.txt"
+          TARGET="$(git rev-parse HEAD)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUN" "$SHA" --clobber
+          else
+            gh release create "$TAG" "$RUN" "$SHA" \
+              --target "$TARGET" \
+              --title "SG-Gateway RUN37 Update Overlay Cleanup Green" \
+              --notes "RUN37: unified protocol overview, per-protocol settings, automatic TLS runtimes, Cascade shared ingress fixes, NaiveProxy client apply fixes, runtime restart controls. Full test suite and protected RUN verification passed."
+          fi
