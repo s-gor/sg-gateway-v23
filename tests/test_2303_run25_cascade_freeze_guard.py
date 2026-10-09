@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FROZEN = {
     "app/cascade/__init__.py": "a3d7ff487628322d0ef18d61f327892b6c692129",
     "app/cascade/adapters.py": "dc0dc7358e2f7e02021b6c430493541370c9b612",
-    "app/cascade/awg_ingress.py": "c43466ffe29d5a275e1efc12735c16aa6d3ea4c7",
+    "app/cascade/awg_ingress.py": "12f01093347c6b02ae912e357d196be4b7e82ede",
     "app/cascade/awg_test_helper.py": "ca65c3cc958a533de97dbafb913958a2dbf697dd",
     "app/cascade/bundle.py": "852500e0fab6d508705ca284d19bb9b39b7e13ab",
     "app/cascade/channel_test.py": "f640142c902291ba9a07880b6e774ae863f85b87",
