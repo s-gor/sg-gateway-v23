@@ -1165,22 +1165,19 @@ def _render_xray_config(rows) -> str:
             })
 
     try:
-        from app.routing.runtime import (
-            build_managed_outbounds,
-            ensure_shared_routing_inbound,
-        )
+        from app.routing.runtime import build_full_config
 
-        inbounds = ensure_shared_routing_inbound(inbounds)
-        outbounds = build_managed_outbounds([])
+        payload = build_full_config(
+            {"routing": _load_managed_routing()},
+            base_config={
+                "log": {"loglevel": "warning"},
+                "inbounds": inbounds,
+                "outbounds": [],
+            },
+        )
     except Exception as exc:
         raise ClientRuntimeError(str(exc)) from exc
 
-    payload = {
-        "log": {"loglevel": "warning"},
-        "inbounds": inbounds,
-        "outbounds": outbounds,
-        "routing": _load_managed_routing(),
-    }
     return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 
 
