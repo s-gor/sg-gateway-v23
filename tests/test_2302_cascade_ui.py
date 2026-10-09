@@ -239,7 +239,7 @@ def test_manual_channel_picker_is_removed_from_gateway_a_toolbar():
     assert 'name="manual_channel"' not in client_part
     assert "data-cascade-manual-wrap" not in client_part
 
-def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2303():
+def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2305():
     template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
     css = Path("app/web/static/sg-ui-cascade-v23-02.css").read_text(encoding="utf-8")
     version = Path("VERSION").read_text(encoding="utf-8").strip()
@@ -263,7 +263,7 @@ def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2303():
     assert "height:42px" in css
     assert "font-size:13px!important" in css
     assert "font-weight:600!important" in css
-    assert version == "0.1.0-023.03"
+    assert version == "0.1.0-023.05"
 
 
 def test_cascade_file_and_import_buttons_have_identical_typography_and_order():
