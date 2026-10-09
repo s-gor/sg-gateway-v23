@@ -27,8 +27,11 @@ def test_clients_distinguish_https_from_disabled_profile() -> None:
     assert "Проверьте профиль Xray в Connections" in clients
 
 
-def test_connections_show_tls_profile_ready_to_enable() -> None:
+def test_connections_auto_manages_tls_profiles_after_https() -> None:
     connections = read("app/web/templates/connections.html")
-    assert "Готов к включению" in connections
-    assert "profile.tls_required and xray_profiles.tls_ready" in connections
-    assert "Карточки выбираются независимо" in connections
+    profiles = read("app/xray/profiles.py")
+    assert "Готов к включению" not in connections
+    assert "XHTTP TLS и Hysteria 2 включаются автоматически после готового HTTPS." in connections
+    assert '"hysteria2_enabled": tls_ready' in profiles
+    assert '"xhttp_tls_enabled": tls_ready and encryption_ready' in profiles
+
