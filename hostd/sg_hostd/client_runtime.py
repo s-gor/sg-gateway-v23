@@ -1383,20 +1383,7 @@ def _apply_mihomo() -> EngineResult:
     ids = [int(row["client_id"]) for row in rows]
     previous = _status_snapshot(engine)
 
-    if not rows:
-        # Mihomo is a permanent SG-Gateway runtime.  With no Mieru clients it
-        # stays active on a valid listener-free configuration instead of being
-        # stopped.  The first client replaces this idle config transactionally.
-        idle_config = Path("/etc/mihomo/config.yaml")
-        idle_body = (
-            "mode: rule\n"
-            "log-level: warning\n"
-            "listeners: []\n"
-            "proxies: []\n"
-            "proxy-groups: []\n"
-            "rules: []\n"
-        )
-        try:
+    try:
             idle_config.parent.mkdir(parents=True, exist_ok=True)
             _atomic_write(idle_config, idle_body, 0o600)
             _run(["/usr/local/bin/mihomo", "-t", "-f", str(idle_config)], timeout=60)
@@ -1487,7 +1474,7 @@ def _render_singbox_config(anytls_rows, tuic_rows, settings: dict[str, Any]) -> 
         raise ClientRuntimeError("Не найдены файлы TLS-сертификата")
 
     inbounds: list[dict[str, Any]] = []
-    if anytls_rows:
+    if settings.get("anytls_enabled", True):
         users = []
         port = ANYTLS_TCP_INTERNAL_PORT
         for row in anytls_rows:
@@ -1516,7 +1503,7 @@ def _render_singbox_config(anytls_rows, tuic_rows, settings: dict[str, Any]) -> 
             },
         })
 
-    if tuic_rows:
+    if settings.get("tuic_enabled", True):
         users = []
         port = TUIC_UDP_INTERNAL_PORT
         for row in tuic_rows:
@@ -1549,8 +1536,6 @@ def _render_singbox_config(anytls_rows, tuic_rows, settings: dict[str, Any]) -> 
             },
         })
 
-    if not inbounds:
-        raise ClientRuntimeError("Нет активных клиентов AnyTLS или TUIC v5")
     outbounds = [{
         "type": "socks",
         "tag": "sg-routing",
@@ -1600,8 +1585,10 @@ def _sync_singbox_client_configs(settings: dict[str, Any], anytls_rows, tuic_row
 def _apply_singbox() -> list[EngineResult]:
     server = get_connection_settings("mihomo")
     settings = dict(server.config)
-    anytls_enabled = bool(settings.get("anytls_enabled"))
-    tuic_enabled = bool(settings.get("tuic_enabled"))
+    tls = tls_overview()
+    tls_ready = bool(tls.get("https_ready") and str(tls.get("domain") or "").strip())
+    anytls_enabled = tls_ready
+    tuic_enabled = tls_ready
     anytls_rows = _deployment_rows("anytls") if anytls_enabled else []
     tuic_rows = _deployment_rows("tuic") if tuic_enabled else []
     rows_by_engine = {"anytls": anytls_rows, "tuic": tuic_rows}
@@ -1615,7 +1602,7 @@ def _apply_singbox() -> list[EngineResult]:
     }
     total_rows = len(anytls_rows) + len(tuic_rows)
 
-    if total_rows == 0:
+    if not anytls_enabled and not tuic_enabled:
         subprocess.run(
             ["systemctl", "stop", SINGBOX_SERVICE],
             capture_output=True,
@@ -1626,11 +1613,9 @@ def _apply_singbox() -> list[EngineResult]:
         inactive = not _command_ok(
             ["systemctl", "is-active", "--quiet", SINGBOX_SERVICE], 30
         )
-        ok = inactive
-        suffix = "не выбраны" if ok else "служба осталась активной"
         return [
-            EngineResult("anytls", ok, f"AnyTLS: {suffix}", 0),
-            EngineResult("tuic", ok, f"TUIC v5: {suffix}", 0),
+            EngineResult("anytls", inactive, "AnyTLS: ждёт HTTPS", 0),
+            EngineResult("tuic", inactive, "TUIC v5: ждёт HTTPS", 0),
         ]
 
     all_ids = ids_by_engine["anytls"] + ids_by_engine["tuic"]
@@ -1639,6 +1624,8 @@ def _apply_singbox() -> list[EngineResult]:
     try:
         for engine, ids in ids_by_engine.items():
             _set_engine_status(engine, ids, "checking")
+        settings["anytls_enabled"] = anytls_enabled
+        settings["tuic_enabled"] = tuic_enabled
         body = _render_singbox_config(anytls_rows, tuic_rows, settings)
         _atomic_write(candidate, body, 0o600)
         binary = _singbox_binary()
