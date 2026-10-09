@@ -120,7 +120,6 @@ from app.maintenance.diagnostics import build_diagnostic_report, build_diagnosti
 from app.maintenance.health import cached_health_summary, collect_health_checks, health_summary, refresh_after_tls_change
 from app.maintenance.operations import list_operations, log_operation
 from app.maintenance.xray_updates import overview as xray_update_overview
-from app.maintenance.panel_updates import overview as panel_update_overview
 from app.maintenance.core_updates import overview as core_update_overview
 from app.routing.geofiles import (
     GeoFilesError,
@@ -697,7 +696,6 @@ def _sg_gateway_system_context() -> dict:
 def _maintenance_page_context(tab: str, *, refresh_updates: bool = False) -> dict:
     context = {
         "xray_updates": None,
-        "panel_updates": None,
         "core_updates": None,
         "geofiles_updates": None,
         "runtime_contract": None,
@@ -713,7 +711,6 @@ def _maintenance_page_context(tab: str, *, refresh_updates: bool = False) -> dic
     }
     if tab == "updates":
         context["xray_updates"] = xray_update_overview(refresh=refresh_updates)
-        context["panel_updates"] = panel_update_overview(refresh=refresh_updates)
         context["core_updates"] = core_update_overview(refresh=refresh_updates)
         context["geofiles_updates"] = geofiles_overview()
         runtime_result = run_hostd_command("runtime.contract", timeout=20)
@@ -2253,14 +2250,6 @@ def create_app() -> Flask:
                 tab, refresh_updates=request.args.get("refresh") == "1"
             ),
         )
-
-    @app.post("/maintenance/panel/update")
-    def panel_update_start():
-        result = run_hostd_command("panel.update.start", timeout=20)
-        if result.status != "ok":
-            flash(f"Обновление SG-Gateway не запущено: {result.message}", "error")
-            return redirect(url_for("maintenance", tab="updates"))
-        return redirect(url_for("operation_job", job_id=str(result.payload.get("job_id") or "")))
 
     # SG_GATEWAY_02206_AWG3_REPAIR_ROUTE_V2
     @app.post("/maintenance/runtime/awg3/repair")
