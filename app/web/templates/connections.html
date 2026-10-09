@@ -80,7 +80,7 @@
             <header class="xps2-section-head">
               <div>
                 <div class="cnv1-card-kicker">ВЫБОР ПРОФИЛЕЙ</div>
-                <h3>Серверные подключения Xray</h3>
+                <h3>Серверные подключения</h3>
                 <p>XHTTP TLS и Hysteria 2 включаются автоматически после готового HTTPS.</p>
               </div>
               {% if not xray_profiles.tls_ready %}
@@ -111,6 +111,24 @@
                 </span>
               </label>
               {% endfor %}
+
+              {% set awg31_ready = awg31_status.status == 'ok' and awg31_status.payload.get('status') == 'active' %}
+              <article class="xps2-choice xps2-static-protocol-card">
+                <span class="xps2-choice-topline">UDP · VPN</span>
+                <strong>AmneziaWG 3.1</strong>
+                <span class="xps2-choice-status {{ 'active' if awg31_ready else '' }}">
+                  {{ 'Работает' if awg31_ready else 'Не запущен' }}
+                </span>
+              </article>
+
+              <article class="xps2-choice xps2-static-protocol-card"
+                       data-naive-top-card>
+                <span class="xps2-choice-topline">HTTPS PROXY · TLS</span>
+                <strong>NaiveProxy</strong>
+                <span class="xps2-choice-status" data-naive-top-state>
+                  Проверка…
+                </span>
+              </article>
             </div>
           </section>
 
@@ -409,7 +427,102 @@ body.page-connections .xps2-primary-control > input {
 }
 </style>
 
+
+<style>
+/* TOP_SIX_PROTOCOLS_V1 */
+body.page-connections .xps2-choice-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+body.page-connections .xps2-choice,
+body.page-connections .xps2-static-protocol-card {
+  min-width: 0 !important;
+  min-height: 184px !important;
+  padding: 20px 18px !important;
+  box-sizing: border-box !important;
+}
+
+body.page-connections .xps2-choice-topline {
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  min-height: 28px !important;
+}
+
+body.page-connections .xps2-choice > strong,
+body.page-connections .xps2-static-protocol-card > strong {
+  font-size: 17px !important;
+  line-height: 1.18 !important;
+  margin-top: 14px !important;
+}
+
+body.page-connections .xps2-choice-status {
+  font-size: 11px !important;
+  margin-top: auto !important;
+  align-self: flex-start !important;
+}
+
+body.page-connections .xps2-static-protocol-card {
+  display: flex !important;
+  flex-direction: column !important;
+  cursor: default !important;
+}
+
+@media (max-width: 1500px) {
+  body.page-connections .xps2-choice-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 850px) {
+  body.page-connections .xps2-choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 520px) {
+  body.page-connections .xps2-choice-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+</style>
+
 {% block scripts %}
+
+<script>
+/* NAIVE_TOP_STATUS_V1 */
+(() => {
+  const card = document.querySelector('[data-naive-top-card]');
+  if (!card) return;
+
+  const state = card.querySelector('[data-naive-top-state]');
+  if (!state) return;
+
+  fetch('/api/naiveproxy/status', {
+    credentials: 'same-origin',
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest',
+      'Accept': 'application/json'
+    }
+  })
+  .then(response => response.json().then(data => ({response, data})))
+  .then(({response, data}) => {
+    const runtime = data.runtime || {};
+    const healthy =
+      response.ok &&
+      data.status === 'ok' &&
+      runtime.ok === true;
+
+    state.textContent = healthy ? 'Работает' : 'Не настроен';
+    state.classList.toggle('active', healthy);
+  })
+  .catch(() => {
+    state.textContent = 'Недоступен';
+    state.classList.remove('active');
+  });
+})();
+</script>
+
 <script src="{{ url_for('static', filename='sg-xmux-settings-v1.js') }}"></script>
 <script>
 (() => {
