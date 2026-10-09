@@ -121,7 +121,7 @@ def test_naiveproxy_api_is_not_public(monkeypatch):
     assert commands == []
 
 
-def test_connections_uses_native_naiveproxy_panel_after_legacy_content(monkeypatch):
+def test_connections_uses_top_naiveproxy_status_card(monkeypatch):
     app, _, _, _ = _build_app(monkeypatch)
     client = app.test_client()
     _authenticate(client)
@@ -131,16 +131,12 @@ def test_connections_uses_native_naiveproxy_panel_after_legacy_content(monkeypat
 
     root = Path(__file__).resolve().parents[1]
     template = (root / "app/web/templates/connections.html").read_text(encoding="utf-8")
-    panel = (root / "app/web/templates/_naiveproxy_panel.html").read_text(encoding="utf-8")
-    assert template.count('{% include "_naiveproxy_panel.html" %}') == 1
-    assert template.index('_naiveproxy_panel.html') < template.index("cnv1-note-panel")
-    assert panel.count('id="sg-naiveproxy-settings"') == 1
-    assert "data-naive-host" in panel
-    assert "data-naive-endpoint" not in panel
-    assert "data-naive-port" not in panel
-    assert "data-naive-runtime" not in panel
-    assert "'/api/naiveproxy/status'" in panel
-    assert "'/api/naiveproxy/settings'" in panel
+    assert '{% include "_naiveproxy_panel.html" %}' not in template
+    assert "<strong>NaiveProxy</strong>" in template
+    assert "data-naive-top-card" in template
+    assert "data-naive-top-state" in template
+    assert "'/api/naiveproxy/status'" in template
+    assert "data-naive-submit" not in template
 
 
 def test_protocol_picker_hides_the_configured_port(monkeypatch):
