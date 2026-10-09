@@ -87,8 +87,12 @@ def test_cascade_awg_ingress_refresh_is_real_restart_not_enable_now():
     start = source.index("def _cascade_ingress_refresh")
     end = source.index("def _cascade_service", start)
     block = source[start:end]
-    assert '["systemctl", "restart", unit]' in block
-    assert '["systemctl", "enable", "--now", unit]' not in block
+    assert "_sync_cascade_awg_ingress(force_restart=True)" in block
+    helper_start = source.index("def _sync_cascade_awg_ingress")
+    helper_end = source.index("def _runtime_restart_cascade_ingress", helper_start)
+    helper = source[helper_start:helper_end]
+    assert '"restart" if active else "start"' in helper
+    assert '["systemctl", "enable", "--now", unit]' not in helper
 
 
 def test_connections_exposes_runtime_restart_controls():
