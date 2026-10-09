@@ -23,7 +23,6 @@ def test_updates_context_skips_backup_and_health_work(monkeypatch):
         monkeypatch.setattr(main, name, _forbidden(name))
 
     monkeypatch.setattr(main, "xray_update_overview", lambda refresh=False: {"refresh": refresh})
-    monkeypatch.setattr(main, "panel_update_overview", lambda refresh=False: {"refresh": refresh})
     monkeypatch.setattr(main, "core_update_overview", lambda refresh=False: {"refresh": refresh})
     monkeypatch.setattr(main, "geofiles_overview", lambda: {"active": None})
     monkeypatch.setattr(main, "run_hostd_command", lambda *a, **k: SimpleNamespace(payload={"ok": True, "checks": []}, message=""))
