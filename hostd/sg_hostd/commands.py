@@ -655,7 +655,7 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                     )
                 naive_refreshed = True
 
-        awg_bridge = _sync_cascade_awg_ingress()
+        awg_bridge = _sync_cascade_awg_ingress(force_restart=True)
         if awg_bridge.status == "error":
             return HostCommandResult(
                 command=command,
