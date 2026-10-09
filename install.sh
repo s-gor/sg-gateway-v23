@@ -3119,7 +3119,52 @@ PYWARPAUTO
   fi
 }
 
+cleanup_legacy_runtime_overlays() {
+  # RUN37: remove temporary live-patch overlays from pre-RUN36 experiments.
+  # These files are not part of the packaged runtime and may override ExecStart
+  # on an upgraded machine, preventing the canonical app.production:app entrypoint
+  # from ever binding the panel port.
+  local dropin_dir file
+  for dropin_dir in \
+    /etc/systemd/system/sg-gateway.service.d \
+    /etc/systemd/system/sg-hostd.service.d
+  do
+    [[ -d "$dropin_dir" ]] || continue
+    rm -f \
+      "$dropin_dir/90-runtime-overlay.conf" \
+      "$dropin_dir/91-cascade-ingress-overlay.conf" \
+      "$dropin_dir/99-protocol-auto.conf"
+    rmdir "$dropin_dir" 2>/dev/null || true
+  done
+
+  for file in \
+    "$PREFIX/app/runtime_restart_overlay.py" \
+    "$PREFIX/app/runtime_restart_overlay.pyc" \
+    "$PREFIX/app/protocol_auto_entry.py" \
+    "$PREFIX/app/protocol_auto_entry.pyc" \
+    "$PREFIX/app/cascade/awg_ingress_guard.py" \
+    "$PREFIX/app/cascade/awg_ingress_guard.pyc" \
+    "$PREFIX/app/mihomo/auto_protocol_overlay.py" \
+    "$PREFIX/app/mihomo/auto_protocol_overlay.pyc" \
+    "$PREFIX/app/xray/auto_tls_overlay.py" \
+    "$PREFIX/app/xray/auto_tls_overlay.pyc" \
+    "$PREFIX/hostd/sg_hostd/runtime_restart_overlay.py" \
+    "$PREFIX/hostd/sg_hostd/runtime_restart_overlay.pyc" \
+    "$PREFIX/hostd/sg_hostd/cascade_ingress_overlay.py" \
+    "$PREFIX/hostd/sg_hostd/cascade_ingress_overlay.pyc" \
+    "$PREFIX/hostd/sg_hostd/auto_protocol_runtime_overlay.py" \
+    "$PREFIX/hostd/sg_hostd/auto_protocol_runtime_overlay.pyc" \
+    "$PREFIX/hostd/sg_hostd/protocol_auto_entry.py" \
+    "$PREFIX/hostd/sg_hostd/protocol_auto_entry.pyc"
+  do
+    rm -f "$file"
+  done
+
+  systemctl daemon-reload
+}
+
 stage9_start_panel() {
+  cleanup_legacy_runtime_overlays
   systemctl_with_retry enable --now sg-gateway.service
   panel_startup_verify "http://127.0.0.1:${BACKEND_PORT}" "$BACKEND_PORT" 20
 }
