@@ -72,3 +72,13 @@ def test_hostd_refreshes_naiveproxy_when_runtime_exists():
     assert 'Path("/var/lib/sg-gateway/naiveproxy/state.json")' in source
     assert "NaiveProxySettings" in source
     assert '["systemctl", "restart", "sg-gateway-naiveproxy.service"]' in source
+
+def test_client_xray_renderer_preserves_shared_cascade_ingress_rule():
+    source = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")
+    start = source.index("def _render_xray_config")
+    end = source.index("def test_xray_candidate", start)
+    block = source[start:end]
+    assert "from app.routing.runtime import build_full_config" in block
+    assert "build_full_config(" in block
+    assert '"routing": _load_managed_routing()' not in block
+
