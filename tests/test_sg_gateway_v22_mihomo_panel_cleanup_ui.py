@@ -42,16 +42,16 @@ def test_mihomo_panel_removes_only_fixed_metadata_and_keeps_approved_controls() 
         assert control in source
 
 
+
 def test_tuic_advanced_row_contains_congestion_then_udp_relay() -> None:
     source = TEMPLATE.read_text(encoding="utf-8")
-    start = source.index("<h3>TUIC v5</h3>")
-    end = source.index("</article>", start)
+    start = source.index('data-protocol-panel="tuic"')
+    end = source.index("</details>", start)
     tuic = source[start:end]
 
     congestion = tuic.index('name="tuic_congestion_controller"')
     udp_relay = tuic.index('name="tuic_udp_relay_mode"')
     assert congestion < udp_relay
-
 
 def test_mihomo_advanced_sections_have_no_top_divider() -> None:
     source = STYLESHEET.read_text(encoding="utf-8")
