@@ -1227,6 +1227,13 @@ def _full_backup_restore() -> HostCommandResult:
 
 
 _COMMANDS: dict[str, Callable[[], HostCommandResult]] = {
+    "runtime.restart.all": _restart_active_protocol_runtimes,
+    "runtime.restart.xray": _runtime_restart_xray,
+    "runtime.restart.mihomo": _runtime_restart_mihomo,
+    "runtime.restart.singbox": _runtime_restart_singbox,
+    "runtime.restart.naiveproxy": _runtime_restart_naiveproxy,
+    "runtime.restart.awg31": _runtime_restart_awg31,
+    "runtime.restart.cascade-ingress": _runtime_restart_cascade_ingress,
     "tls.issue.start": _tls_issue_start,
     "xray.apply": _xray_apply,
     "xray.restore.apply": _xray_restore_apply,
