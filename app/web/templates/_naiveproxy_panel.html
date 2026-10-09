@@ -15,9 +15,7 @@
   <div class="cnv1-compact-protocol-endpoint naiveproxy-endpoint-row">
     <div class="naiveproxy-endpoint-copy">
       <strong data-naive-host>—</strong>
-      <span class="xps2-naiveproxy-message" data-naive-message aria-live="polite"></span>
     </div>
-    <button class="button primary" type="button" data-naive-submit>Проверить и применить</button>
   </div>
 
   <style>
@@ -32,9 +30,6 @@
     gap: 3px;
     min-width: 0;
   }
-  #sg-naiveproxy-settings [data-naive-submit] {
-    flex: 0 0 auto;
-  }
   </style>
 </article>
 
@@ -46,15 +41,7 @@
   const host = root.querySelector('[data-naive-host]');
   const state = root.querySelector('[data-naive-state]');
   const stateText = state?.querySelector('b');
-  const message = root.querySelector('[data-naive-message]');
-  const submit = root.querySelector('[data-naive-submit]');
   let activePort = 8447;
-
-  const setMessage = (text, error = false) => {
-    if (!message) return;
-    message.textContent = text || '';
-    message.dataset.tone = error ? 'error' : 'ok';
-  };
 
   const paintState = (healthy, label) => {
     if (!state) return;
@@ -78,35 +65,8 @@
     return payload;
   };
 
-  submit?.addEventListener('click', async () => {
-    submit.disabled = true;
-    setMessage('Проверка и применение…');
-    try {
-      const response = await fetch('/api/naiveproxy/settings', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest'
-        },
-        body: JSON.stringify({port: Number(activePort)})
-      });
-      const payload = await response.json();
-      if (!response.ok || payload.ok !== true) {
-        throw new Error(payload.message || 'Настройки не применены');
-      }
-      setMessage(payload.message || 'NaiveProxy применён.');
-      await load();
-    } catch (error) {
-      setMessage(error.message || 'Настройки не применены', true);
-    } finally {
-      submit.disabled = false;
-    }
-  });
-
   load().catch(error => {
     paintState(false, 'Недоступен');
-    setMessage(error.message || 'Статус недоступен', true);
   });
 })();
 </script>
