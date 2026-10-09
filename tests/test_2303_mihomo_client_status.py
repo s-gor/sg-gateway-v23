@@ -36,15 +36,14 @@ def test_mieru_pending_without_credentials_still_requests_client() -> None:
     assert "создайте клиентский доступ" in state["state_note"]
 
 
-def test_mihomo_panel_uses_real_client_presence_for_pending_switch_copy() -> None:
-    template = (ROOT / "app/web/templates/_mihomo_panel.html").read_text(
-        encoding="utf-8"
-    )
+def test_mihomo_settings_panel_no_longer_owns_runtime_switch_copy() -> None:
+    panel = (ROOT / "app/web/templates/_mihomo_panel.html").read_text(encoding="utf-8")
+    connections = (ROOT / "app/web/templates/connections.html").read_text(encoding="utf-8")
 
-    assert "data-runtime-has-clients" in template
-    assert "mihomo_state" not in template
-    assert "mieru_state.has_clients" in template
-    assert "anytls_state.has_clients" in template
-    assert "tuic_state.has_clients" in template
-    assert "const hasClients = control.dataset.runtimeHasClients === '1';" in template
-    assert "hasClients ? 'Готово к применению' : 'Подключите клиента'" in template
+    assert "data-runtime-has-clients" not in panel
+    assert "data-runtime-switch" not in panel
+    assert "Подключите клиента" not in panel
+    for protocol in ("Mieru", "AnyTLS", "TUIC v5"):
+        assert f"<strong>{protocol}</strong>" in connections
+    for key in ("mieru", "anytls", "tuic"):
+        assert f'data-protocol-settings="{key}"' in connections
