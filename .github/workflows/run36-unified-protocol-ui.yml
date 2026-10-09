@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: run36-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-build:
     runs-on: ubuntu-latest
@@ -52,13 +56,7 @@ jobs:
           Path("SOURCE-SHA256SUMS").write_text("\n".join(rows) + "\n", encoding="utf-8")
           print("manifest refreshed:", len(rows))
           PY
-          if ! git diff --quiet -- SOURCE-SHA256SUMS; then
-            git config user.name "sg-gateway-ci"
-            git config user.email "sg-gateway-ci@users.noreply.github.com"
-            git add SOURCE-SHA256SUMS
-            git commit -m "chore(run36): refresh source integrity manifest"
-            git push origin HEAD:fix/run36-awg-ingress-on-demand
-          fi
+          git diff -- SOURCE-SHA256SUMS || true
 
       - name: Syntax checks
         run: |
