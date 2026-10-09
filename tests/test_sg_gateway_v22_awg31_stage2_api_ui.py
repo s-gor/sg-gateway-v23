@@ -493,7 +493,7 @@ def test_awg31_uri_consumer_round_trips_complete_configuration(isolated_stage2) 
     assert decoded["config"] == config.body
 
 
-def test_awg31_ui_is_distinct_and_controls_only_awg31_service(
+def test_awg31_ui_is_status_only_but_backend_service_actions_remain(
     isolated_stage2,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -522,15 +522,14 @@ def test_awg31_ui_is_distinct_and_controls_only_awg31_service(
     assert "AmneziaWG 3.1" in html
     assert "AmneziaWG 2" not in html
     assert "AmneziaWG 3.0" not in html
-    assert "AmneziaWG 3" in html
-    assert "AmneziaWG 3.1" in html
-    for action in ("start", "stop", "restart", "status"):
-        assert f"/connections/amneziawg31/service/{action}" in html
+    assert "/connections/amneziawg31/service/start" not in html
+    assert "/connections/amneziawg31/service/stop" not in html
     assert "awg31.status" in calls
 
     response = client.post("/connections/amneziawg31/service/restart")
     assert response.status_code == 302
     assert calls[-1] == "awg31.restart"
+
 
 
 def test_hostd_awg31_actions_target_dedicated_service(
