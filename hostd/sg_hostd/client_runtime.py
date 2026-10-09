@@ -1384,17 +1384,6 @@ def _apply_mihomo() -> EngineResult:
     previous = _status_snapshot(engine)
 
     try:
-            idle_config.parent.mkdir(parents=True, exist_ok=True)
-            _atomic_write(idle_config, idle_body, 0o600)
-            _run(["/usr/local/bin/mihomo", "-t", "-f", str(idle_config)], timeout=60)
-            _run(["systemctl", "enable", "mihomo.service"])
-            _run(["systemctl", "restart", "mihomo.service"], timeout=90)
-            _run(["systemctl", "is-active", "--quiet", "mihomo.service"], timeout=30)
-        except Exception as exc:
-            return EngineResult(engine, False, f"Mihomo idle runtime: {exc}", 0)
-        return EngineResult(engine, True, "Mihomo runtime готов; активных клиентов нет", 0)
-
-    try:
         _set_engine_status(engine, ids, "checking")
         from app.mihomo.helper import apply_candidate
 
