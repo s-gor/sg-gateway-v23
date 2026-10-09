@@ -1,0 +1,157 @@
+name: SG-Gateway RUN33 Cascade Live Green
+
+on:
+  push:
+    branches: [fix/run33-cascade-ui-live-green]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Guard RUN33 scope
+        run: |
+          python - <<'PY'
+          import subprocess
+          base = "779759112890788e3d4b626cb950c04c0aae4f08"
+          allowed = {
+              ".github/workflows/run33-cascade-live-green-release.yml",
+              "SOURCE-SHA256SUMS",
+              "app/web/templates/cascade.html",
+              "app/web/static/sg-cascade-v23-02.js",
+              "app/web/static/sg-ui-cascade-v23-02.css",
+              "install.sh",
+              "tests/test_2303_cascade_grid12_run22.py",
+              "tests/test_2303_cascade_peer_state_contract.py",
+              "tests/test_2303_cascade_peer_refresh.py",
+              "tests/test_2302_cascade_ui.py",
+              "tests/test_run30_cascade_selection_ui.py",
+              "tests/test_run32c_cascade_clean.py",
+              "tests/test_run32_optimized_ajax.py",
+              "tests/test_run32c_cascade_freeze_guard.py",
+          }
+          changed = set(subprocess.check_output(
+              ["git", "diff", "--name-only", base + "..HEAD"], text=True
+          ).splitlines())
+          unexpected = sorted(changed - allowed)
+          if unexpected:
+              raise SystemExit("unexpected RUN33 changes: " + ", ".join(unexpected))
+          print("RUN33 scope OK:", *sorted(changed), sep="\n  ")
+          PY
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Syntax checks
+        run: |
+          bash -n install.sh
+          node --check app/web/static/sg-cascade-v23-02.js
+          python -B - <<'PY'
+          from pathlib import Path
+          files = (
+              list(Path("app").rglob("*.py"))
+              + list(Path("engines").rglob("*.py"))
+              + list(Path("hostd").rglob("*.py"))
+              + list(Path("tests").rglob("*.py"))
+          )
+          for path in files:
+              compile(path.read_text(encoding="utf-8"), str(path), "exec")
+          print("python syntax ok:", len(files))
+          PY
+
+      - name: Verify source integrity
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, re, subprocess
+          rows = Path("SOURCE-SHA256SUMS").read_text(encoding="utf-8").splitlines()
+          listed = {}
+          for line_no, raw in enumerate(rows, 1):
+              if not raw.strip():
+                  continue
+              match = re.fullmatch(r"([0-9a-f]{64})  (.+)", raw)
+              if not match:
+                  raise SystemExit(f"invalid checksum line {line_no}: {raw!r}")
+              digest, rel = match.groups()
+              path = Path(rel)
+              if not path.is_file():
+                  raise SystemExit(f"missing checksummed file: {rel}")
+              actual = hashlib.sha256(path.read_bytes()).hexdigest()
+              if actual != digest:
+                  raise SystemExit(f"checksum mismatch: {rel}")
+              listed[rel] = digest
+          tracked = set(subprocess.check_output(["git", "ls-files"], text=True).splitlines())
+          expected = {
+              rel for rel in tracked
+              if rel != "SOURCE-SHA256SUMS"
+              and not rel.startswith(".github/workflows/")
+          }
+          if set(listed) != expected:
+              raise SystemExit(
+                  f"checksum inventory mismatch; missing={sorted(expected-set(listed))[:20]} "
+                  f"stale={sorted(set(listed)-expected)[:20]}"
+              )
+          print("source integrity ok:", len(listed))
+          PY
+
+      - name: RUN33 Cascade regression
+        run: |
+          python -m pytest -q \
+            tests/test_2303_cascade_grid12_run22.py \
+            tests/test_run30_cascade_selection_ui.py \
+            tests/test_run32c_cascade_clean.py \
+            tests/test_run32_optimized_ajax.py \
+            tests/test_run32c_cascade_freeze_guard.py \
+            tests/test_run32a_cascade_freeze_guard.py \
+            tests/test_2303_run25_cascade_freeze_guard.py \
+            tests/test_2303_cascade_runtime21.py
+
+      - name: Run complete test suite
+        run: python -m pytest -q tests
+
+      - name: Set up Python 3.14
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build protected RUN33
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+        run: |
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 33-SG-Gateway-0.1.0-023.03-CASCADE-LIVE-GREEN.run
+          chmod +x 33-SG-Gateway-0.1.0-023.03-CASCADE-LIVE-GREEN.run
+          ./33-SG-Gateway-0.1.0-023.03-CASCADE-LIVE-GREEN.run --verify-only
+          sha256sum 33-SG-Gateway-0.1.0-023.03-CASCADE-LIVE-GREEN.run > 33-SG-Gateway-0.1.0-023.03-CASCADE-LIVE-GREEN-SHA256.txt
+          cat 33-SG-Gateway-0.1.0-023.03-CASCADE-LIVE-GREEN-SHA256.txt
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete run33-cascade-live-green --cleanup-tag -y || true
+          gh release create run33-cascade-live-green \
+            --target "${GITHUB_SHA}" \
+            --title "SG-Gateway 23.03 RUN33 Cascade Live Green" \
+            --notes "Verified Cascade A/B UI fix: Gateway A uses the same 2x5 protocol cards as Gateway B; drag-and-drop persists layout; the first four left positions are the selected Cascade channels; Save posts that quartet. Update restore now includes the active sg-gateway-cascade service so live heartbeat is not lost after update. Runtime protocol/routing logic remains frozen." \
+            33-SG-Gateway-0.1.0-023.03-CASCADE-LIVE-GREEN.run \
+            33-SG-Gateway-0.1.0-023.03-CASCADE-LIVE-GREEN-SHA256.txt

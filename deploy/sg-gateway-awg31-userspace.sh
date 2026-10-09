@@ -45,6 +45,7 @@ trap 'shutdown $?' EXIT
 [[ -x "$AWG_QUICK" ]] || { echo "AWG31 tool missing: $AWG_QUICK" >&2; exit 1; }
 [[ -x "$AWG_GO" ]] || { echo "AWG31 userspace daemon missing: $AWG_GO" >&2; exit 1; }
 [[ -f "$CONFIG" ]] || { echo "AWG31 config missing: $CONFIG" >&2; exit 1; }
+chmod 0600 "$CONFIG"
 
 cleanup_network
 mkdir -p /run/amneziawg

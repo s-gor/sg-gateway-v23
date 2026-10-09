@@ -825,6 +825,17 @@ def _render_server_yaml(
         listeners.append("\n".join(lines))
 
     listener_block = ["listeners:", *listeners] if listeners else ["listeners: []"]
+
+    routing_proxy = [
+        "proxies:",
+        '  - name: "SG-Routing"',
+        "    type: socks5",
+        "    server: 127.0.0.1",
+        "    port: 10492",
+        "    udp: true",
+    ]
+    routing_rule = "  - MATCH,SG-Routing"
+
     return "\n".join(
         [
             "# Managed by SG-Gateway. Do not edit by hand.",
@@ -833,8 +844,9 @@ def _render_server_yaml(
             "ipv6: true",
             "allow-lan: false",
             *listener_block,
+            *routing_proxy,
             "rules:",
-            "  - MATCH,DIRECT",
+            routing_rule,
             "",
         ]
     )
@@ -1271,6 +1283,7 @@ def _protocol_runtime_view(
     live: dict[str, Any],
     *,
     active_protocols: set[str],
+    has_clients: bool,
 ) -> dict[str, Any]:
     fields = {
         "mieru": (
@@ -1318,8 +1331,12 @@ def _protocol_runtime_view(
     elif changed:
         state = "pending"
         if desired_enabled:
-            state_label = "Подключите клиента"
-            state_note = "после применения будет включён"
+            if has_clients:
+                state_label = "Готово к применению"
+                state_note = "клиентский доступ уже создан; нажмите «Применить»"
+            else:
+                state_label = "Подключите клиента"
+                state_note = "создайте клиентский доступ и нажмите «Применить»"
         else:
             state_label = "Выключено"
             state_note = "изменения ожидают применения"
@@ -1338,6 +1355,7 @@ def _protocol_runtime_view(
         "applied_enabled": applied_enabled,
         "active": active,
         "pending": changed,
+        "has_clients": bool(has_clients),
         "state": state,
         "state_label": state_label,
         "state_note": state_note,
@@ -1367,6 +1385,7 @@ def overview() -> dict[str, Any]:
             settings,
             live_settings,
             active_protocols=set(live_state["active_protocols"]),
+            has_clients=bool(deployments["mieru"]),
         ),
         _protocol_runtime_view(
             "anytls",
@@ -1375,6 +1394,7 @@ def overview() -> dict[str, Any]:
             settings,
             live_settings,
             active_protocols=set(live_state["active_protocols"]),
+            has_clients=bool(deployments["anytls"]),
         ),
         _protocol_runtime_view(
             "tuic",
@@ -1383,6 +1403,7 @@ def overview() -> dict[str, Any]:
             settings,
             live_settings,
             active_protocols=set(live_state["active_protocols"]),
+            has_clients=bool(deployments["tuic"]),
         ),
     ]
     enabled_count = sum(1 for item in protocols if item["desired_enabled"])

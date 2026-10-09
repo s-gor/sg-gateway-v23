@@ -42,7 +42,7 @@ from app.xray.settings_transactions import (
 
 
 REALITY_TCP_FLOW = "xtls-rprx-vision"
-XRAY_MINIMUM_VERSION = "26.9.9"
+XRAY_MINIMUM_VERSION = "26.9.30"
 # Compatibility name used by older modules; the policy is minimum, not exact.
 XRAY_REQUIRED_VERSION = XRAY_MINIMUM_VERSION
 XHTTP_MODES = ("auto", "stream-one", "stream-up", "packet-up")
@@ -374,7 +374,10 @@ def _prepare(form: Any) -> PreparedXraySettings:
         )
         if values["hysteria2_enabled"] and requested_obfs == SALAMANDER_MODE_NONE:
             requested_obfs = GECKO_MODE
-        base_finalmask = ensure_base_has_no_salamander(current["hysteria2_finalmask"])
+        base_finalmask = ensure_base_has_no_salamander(
+            current["hysteria2_finalmask"],
+            managed=_bool(config.get("hysteria2_salamander_managed"), False),
+        )
     except SalamanderError as exc:
         raise XrayProfilesError(str(exc)) from exc
 

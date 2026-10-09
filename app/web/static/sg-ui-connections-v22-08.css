@@ -1,8 +1,22 @@
 /* SG-Gateway 22.08 Connections composition.
    Global shell and outer page rail belong to sg-ui-layout-v22-08.css. */
 
+/* Connections now follows the exact outer page/header contract used by
+   System and Security. Keep protocol-card internals page-specific. */
+.sg-ui-connections-head h1 {
+  margin: 6px 0 4px;
+  color: var(--sgpf-text);
+  font-size: clamp(32px, 3vw, 44px);
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+.sg-ui-connections-head .sg-ui-actions {
+  min-width: 0;
+}
+
 body.page-connections .cnv1-page.sg-ui-page {
-  gap: var(--sg-ui-page-gap, 18px);
+  gap: var(--sg-ui-page-gap, 14px);
 }
 
 body.page-connections .cnv1-heading.sg-ui-page-head {
@@ -10,7 +24,6 @@ body.page-connections .cnv1-heading.sg-ui-page-head {
 }
 
 body.page-connections .cnv1-heading-actions.sg-ui-actions {
-  align-self: flex-start;
   gap: var(--sg-ui-grid-gap, 12px);
 }
 
@@ -167,10 +180,6 @@ body.page-connections .xps2-naiveproxy-body .cnv1-form-actions {
 }
 
 @media (max-width: 760px) {
-  body.page-connections .cnv1-heading-actions.sg-ui-actions {
-    align-self: stretch;
-  }
-
   body.page-connections .cnv1-engine-xray .sg-ui-rail {
     padding-inline: var(--sg-ui-rail-inset, 14px);
   }

@@ -44,12 +44,24 @@ def _database(tmp_path, *, host="", credentials=0):
     return path
 
 
-def _modules(base, runtime):
+def _modules(base, runtime, changed=None):
+    changed = changed or (lambda: {
+        "ok": True,
+        "message": "changed applied",
+        "engines": [],
+        "changed_engines": [],
+        "changed_only": True,
+    })
     client_runtime = SimpleNamespace(
         apply_all_clients=base,
+        apply_changed_clients=changed,
+        _clear_runtime_dirty=lambda _engines: None,
         ClientRuntimeError=ClientRuntimeError,
     )
-    commands = SimpleNamespace(apply_all_clients=base)
+    commands = SimpleNamespace(
+        apply_all_clients=base,
+        apply_changed_clients=changed,
+    )
     patch.install(client_runtime, commands, runtime)
     return client_runtime, commands
 
@@ -176,3 +188,67 @@ def test_successful_apply_returns_safe_critical_engine_result(tmp_path):
     assert "secret-one" not in rendered
     assert "secret-two" not in rendered
     assert "password" not in rendered
+
+
+def test_changed_only_apply_syncs_naiveproxy_for_new_client(tmp_path):
+    calls = []
+    cleared = []
+    runtime = SimpleNamespace(
+        DB_PATH=_database(tmp_path, host="vpn.example.test", credentials=1),
+        _load=lambda: (
+            {"domain": "vpn.example.test", "port": 9447},
+            [{"username": "sg-101", "password": "hidden"}],
+            [101],
+        ),
+        sync=lambda: calls.append("sync") or {
+            "ok": True,
+            "service": "sg-gateway-naiveproxy.service",
+            "port": 9447,
+            "users": 1,
+        },
+        _redact=str,
+    )
+    base = lambda: {"ok": True, "message": "base applied", "engines": []}
+    changed = lambda: {
+        "ok": True,
+        "message": "Изменения применены",
+        "engines": [],
+        "changed_engines": ["naiveproxy"],
+        "changed_only": True,
+    }
+    client_runtime, commands = _modules(base, runtime, changed=changed)
+    client_runtime._clear_runtime_dirty = lambda engines: cleared.extend(sorted(engines))
+
+    result = client_runtime.apply_changed_clients()
+
+    assert calls == ["sync"]
+    assert cleared == ["naiveproxy"]
+    assert result["ok"] is True
+    assert result["engines"][-1]["engine"] == "naiveproxy"
+    assert result["engines"][-1]["clients"] == 1
+    assert commands.apply_changed_clients is client_runtime.apply_changed_clients
+
+
+def test_changed_only_apply_does_not_sync_naiveproxy_when_not_dirty(tmp_path):
+    calls = []
+    runtime = SimpleNamespace(
+        DB_PATH=_database(tmp_path, host="vpn.example.test", credentials=1),
+        _load=lambda: (_ for _ in ()).throw(AssertionError("must not load")),
+        sync=lambda: calls.append("sync") or {"ok": True},
+        _redact=str,
+    )
+    base = lambda: {"ok": True, "message": "base applied", "engines": []}
+    changed = lambda: {
+        "ok": True,
+        "message": "xray changed",
+        "engines": [{"engine": "xray", "ok": True}],
+        "changed_engines": ["xray"],
+        "changed_only": True,
+    }
+    client_runtime, _commands = _modules(base, runtime, changed=changed)
+
+    result = client_runtime.apply_changed_clients()
+
+    assert result["ok"] is True
+    assert calls == []
+    assert [item["engine"] for item in result["engines"]] == ["xray"]

@@ -1,3 +1,5 @@
+import json
+import subprocess
 from pathlib import Path
 
 
@@ -69,3 +71,70 @@ def test_real_renewal_hook_is_in_transactional_backup() -> None:
 def test_final_output_keeps_https_address() -> None:
     assert "final_https_domain" in INSTALLER
     assert "https://%s/" in INSTALLER
+
+
+def test_reinstall_recovers_live_https_when_tls_state_is_missing(tmp_path: Path) -> None:
+    cert = tmp_path / "fullchain.pem"
+    key = tmp_path / "privkey.pem"
+    nginx = tmp_path / "sg-gateway"
+    state = tmp_path / "security" / "tls-state.json"
+
+    cert.write_text("certificate", encoding="utf-8")
+    key.write_text("key", encoding="utf-8")
+    nginx.write_text(
+        f"""
+server {{
+    listen 63443 ssl;
+    listen [::]:63443 ssl;
+    server_name panel.example.test;
+    ssl_certificate {cert};
+    ssl_certificate_key {key};
+
+    location / {{
+        proxy_pass http://127.0.0.1:18080;
+    }}
+}}
+""".lstrip(),
+        encoding="utf-8",
+    )
+
+    script = f"""
+set -Eeuo pipefail
+source {ROOT / "install.sh"}
+UPDATE_MODE=0
+PANEL_PORT=63443
+BACKEND_PORT=18080
+PANEL_GROUP="$(id -gn)"
+export SG_GATEWAY_TLS_STATE_FILE={state}
+export SG_GATEWAY_NGINX_SITE_FILE={nginx}
+saved_https_access
+"""
+    result = subprocess.run(
+        ["bash", "-c", script],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=True,
+    )
+
+    assert result.stdout.strip() == "panel.example.test"
+    recovered = json.loads(state.read_text(encoding="utf-8"))
+    assert recovered["https_ready"] is True
+    assert recovered["domain"] == "panel.example.test"
+    assert recovered["public_port"] == 63443
+    assert recovered["backend_port"] == 18080
+    assert recovered["certificate_path"] == str(cert)
+    assert recovered["key_path"] == str(key)
+    assert recovered["last_action"] == "installer-recovered-live-https"
+
+
+def test_https_recovery_no_longer_depends_on_update_mode() -> None:
+    helper = _section(
+        "saved_https_access() {",
+        "\nensure_full_restore_upload_nginx() {",
+    )
+
+    assert "UPDATE_MODE == 1" not in helper
+    assert "installer-recovered-live-https" in helper
+    assert "proxy_pass http://127.0.0.1:{backend_port};" in helper

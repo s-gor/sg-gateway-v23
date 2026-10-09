@@ -37,7 +37,8 @@
               <p>TCP или UDP</p>
             </div>
           </div>
-          <label class="sg-runtime-switch state-{{ mieru_state.state }}" data-runtime-switch>
+          <label class="sg-runtime-switch state-{{ mieru_state.state }}" data-runtime-switch
+                 data-runtime-has-clients="{{ '1' if mieru_state.has_clients else '0' }}">
             <input type="checkbox" name="mieru_enabled"
                    {% if mihomo.settings.mieru_enabled %}checked{% endif %}>
             <span class="sg-runtime-track" aria-hidden="true"><i></i></span>
@@ -85,7 +86,7 @@
             </div>
           </div>
           <label class="sg-runtime-switch state-{{ anytls_state.state }}" data-runtime-switch
-                 data-runtime-on-note="Будет включён после создания клиента с этим профилем">
+                 data-runtime-has-clients="{{ '1' if anytls_state.has_clients else '0' }}">
             <input type="checkbox" name="anytls_enabled"
                    {% if mihomo.settings.anytls_enabled %}checked{% endif %}
                    {% if not mihomo.settings.tls_ready %}disabled{% endif %}>
@@ -119,7 +120,7 @@
             </div>
           </div>
           <label class="sg-runtime-switch state-{{ tuic_state.state }}" data-runtime-switch
-                 data-runtime-on-note="Будет включён после создания клиента с этим профилем">
+                 data-runtime-has-clients="{{ '1' if tuic_state.has_clients else '0' }}">
             <input type="checkbox" name="tuic_enabled"
                    {% if mihomo.settings.tuic_enabled %}checked{% endif %}
                    {% if not mihomo.settings.tls_ready %}disabled{% endif %}>
@@ -210,16 +211,21 @@
     const label = control.querySelector('[data-runtime-label]');
     const note = control.querySelector('[data-runtime-note]');
     if (!input || !label || !note) return;
-    const onNote = control.dataset.runtimeOnNote || '';
-    if (onNote && input.checked && control.classList.contains('state-pending')) {
-      note.textContent = onNote;
+    const hasClients = control.dataset.runtimeHasClients === '1';
+    const pendingLabel = hasClients ? 'Готово к применению' : 'Подключите клиента';
+    const pendingNote = hasClients
+      ? 'клиентский доступ уже создан; нажмите «Применить»'
+      : 'создайте клиентский доступ и нажмите «Применить»';
+    if (input.checked && control.classList.contains('state-pending')) {
+      label.textContent = pendingLabel;
+      note.textContent = pendingNote;
     }
     input.addEventListener('change', () => {
       control.classList.remove('state-active', 'state-off', 'state-error');
       control.classList.add('state-pending');
-      label.textContent = input.checked ? 'Подключите клиента' : 'Выключено';
+      label.textContent = input.checked ? pendingLabel : 'Выключено';
       note.textContent = input.checked
-        ? (onNote || 'после применения будет включён')
+        ? pendingNote
         : 'после применения будет выключен';
     });
   });

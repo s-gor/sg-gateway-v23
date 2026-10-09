@@ -11,12 +11,12 @@ def test_xray_os_probes_reuse_recent_results(monkeypatch):
     def fake_run(args, **kwargs):
         calls.append(tuple(args))
         if args[-1] == "version":
-            return SimpleNamespace(returncode=0, stdout="Xray 26.9.9 test\n", stderr="")
+            return SimpleNamespace(returncode=0, stdout="Xray 26.9.30 test\n", stderr="")
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
     monkeypatch.setattr(profiles.subprocess, "run", fake_run)
-    assert profiles._installed_xray_version() == "26.9.9"
-    assert profiles._installed_xray_version() == "26.9.9"
+    assert profiles._installed_xray_version() == "26.9.30"
+    assert profiles._installed_xray_version() == "26.9.30"
     assert profiles._service_active() is True
     assert profiles._service_active() is True
     assert len(calls) == 2
