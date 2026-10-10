@@ -1497,11 +1497,20 @@ def build_device_yaml(device_id: int, access_name: str) -> str:
     safe_name = access_name.replace('"', "").strip() or f"Access {device_id}"
     proxies: list[str] = []
     names: list[str] = []
+    active_count = sum((
+        bool(settings["mieru_enabled"] and isinstance(bundled.get("mieru"), dict) and bundled.get("mieru")),
+        bool(settings["anytls_enabled"] and (anytls_config or bundled.get("anytls"))),
+        bool(settings["tuic_enabled"] and (tuic_config or bundled.get("tuic"))),
+    ))
+
+    def node_name() -> str:
+        # Mihomo proxy names must be unique; use a number, not a protocol.
+        return safe_name if active_count <= 1 else f"{safe_name} {len(names) + 1}"
 
     if settings["mieru_enabled"]:
         item = bundled.get("mieru") if isinstance(bundled.get("mieru"), dict) else {}
         if item:
-            name = f"{safe_name} · Mieru"
+            name = node_name()
             names.append(name)
             proxies.extend(
                 [
@@ -1522,7 +1531,7 @@ def build_device_yaml(device_id: int, access_name: str) -> str:
             bundled.get("anytls") if isinstance(bundled.get("anytls"), dict) else {}
         )
         if item:
-            name = f"{safe_name} · AnyTLS"
+            name = node_name()
             names.append(name)
             proxies.extend(
                 [
@@ -1544,7 +1553,7 @@ def build_device_yaml(device_id: int, access_name: str) -> str:
             bundled.get("tuic") if isinstance(bundled.get("tuic"), dict) else {}
         )
         if item:
-            name = f"{safe_name} · TUIC"
+            name = node_name()
             names.append(name)
             proxies.extend(
                 [
