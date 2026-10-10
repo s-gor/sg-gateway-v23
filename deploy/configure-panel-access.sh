@@ -91,7 +91,7 @@ b=p.read_text(encoding='utf-8')
 
 # Normalize server_names_hash_bucket_size to exactly one 128 directive in http{}.
 # This prevents long panel domains from failing Certbot's nginx -t.
-server_hash=re.compile(r'(?m)^\s*server_names_hash_bucket_size\s+\d+\s*;\s*$')
+server_hash=re.compile(r'(?m)^[ \t]*server_names_hash_bucket_size[ \t]+\d+[ \t]*;[ \t]*(?:\#.*)?\n?')
 b=server_hash.sub('', b)
 if 'http {' in b:
  pos=b.index('http {')+len('http {')
@@ -127,6 +127,8 @@ def normalize_stream_map_hash(text: str) -> str:
   if re.match(r'^map_hash_bucket_size\s+[^;\n]+\s*;\s*(?:#.*)?
    continue
   kept_lines.append(line)
+ while kept_lines and not kept_lines[0].strip(): kept_lines.pop(0)
+ while kept_lines and not kept_lines[-1].strip(): kept_lines.pop()
  block='\n    map_hash_bucket_size 128;'
  if kept_lines:
   block+='\n'+'\n'.join(kept_lines)
