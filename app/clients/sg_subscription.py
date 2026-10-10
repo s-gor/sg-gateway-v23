@@ -109,8 +109,9 @@ def _profile_entry(client: Client, device, spec: tuple[str, ...]) -> dict:
     profile_id, _, export_kind, name, protocol, payload_kind = spec
     is_primary = bool(getattr(device, "is_primary", True))
     device_name = "" if is_primary else str(getattr(device, "name", "") or "").strip()
-    compact_name = _compact_profile_name(profile_id, name)
-    display_name = f"{device_name}-{compact_name}" if device_name else compact_name
+    # Human-readable subscription names contain only client and device.
+    # The protocol remains in 'id' and 'protocol' for routing/selection.
+    display_name = client.name if is_primary else f"{client.name} · {device_name}"
     entry = {
         "id": profile_id,
         "name": display_name,
@@ -276,12 +277,10 @@ def _base_profile_name(profile: dict, device: dict) -> str:
 
 
 def _subscription_label(client_name: str, device: dict, profile_name: str) -> str:
-    parts = [str(client_name or "").strip()]
-    device_name = _subscription_device_name(device)
-    if device_name:
-        parts.append(device_name)
-    parts.append(str(profile_name or "").strip())
-    return "-".join(part for part in parts if part)
+    # The caller may provide a transport/profile name, but it must not be
+    # appended to the URI fragment.  SG SUB previously reintroduced it
+    # after individual exports had already removed it.
+    return _config_device_label(client_name, device)
 
 
 def _with_fragment(uri: str, label: str) -> str:
@@ -302,13 +301,7 @@ def _config_device_label(client_name: str, device: dict) -> str:
 def _config_marker(profile: dict, device: dict, client_name: str) -> str:
     raw = str(profile.get("config") or "").encode("utf-8")
     encoded = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-    profile_id = str(profile.get("id") or "")
-    compact_name = _compact_profile_name(
-        profile_id,
-        str(profile.get("name") or profile_id or "PROFILE"),
-    )
-    device_name = _subscription_device_name(device)
-    visible_name = f"{device_name}-{compact_name}" if device_name else compact_name
+    visible_name = _config_device_label(client_name, device)
     metadata = {
         "profile": profile.get("id"),
         "name": visible_name,
