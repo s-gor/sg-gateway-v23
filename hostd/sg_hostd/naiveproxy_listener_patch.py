@@ -117,7 +117,7 @@ def install(runtime) -> None:
 
         original_run = runtime._run
 
-        def guarded_run(command, timeout=10):
+        def guarded_run(command, timeout=30):
             activation = ["systemctl", "enable", "--now", runtime.SERVICE]
             if list(command) != activation:
                 return original_run(command, timeout=timeout)
