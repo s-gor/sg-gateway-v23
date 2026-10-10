@@ -568,19 +568,26 @@
   };
 
   const restoreLayout = () => {
-    let saved = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-    } catch (_) {}
-    if (!Array.isArray(saved)) return;
-
+    // Server-selected channels, not stale browser localStorage, own the first four slots.
     const current = cards();
     const byId = new Map(current.map(card => [cardId(card), card]));
-    if (saved.length !== current.length || saved.some(id => !byId.has(id))) return;
-    saved.forEach(id => {
-      const card = byId.get(id);
-      if (card instanceof HTMLElement) grid.appendChild(card);
+    const serverOrder = (
+      priorityInput instanceof HTMLInputElement ? priorityInput.value :
+      orderInput instanceof HTMLInputElement ? orderInput.value : ""
+    ).split(",").map(id => id.trim()).filter(id => byId.has(id) && selectable(byId.get(id)));
+    const checkedOrder = current.filter(card => {
+      const input = card.querySelector("[data-cascade-grid-input]");
+      return input instanceof HTMLInputElement && input.checked && selectable(card);
+    }).map(cardId);
+    const selected = serverOrder.length === 4 ? serverOrder :
+      checkedOrder.length === 4 ? checkedOrder : [];
+    if (selected.length !== 4) return;
+    const selectedIds = new Set(selected);
+    [...selected.map(id => byId.get(id)),
+     ...current.filter(card => !selectedIds.has(cardId(card)))].forEach(card => {
+      grid.appendChild(card);
     });
+    try { localStorage.removeItem(storageKey); } catch (_) {}
   };
 
   cards().forEach(card => {
