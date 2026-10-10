@@ -3006,6 +3006,58 @@ stage9_verify_hostd() {
   echo "hostd commands: OK"
 }
 
+# SG_GATEWAY_02305_BOOTSTRAP_CLIENT_RUNTIME_VERIFY
+# The hostd API returns status=ok when critical engines pass even if Mihomo
+# fails and is relegated to payload.warnings. An installer must not call
+# that a successful clean install.
+verify_client_apply_result() {
+  local response_file="$1" http_code="$2" command="$3"
+  python3 - "$response_file" "$http_code" "$command" <<'PYCLIENTRESULT'
+import json
+import sys
+path, http_code, command = sys.argv[1:]
+try:
+    with open(path, encoding="utf-8") as stream:
+        value = json.load(stream)
+except (OSError, ValueError) as exc:
+    raise SystemExit(f"{command}: invalid hostd response: {exc}")
+payload = value.get("payload")
+if not isinstance(payload, dict):
+    payload = {}
+warnings = [str(item) for item in (payload.get("warnings") or [])]
+failed = [
+    str(engine.get("engine")) + ": " + str(engine.get("message") or "failed")
+    for engine in (payload.get("engines") or [])
+    if isinstance(engine, dict) and engine.get("ok") is False
+]
+if http_code != "200" or value.get("status") != "ok" or warnings or failed:
+    details = "; ".join([str(value.get("message") or ""), *failed, *warnings])
+    raise SystemExit(f"{command}: failed (HTTP {http_code}): {details}")
+print(str(value.get("message") or f"{command}: OK"))
+PYCLIENTRESULT
+}
+
+apply_changed_client_runtimes_after_awg31() {
+  # Stage 17 can rewrite AWG31 credentials and set status=pending even
+  # during an in-place update. Never skip their application just because
+  # the Xray config was valid.
+  local response_file http_code
+  response_file="$(mktemp)"
+  if ! http_code="$(curl -sS --max-time 240 -X POST \
+      "http://127.0.0.1:${HOSTD_PORT}/commands/clients.apply.changed" \
+      -o "$response_file" -w '%{http_code}')"; then
+    cat "$response_file" >&2 || true
+    rm -f "$response_file"
+    echo "clients.apply.changed request failed" >&2
+    return 1
+  fi
+  if ! verify_client_apply_result "$response_file" "$http_code" "clients.apply.changed"; then
+    rm -f "$response_file"
+    return 1
+  fi
+  rm -f "$response_file"
+}
+
 stage9_apply_runtime() {
   # A panel update must not rebuild a working Xray runtime merely because the
   # UI/source changed.  Preview 39 already has a real tested config; preserve
@@ -3024,6 +3076,7 @@ stage9_apply_runtime() {
       systemctl_with_retry restart xray.service
       systemctl is-active --quiet xray.service
       echo "Xray update policy: existing tested runtime preserved and restarted"
+      apply_changed_client_runtimes_after_awg31
       return 0
     fi
     echo "Existing Xray config did not pass the new binary test; falling back to generated candidate:" >&2
@@ -3079,6 +3132,18 @@ if http_code != "200" or value.get("status") != "ok":
     raise SystemExit(
         (value.get("message") or f"sg-hostd clients.apply returned HTTP {http_code}")
         + (f"; response={body}" if body else "")
+    )
+payload = value.get("payload") or {}
+warnings = payload.get("warnings") or []
+failed = [
+    item.get("message") or item.get("engine") or "unknown runtime"
+    for item in payload.get("engines", [])
+    if isinstance(item, dict) and item.get("ok") is False
+]
+if warnings or failed:
+    raise SystemExit(
+        "Initial runtime apply incomplete: "
+        + "; ".join(str(item) for item in [*failed, *warnings])
     )
 print(value.get("message") or "First client catalogue apply: OK")
 PYCLIENTSAPPLY
