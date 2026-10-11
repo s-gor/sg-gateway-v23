@@ -100,7 +100,7 @@ def test_sg_document_profile_names_retain_tv_mob_without_transport() -> None:
     node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_profile_entry")
     # Avoid invoking the export builders: each profile starts with a name even
     # before availability is checked.
-    ns = {"protocol_ready": lambda *a, **k: False}
+    ns = {"protocol_ready": lambda *a, **k: False, "Client": object}
     exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])), "entry", "exec"), ns)
     from types import SimpleNamespace
     client = SimpleNamespace(name="AAA-USA")
