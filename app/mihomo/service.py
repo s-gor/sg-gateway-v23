@@ -1498,10 +1498,15 @@ def build_device_yaml(device_id: int, access_name: str) -> str:
     proxies: list[str] = []
     names: list[str] = []
 
+    def next_display_name() -> str:
+        # A YAML proxy-group needs unique proxy names; do not expose protocol names.
+        index = len(names) + 1
+        return safe_name if index == 1 else f"{safe_name} {index}"
+
     if settings["mieru_enabled"]:
         item = bundled.get("mieru") if isinstance(bundled.get("mieru"), dict) else {}
         if item:
-            name = f"{safe_name} · Mieru"
+            name = next_display_name()
             names.append(name)
             proxies.extend(
                 [
@@ -1522,7 +1527,7 @@ def build_device_yaml(device_id: int, access_name: str) -> str:
             bundled.get("anytls") if isinstance(bundled.get("anytls"), dict) else {}
         )
         if item:
-            name = f"{safe_name} · AnyTLS"
+            name = next_display_name()
             names.append(name)
             proxies.extend(
                 [
@@ -1544,7 +1549,7 @@ def build_device_yaml(device_id: int, access_name: str) -> str:
             bundled.get("tuic") if isinstance(bundled.get("tuic"), dict) else {}
         )
         if item:
-            name = f"{safe_name} · TUIC"
+            name = next_display_name()
             names.append(name)
             proxies.extend(
                 [
