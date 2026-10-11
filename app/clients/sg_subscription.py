@@ -109,8 +109,11 @@ def _profile_entry(client: Client, device, spec: tuple[str, ...]) -> dict:
     profile_id, _, export_kind, name, protocol, payload_kind = spec
     is_primary = bool(getattr(device, "is_primary", True))
     device_name = "" if is_primary else str(getattr(device, "name", "") or "").strip()
-    compact_name = _compact_profile_name(profile_id, name)
-    display_name = f"{device_name}-{compact_name}" if device_name else compact_name
+    # Display identity is the client plus optional device. Protocol identity
+    # is retained separately in entry["id"] and entry["protocol"].
+    display_name = " · ".join(
+        part for part in (str(client.name or "").strip(), device_name) if part
+    )
     entry = {
         "id": profile_id,
         "name": display_name,
