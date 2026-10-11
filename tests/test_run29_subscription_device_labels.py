@@ -94,3 +94,21 @@ def test_mihomo_yaml_proxy_names_unique_without_protocol_suffix() -> None:
     # Transport is still carried as structured data in the exported YAML.
     for kind in ("mieru", "anytls", "tuic"):
         assert f'"    type: {kind}"' in MIHOMO
+
+def test_sg_document_profile_names_retain_tv_mob_without_transport() -> None:
+    tree = ast.parse(SUB)
+    node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_profile_entry")
+    # Avoid invoking the export builders: each profile starts with a name even
+    # before availability is checked.
+    ns = {"protocol_ready": lambda *a, **k: False}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])), "entry", "exec"), ns)
+    from types import SimpleNamespace
+    client = SimpleNamespace(name="AAA-USA")
+    spec = ("xray_reality_tcp", "xray_reality_tcp", "xray-reality-tcp", "VLESS", "vless", "uri")
+    for device_name in ("MOB", "TV", "TABLET"):
+        entry = ns["_profile_entry"](client, SimpleNamespace(is_primary=False, name=device_name), spec)
+        assert entry["name"] == "AAA-USA · " + device_name
+        assert entry["id"] == "xray_reality_tcp"
+        assert entry["protocol"] == "vless"
+    primary = ns["_profile_entry"](client, SimpleNamespace(is_primary=True, name="ignored"), spec)
+    assert primary["name"] == "AAA-USA"
