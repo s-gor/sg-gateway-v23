@@ -26,6 +26,134 @@
   padding-inline: 0;
 }
 
+[data-sg-ui-page="clients"] {
+  box-sizing: border-box;
+  display: grid;
+  gap: 14px;
+  padding: 0 18px 18px;
+  border: 1px solid var(--sgpf-line-strong);
+  border-radius: 16px;
+  background: var(--sgpf-page-bg);
+  box-shadow: var(--sgpf-shadow);
+}
+
+body.clients-clarity-hotfix2 [data-sg-ui-page="clients"] > .sg-ui-page-head {
+  grid-column: 1 / -1;
+  width: auto;
+  min-height: 78px;
+  margin: 0 -18px;
+  padding: 12px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--sgpf-line-strong);
+  border-radius: 16px 16px 0 0;
+  background: var(--sgpf-header);
+  box-shadow: var(--sgpf-shadow);
+}
+
+[data-sg-ui-page="clients"] {
+  --cl-bg: var(--sg-panel, #192738);
+  --cl-bg-soft: var(--sg-panel-soft, #132031);
+  --cl-raised: var(--sg-panel-deep, #203147);
+  --cl-line: var(--sg-line, #2a3d52);
+  --cl-line-strong: var(--sg-line-soft, #38516a);
+  --cl-text: var(--sg-text, #f1f5f9);
+  --cl-muted: var(--sg-muted, #93a4b8);
+  --cl-jade: var(--sg-green, #55d592);
+}
+
+[data-sg-section="clients-admin-explainer"],
+[data-sg-section="clients-filters"],
+[data-sg-section="clients-list"] {
+  overflow: hidden;
+  border: 1px solid var(--cl-line);
+  border-radius: 17px;
+  background: var(--cl-bg);
+  box-shadow: 0 16px 38px rgba(0,0,0,.14);
+}
+
+[data-sg-section="clients-admin-explainer"] {
+  display: block !important;
+  padding: 22px 24px !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--cl-raised) 92%, transparent), var(--cl-bg));
+}
+
+[data-sg-section="clients-admin-explainer"] .cv2-kicker {
+  margin-bottom: 10px;
+  color: var(--cl-jade) !important;
+}
+
+[data-sg-section="clients-admin-explainer"] > div:last-child {
+  max-width: 1180px;
+  margin-top: 0 !important;
+  color: var(--cl-text);
+}
+
+[data-sg-section="clients-filters"] {
+  padding: 18px 20px 0 !important;
+  background: var(--cl-bg-soft);
+}
+
+[data-sg-section="clients-filters"] .cv2-filter-field > span {
+  color: var(--cl-muted);
+}
+
+[data-sg-section="clients-filters"] .cv2-filter-footer {
+  min-height: 44px;
+  margin: 8px -20px 0 !important;
+  padding: 0 20px !important;
+  border-top: 1px solid var(--cl-line);
+  background: var(--cl-raised);
+}
+
+[data-sg-section="clients-list"] {
+  background: var(--cl-bg);
+}
+
+[data-sg-section="clients-list"] .cv2-table thead {
+  background: var(--cl-raised);
+}
+
+[data-sg-section="clients-list"] .cv2-table th {
+  height: 58px;
+  border-bottom: 1px solid var(--cl-line);
+  color: var(--cl-muted);
+}
+
+[data-sg-section="clients-list"] .cv2-table td {
+  min-height: 76px;
+  border-bottom: 1px solid var(--cl-line);
+  background: var(--cl-bg);
+}
+
+[data-sg-section="clients-list"] .cv2-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+[data-sg-section="clients-list"] .cv2-list-footer {
+  min-height: 54px;
+  border-top: 1px solid var(--cl-line);
+  background: var(--cl-bg-soft);
+  padding-inline: 20px;
+}
+
+html[data-theme="light"] [data-sg-ui-page="clients"] {
+  --cl-bg: var(--sg-ljd-surface);
+  --cl-bg-soft: var(--sg-ljd-surface-soft);
+  --cl-raised: var(--sg-ljd-surface-raised);
+  --cl-line: var(--sg-ljd-border);
+  --cl-line-strong: var(--sg-ljd-border-strong);
+  --cl-text: var(--sg-ljd-text);
+  --cl-muted: var(--sg-ljd-muted);
+  --cl-jade: var(--sg-ljd-jade-deep);
+}
+
+html[data-theme="light"] [data-sg-section="clients-admin-explainer"],
+html[data-theme="light"] [data-sg-section="clients-filters"],
+html[data-theme="light"] [data-sg-section="clients-list"] {
+  box-shadow: var(--sg-ljd-card-depth);
+}
+
 [data-sg-ui-page="clients"] .sg-ui-actions,
 [data-sg-ui-page="client-detail"] .sg-ui-actions {
   min-width: 0;
@@ -38,6 +166,17 @@
 }
 
 @media (max-width: 760px) {
+  [data-sg-ui-page="clients"] {
+    gap: 10px;
+    padding: 0 10px 10px;
+  }
+
+  body.clients-clarity-hotfix2 [data-sg-ui-page="clients"] > .sg-ui-page-head {
+    margin-right: -10px;
+    margin-left: -10px;
+    padding: 12px 10px;
+  }
+
   [data-sg-ui-page="clients"] > .sg-ui-page-head,
   [data-sg-ui-page="client-detail"] > .sg-ui-page-head {
     align-items: stretch;

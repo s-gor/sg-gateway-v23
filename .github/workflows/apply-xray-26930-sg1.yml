@@ -1,0 +1,269 @@
+name: Apply Xray 26.9.30 SG1 policy
+
+on:
+  push:
+    branches: [feature/2303-xray-26930-sg1]
+    paths:
+      - .github/workflows/apply-xray-26930-sg1.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SG-Gateway
+        uses: actions/checkout@v4
+        with:
+          ref: feature/2303-xray-26930-sg1
+          fetch-depth: 0
+
+      - name: Apply SG1 version and compatibility policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+
+          def read(path):
+              return Path(path).read_text(encoding="utf-8")
+
+          def write(path, text):
+              Path(path).write_text(text, encoding="utf-8")
+
+          def replace_exact(path, old, new, expected=None):
+              text = read(path)
+              count = text.count(old)
+              if count == 0:
+                  raise SystemExit(f"{path}: text not found: {old!r}")
+              if expected is not None and count != expected:
+                  raise SystemExit(f"{path}: expected {expected} replacements, found {count}: {old!r}")
+              write(path, text.replace(old, new))
+              print(f"{path}: replaced {count} occurrence(s)")
+
+          # Runtime policy: SG-Gateway now requires 26.9.30, and an update only
+          # preserves an already-installed Xray when it is our compatibility build.
+          replace_exact(
+              "install.sh",
+              'XRAY_REQUIRED_VERSION="v26.9.9"\nXRAY_MINIMUM_VERSION="v26.9.9"',
+              'XRAY_REQUIRED_VERSION="v26.9.30"\nXRAY_MINIMUM_VERSION="v26.9.30"\nXRAY_SG_BUILD_MARKER="v26.9.30-sg1-reality-compat"',
+              1,
+          )
+          replace_exact(
+              "install.sh",
+              '''xray_installed_version() {
+            local output="" first_line="" value=""
+            output="$(/usr/local/bin/xray version 2>/dev/null || true)"
+            first_line="${output%%$'\\n'*}"
+            read -r _ value _ <<< "$first_line"
+            value="v${value#v}"
+            printf '%s' "$value"
+          }
+          ''',
+              '''xray_installed_version() {
+            local output="" first_line="" value=""
+            output="$(/usr/local/bin/xray version 2>/dev/null || true)"
+            first_line="${output%%$'\\n'*}"
+            read -r _ value _ <<< "$first_line"
+            value="v${value#v}"
+            printf '%s' "$value"
+          }
+
+          xray_is_sg_compat_build() {
+            local output=""
+            [[ -x /usr/local/bin/xray ]] || return 1
+            output="$(/usr/local/bin/xray version 2>/dev/null || true)"
+            [[ "$output" == *"$XRAY_SG_BUILD_MARKER"* ]]
+          }
+          ''',
+              1,
+          )
+          replace_exact(
+              "install.sh",
+              '&& dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}"; then',
+              '&& dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}" \\\n    && xray_is_sg_compat_build; then',
+              2,
+          )
+
+          replace_exact(
+              "vendor/cores/VERSIONS.env",
+              "XRAY_VERSION=v26.9.9",
+              "XRAY_VERSION=v26.9.30-sg1",
+              1,
+          )
+          replace_exact(
+              "app/xray/profiles.py",
+              'XRAY_MINIMUM_VERSION = "26.9.9"',
+              'XRAY_MINIMUM_VERSION = "26.9.30"',
+              1,
+          )
+          replace_exact(
+              "app/web/templates/_xray_xmux_settings.html",
+              "Xray-core 26.9.9 · закреплено",
+              "Xray-core 26.9.30 SG1 · закреплено",
+              1,
+          )
+          replace_exact(
+              "app/web/templates/_xray_xmux_settings.html",
+              "Фиксированный актуальный пресет Xray-core 26.9.9:",
+              "Фиксированный актуальный пресет Xray-core 26.9.30 SG1:",
+              1,
+          )
+
+          # Release contract records both the numeric runtime policy and exact
+          # compatibility provenance.
+          manifest_path = Path("release-manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          xray = manifest["xray"]
+          xray["minimum_version"] = "v26.9.30"
+          xray["required_version"] = "v26.9.30"
+          xray["vendor_build"] = "v26.9.30-sg1-reality-compat"
+          xray["upstream_tag"] = "v26.9.30"
+          xray["reality_module"] = "v0.0.0-20260908045812-e1986a4d31ca"
+          xray["reality_x25519_legacy_compat"] = True
+          manifest_path.write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          # Existing regression tests now target the new pinned core.
+          for path in (
+              "tests/test_runtime_probe_cache_02208.py",
+              "tests/test_preview31_xray_updates.py",
+              "tests/test_2301_single_edge_all_protocol_443.py",
+          ):
+              text = read(path)
+              if "26.9.9" not in text:
+                  raise SystemExit(f"{path}: expected old Xray test fixture missing")
+              write(path, text.replace("26.9.9", "26.9.30"))
+
+          path = "tests/test_sg_gateway_v22_xray_2699_contract.py"
+          text = read(path)
+          text = text.replace('EXPECTED = "26.9.9"', 'EXPECTED = "26.9.30"')
+          text = text.replace('profiles._version_supported("26.9.9")', 'profiles._version_supported("26.9.30")')
+          text = text.replace('profiles._version_supported("26.9.10")', 'profiles._version_supported("26.9.31")')
+          text = text.replace(
+              'r"(?m)^XRAY_VERSION=v26\\.9\\.9$"',
+              'r"(?m)^XRAY_VERSION=v26\\.9\\.30-sg1$"',
+          )
+          if '26.9.9' in text:
+              raise SystemExit(f"{path}: stale 26.9.9 reference remains")
+          write(path, text)
+
+          path = "tests/test_sg_gateway_02208_xmux_xray2699.py"
+          text = read(path).replace("26.9.9", "26.9.30")
+          text = text.replace("XRAY_VERSION=v26.9.30", "XRAY_VERSION=v26.9.30-sg1")
+          text = text.replace(
+              "1eb9175d0f0a8f8149c9230a7fc5ae66ce332ed20a53155ce61fe62e3f58b7df",
+              "d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0",
+          )
+          write(path, text)
+
+          # Exact SG1 archive/provenance contract.
+          Path("tests/test_2303_xray_26930_sg1_contract.py").write_text(
+          '''from __future__ import annotations
+
+          import hashlib
+          import subprocess
+          import zipfile
+          from pathlib import Path
+
+
+          ROOT = Path(__file__).resolve().parents[1]
+          ARCHIVE = ROOT / "vendor/cores/Xray-linux-64.zip"
+          EXPECTED_SHA256 = "d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0"
+          BUILD_MARKER = "v26.9.30-sg1-reality-compat"
+
+
+          def test_xray_26930_sg1_archive_is_exact_verified_vendor_build(tmp_path: Path) -> None:
+              assert hashlib.sha256(ARCHIVE.read_bytes()).hexdigest() == EXPECTED_SHA256
+              with zipfile.ZipFile(ARCHIVE) as bundle:
+                  bundle.extract("xray", tmp_path)
+              binary = tmp_path / "xray"
+              binary.chmod(0o755)
+              result = subprocess.run(
+                  [str(binary), "version"],
+                  capture_output=True,
+                  text=True,
+                  timeout=20,
+                  check=True,
+              )
+              assert "Xray 26.9.30" in result.stdout
+              assert BUILD_MARKER in result.stdout
+
+
+          def test_installer_replaces_non_sg_xray_even_when_numeric_version_is_new_enough() -> None:
+              installer = (ROOT / "install.sh").read_text(encoding="utf-8")
+              assert 'XRAY_REQUIRED_VERSION="v26.9.30"' in installer
+              assert 'XRAY_MINIMUM_VERSION="v26.9.30"' in installer
+              assert f'XRAY_SG_BUILD_MARKER="{BUILD_MARKER}"' in installer
+              assert "xray_is_sg_compat_build()" in installer
+              assert installer.count("&& xray_is_sg_compat_build; then") == 2
+
+
+          def test_release_manifest_records_reality_compatibility_provenance() -> None:
+              import json
+
+              manifest = json.loads((ROOT / "release-manifest.json").read_text(encoding="utf-8"))
+              xray = manifest["xray"]
+              assert xray["vendor_build"] == BUILD_MARKER
+              assert xray["upstream_tag"] == "v26.9.30"
+              assert xray["reality_module"] == "v0.0.0-20260908045812-e1986a4d31ca"
+              assert xray["reality_x25519_legacy_compat"] is True
+          ''',
+              encoding="utf-8",
+          )
+          PY
+
+          git add             install.sh             vendor/cores/VERSIONS.env             app/xray/profiles.py             app/web/templates/_xray_xmux_settings.html             release-manifest.json             tests/test_runtime_probe_cache_02208.py             tests/test_preview31_xray_updates.py             tests/test_2301_single_edge_all_protocol_443.py             tests/test_sg_gateway_v22_xray_2699_contract.py             tests/test_sg_gateway_02208_xmux_xray2699.py             tests/test_2303_xray_26930_sg1_contract.py
+
+      - name: Refresh complete source integrity inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, subprocess
+
+          tracked = set(subprocess.check_output(["git", "ls-files"], text=True).splitlines())
+          tracked.update(
+              line.strip()
+              for line in subprocess.check_output(["git", "diff", "--cached", "--name-only"], text=True).splitlines()
+              if line.strip()
+          )
+          expected = sorted(
+              rel for rel in tracked
+              if rel != "SOURCE-SHA256SUMS" and not rel.startswith(".github/workflows/")
+          )
+          rows = []
+          for rel in expected:
+              path = Path(rel)
+              if not path.is_file():
+                  raise SystemExit(f"tracked source missing: {rel}")
+              rows.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {rel}")
+          Path("SOURCE-SHA256SUMS").write_text("\n".join(rows) + "\n", encoding="utf-8")
+          print(f"source integrity inventory refreshed: {len(rows)} files")
+          PY
+          git add SOURCE-SHA256SUMS
+
+      - name: Static checks before commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile             app/xray/profiles.py             tests/test_2303_xray_26930_sg1_contract.py             tests/test_preview31_xray_updates.py
+          grep -F 'XRAY_VERSION=v26.9.30-sg1' vendor/cores/VERSIONS.env
+          grep -F 'XRAY_REQUIRED_VERSION="v26.9.30"' install.sh
+          grep -F 'XRAY_SG_BUILD_MARKER="v26.9.30-sg1-reality-compat"' install.sh
+          ! grep -RInF --exclude-dir=.git --exclude-dir=.github --exclude='SOURCE-SHA256SUMS' '26.9.9'             install.sh vendor/cores app tests release-manifest.json
+
+      - name: Commit SG1 policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --stat
+          git commit -m "core: pin Xray 26.9.30 SG1 REALITY compatibility"
+          git push origin HEAD:feature/2303-xray-26930-sg1

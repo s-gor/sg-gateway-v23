@@ -1164,22 +1164,20 @@ def _render_xray_config(rows) -> str:
                 "sniffing": sniffing,
             })
 
-    if not inbounds:
-        raise ClientRuntimeError("У активных клиентов не выбран ни один Xray-профиль")
-
     try:
-        from app.routing.runtime import build_managed_outbounds
+        from app.routing.runtime import build_full_config
 
-        outbounds = build_managed_outbounds([])
+        payload = build_full_config(
+            {"routing": _load_managed_routing()},
+            base_config={
+                "log": {"loglevel": "warning"},
+                "inbounds": inbounds,
+                "outbounds": [],
+            },
+        )
     except Exception as exc:
         raise ClientRuntimeError(str(exc)) from exc
 
-    payload = {
-        "log": {"loglevel": "warning"},
-        "inbounds": inbounds,
-        "outbounds": outbounds,
-        "routing": _load_managed_routing(),
-    }
     return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 
 
@@ -1553,11 +1551,20 @@ def _render_singbox_config(anytls_rows, tuic_rows, settings: dict[str, Any]) -> 
 
     if not inbounds:
         raise ClientRuntimeError("Нет активных клиентов AnyTLS или TUIC v5")
+    outbounds = [{
+        "type": "socks",
+        "tag": "sg-routing",
+        "server": "127.0.0.1",
+        "server_port": 10492,
+        "version": "5",
+    }]
+    final_outbound = "sg-routing"
+
     payload = {
         "log": {"level": "warn", "timestamp": True},
         "inbounds": inbounds,
-        "outbounds": [{"type": "direct", "tag": "direct"}],
-        "route": {"final": "direct"},
+        "outbounds": outbounds,
+        "route": {"final": final_outbound},
     }
     return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 
@@ -1868,6 +1875,139 @@ def _apply_awg31_runtime() -> EngineResult:
         )
         return EngineResult(engine, False, f"AmneziaWG 3.1: {exc}", len(rows))
 
+
+def _changed_engines() -> set[str]:
+    """Return runtimes explicitly dirtied by mutations plus pending credentials.
+
+    The durable dirty table is required for delete/disable operations: after a
+    row is removed there may be no credential left whose status can reveal
+    which shared runtime still contains stale state.
+    """
+    with connect() as connection:
+        dirty = connection.execute(
+            "SELECT engine FROM runtime_dirty_engines"
+        ).fetchall()
+        pending = connection.execute(
+            """
+            SELECT DISTINCT dc.engine
+            FROM device_credentials dc
+            JOIN devices d ON d.id = dc.device_id
+            JOIN clients c ON c.id = d.client_id
+            WHERE c.enabled = 1
+              AND d.enabled = 1
+              AND dc.status NOT IN ('applied', 'disabled')
+            """
+        ).fetchall()
+    return {
+        str(row["engine"])
+        for row in [*dirty, *pending]
+        if str(row["engine"]).strip()
+    }
+
+
+def _clear_runtime_dirty(engines) -> None:
+    clean = sorted({str(engine).strip() for engine in engines if str(engine).strip()})
+    if not clean:
+        return
+    placeholders = ",".join("?" for _ in clean)
+    with connect() as connection:
+        connection.execute(
+            f"DELETE FROM runtime_dirty_engines WHERE engine IN ({placeholders})",
+            clean,
+        )
+
+
+def _clear_successful_runtime_dirty(results: list[EngineResult]) -> None:
+    _clear_runtime_dirty(result.engine for result in results if result.ok)
+
+
+def apply_changed_clients() -> dict[str, Any]:
+    """Apply only runtimes touched by a create/edit operation.
+
+    Shared runtimes still rebuild their complete engine catalogue, but unrelated
+    engines are not restarted.  If nothing is pending this is intentionally a
+    fast no-op; delete/disable flows continue to use apply_all_clients().
+    """
+    init_db()
+    CANDIDATE_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(CANDIDATE_DIR, 0o750)
+    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    with LOCK_FILE.open("a+", encoding="utf-8") as lock_handle:
+        try:
+            fcntl.flock(
+                lock_handle.fileno(),
+                fcntl.LOCK_EX | fcntl.LOCK_NB,
+            )
+        except BlockingIOError as exc:
+            raise ClientRuntimeError(
+                "Другое применение клиентских конфигураций уже выполняется"
+            ) from exc
+
+        changed = _changed_engines()
+        if not changed:
+            return {
+                "ok": True,
+                "message": "Изменённых клиентских runtime нет",
+                "warnings": [],
+                "engines": [],
+                "changed_only": True,
+            }
+
+        _repair_deployment_configs()
+        critical_results: list[EngineResult] = []
+        optional_results: list[EngineResult] = []
+
+        if "amneziawg" in changed:
+            critical_results.append(_apply_awg())
+        if "amneziawg3" in changed:
+            from sg_hostd.awg3_runtime import apply_awg3
+            critical_results.append(apply_awg3())
+        if "amneziawg31" in changed:
+            critical_results.append(_apply_awg31_runtime())
+        if "xray" in changed:
+            critical_results.append(_apply_xray())
+
+        if "mihomo" in changed:
+            optional_results.append(_apply_mihomo())
+        if changed & {"anytls", "tuic"}:
+            optional_results.extend(_apply_singbox())
+        if "sgclient" in changed or changed & {"xray", "mihomo", "anytls", "tuic"}:
+            optional_results.append(_apply_sgclient())
+
+        results = critical_results + optional_results
+        _clear_successful_runtime_dirty(results)
+        ok = all(result.ok for result in critical_results)
+        warnings = [result.message for result in optional_results if not result.ok]
+        message = "; ".join(result.message for result in results) or "Изменения применены"
+        if warnings:
+            message += "; Необязательные компоненты требуют внимания: " + " | ".join(warnings)
+
+        log_operation(
+            action="clients.runtime.apply.changed",
+            target="clients:changed",
+            status="ok" if ok and not warnings else ("warning" if ok else "error"),
+            message=message,
+        )
+        return {
+            "ok": ok,
+            "message": message,
+            "warnings": warnings,
+            "changed_only": True,
+            "changed_engines": sorted(changed),
+            "engines": [
+                {
+                    "engine": result.engine,
+                    "ok": result.ok,
+                    "message": result.message,
+                    "clients": result.clients,
+                    "critical": result in critical_results,
+                }
+                for result in results
+            ],
+        }
+
+
 def apply_all_clients() -> dict[str, Any]:
     """Apply critical engines and report optional engines independently.
 
@@ -1918,6 +2058,7 @@ def apply_all_clients() -> dict[str, Any]:
         optional_results.append(_apply_sgclient())
 
         results = critical_results + optional_results
+        _clear_successful_runtime_dirty(results)
         ok = all(result.ok for result in critical_results)
         warnings = [
             result.message

@@ -94,3 +94,12 @@ def test_system_visual_v1_css_exists():
     assert ".sv1-donut" in css
     assert ".sv1-check-list" in css
     assert ".sv1-action-button" in css
+
+
+def test_system_health_summary_names_the_first_failing_check():
+    template = Path("app/web/templates/system.html").read_text(encoding="utf-8")
+    assert "health_errors" in template
+    assert "health_warnings" in template
+    assert "Ошибка: {{ health_errors[0].name }}" in template
+    assert "Внимание: {{ health_warnings[0].name }}" in template
+    assert 'title="{{ health_errors[0].message }}"' in template

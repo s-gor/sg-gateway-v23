@@ -38,6 +38,24 @@ _COMPATIBLE_PROFILE_IDS = (
     "naiveproxy",
 )
 
+_COMPACT_PROFILE_NAMES = {
+    "xray_reality_tcp": "VLESS",
+    "xray_xhttp_reality": "XHTTP",
+    "xray_xhttp_tls": "XHTTP-TLS",
+    "xray_hysteria2": "HYSTERIA2",
+    "amneziawg": "AWG",
+    "amneziawg3": "AWG3",
+    "amneziawg31": "AWG31",
+    "mieru": "MIERU",
+    "anytls": "ANYTLS",
+    "tuic": "TUIC",
+    "naiveproxy": "NAIVE",
+}
+
+
+def _compact_profile_name(profile_id: str, fallback: str) -> str:
+    return _COMPACT_PROFILE_NAMES.get(str(profile_id or ""), str(fallback or "").strip())
+
 
 def canonical_profile_ids() -> tuple[str, ...]:
     return tuple(item[0] for item in _PROFILE_SPECS)
@@ -91,7 +109,11 @@ def _profile_entry(client: Client, device, spec: tuple[str, ...]) -> dict:
     profile_id, _, export_kind, name, protocol, payload_kind = spec
     is_primary = bool(getattr(device, "is_primary", True))
     device_name = "" if is_primary else str(getattr(device, "name", "") or "").strip()
-    display_name = f"{device_name} · {name}" if device_name else name
+    # Display identity is the client plus optional device. Protocol identity
+    # is retained separately in entry["id"] and entry["protocol"].
+    display_name = " · ".join(
+        part for part in (str(client.name or "").strip(), device_name) if part
+    )
     entry = {
         "id": profile_id,
         "name": display_name,
@@ -245,21 +267,23 @@ def build_keenetic_subscription_body(client: Client, device_id: int) -> str:
 
 def _base_profile_name(profile: dict, device: dict) -> str:
     profile_id = str(profile.get("id") or "")
-    name = str(profile.get("name") or profile_id or "Профиль")
+    name = _compact_profile_name(
+        profile_id,
+        str(profile.get("name") or profile_id or "PROFILE"),
+    )
     device_name = _subscription_device_name(device)
-    prefix = f"{device_name} · " if device_name else ""
+    prefix = f"{device_name}-" if device_name else ""
     if prefix and name.startswith(prefix):
         return name[len(prefix):]
     return name
 
 
 def _subscription_label(client_name: str, device: dict, profile_name: str) -> str:
-    parts = [client_name]
+    parts = [str(client_name or "").strip()]
     device_name = _subscription_device_name(device)
     if device_name:
         parts.append(device_name)
-    parts.append(profile_name)
-    return " · ".join(parts)
+    return "-".join(part for part in parts if part)
 
 
 def _with_fragment(uri: str, label: str) -> str:
@@ -280,9 +304,10 @@ def _config_device_label(client_name: str, device: dict) -> str:
 def _config_marker(profile: dict, device: dict, client_name: str) -> str:
     raw = str(profile.get("config") or "").encode("utf-8")
     encoded = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    visible_name = _config_device_label(client_name, device)
     metadata = {
         "profile": profile.get("id"),
-        "name": profile.get("name"),
+        "name": visible_name,
         "device_id": device.get("id"),
         "device": _config_device_label(client_name, device),
         "encoding": "base64url",

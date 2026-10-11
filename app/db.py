@@ -81,6 +81,11 @@ CREATE TABLE IF NOT EXISTS operation_log (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS runtime_dirty_engines (
+    engine TEXT PRIMARY KEY,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS runtime_settings_transactions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     engine TEXT NOT NULL,
@@ -162,6 +167,22 @@ DEFAULT_CONNECTIONS = {
 }
 
 
+class ClosingConnection(sqlite3.Connection):
+    """SQLite connection that really closes when used as a context manager.
+
+    sqlite3.Connection.__exit__ commits/rolls back but does not close the file
+    descriptor. SG-Gateway uses `with connect() as connection:` extensively,
+    so the default behavior leaks one descriptor per request until waitress
+    reaches EMFILE ("Too many open files").
+    """
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
+
+
 def get_database_path() -> Path:
     return load_config().data_dir / "sg-gateway.sqlite"
 
@@ -169,7 +190,7 @@ def get_database_path() -> Path:
 def connect() -> sqlite3.Connection:
     database_path = get_database_path()
     database_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(database_path)
+    connection = sqlite3.connect(database_path, factory=ClosingConnection)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection

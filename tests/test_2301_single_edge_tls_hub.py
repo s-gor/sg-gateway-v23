@@ -140,3 +140,13 @@ def test_transactional_stage9_migrates_existing_anytls_and_naiveproxy_tcp_edge()
     stage10 = updater.index('run_stage 10 "UDP/443 edge service rollout" ensure_udp_edge_service')
     finish = updater.index("\n  UPDATE_FINISHED=1\n", stage10)
     assert verify < stage9 < stage10 < finish
+
+
+def test_stream_map_hash_bucket_is_hardened_for_nginx_128():
+    installer = (ROOT / "install.sh").read_text(encoding="utf-8")
+    access = (ROOT / "deploy/configure-panel-access.sh").read_text(encoding="utf-8")
+
+    assert 'map_hash_bucket_size 128;' in installer
+    assert 'map_hash_bucket_size 128;' in access
+    assert installer.count('map_hash_bucket_size 128;') >= 2
+    assert access.count('map_hash_bucket_size 128;') >= 2

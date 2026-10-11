@@ -1,0 +1,45 @@
+name: SG-Gateway RUN31 Release
+
+on:
+  push:
+    branches: [fix/run30-cascade-selection-polish]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        id: python312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Python 3.14
+        id: python314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build verified RUN31
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.python312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.python314.outputs.python-path }}
+        run: |
+          bash ./build-run.sh
+          mv SG-Gateway-0.1.0-023.03-FULL.run 31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN.run
+          sha256sum 31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN.run > 31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN-SHA256.txt
+          cat 31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN-SHA256.txt
+
+      - name: Publish private release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete run31-cascade-selection-refresh-green --cleanup-tag -y || true
+          gh release create run31-cascade-selection-refresh-green             --target "${GITHUB_SHA}"             --title "SG-Gateway 23.03 RUN31 Cascade Selection Refresh Green"             --notes "RUN31: fixed Cascade 4-channel selection persistence, partial readiness refresh without full-page reload, and active-only channel highlighting. Full CI green before release."             31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN.run             31-SG-Gateway-0.1.0-023.03-CASCADE-SELECTION-REFRESH-GREEN-SHA256.txt

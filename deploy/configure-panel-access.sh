@@ -85,10 +85,55 @@ ensure_stream_include(){ python3 - "$NGINX_MAIN" <<'PY'
 from pathlib import Path
 import re
 import sys
-p=Path(sys.argv[1]); b=p.read_text(encoding='utf-8')
+
+p=Path(sys.argv[1])
+b=p.read_text(encoding='utf-8')
+
+# Normalize server_names_hash_bucket_size to exactly one 128 directive in http{}.
+# This prevents long panel domains from failing Certbot's nginx -t.
+server_hash=re.compile(r'(?m)^\s*server_names_hash_bucket_size\s+\d+\s*;\s*$')
+b=server_hash.sub('', b)
+if 'http {' in b:
+ pos=b.index('http {')+len('http {')
+ b=b[:pos]+'\n    server_names_hash_bucket_size 128;'+b[pos:]
+
 direct='    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;'
 pattern=re.compile(r'(?m)^\s*include\s+/etc/nginx/stream-conf\.d/(?:\*\.conf|sg-gateway-443\.conf);\s*$')
 existing=pattern.findall(b)
+
+def normalize_stream_map_hash(text: str) -> str:
+ marker='stream {'
+ if marker not in text:
+  return text
+ start=text.index(marker)
+ open_brace=text.index('{',start)
+ depth=0
+ end=None
+ for index in range(open_brace,len(text)):
+  char=text[index]
+  if char=='{':
+   depth+=1
+  elif char=='}':
+   depth-=1
+   if depth==0:
+    end=index
+    break
+ if end is None:
+  return text
+ block=text[open_brace+1:end]
+ kept_lines=[]
+ for line in block.splitlines():
+  stripped=line.strip()
+  if stripped.startswith('map_hash_bucket_size ') and stripped.endswith(';'):
+   continue
+  kept_lines.append(line)
+ block='\n    map_hash_bucket_size 128;'
+ if kept_lines:
+  block+='\n'+'\n'.join(kept_lines)
+ block+='\n'
+ return text[:open_brace+1]+block+text[end:]
+
+b=normalize_stream_map_hash(b)
 if len(existing)>1:
  kept=False; lines=[]
  for line in b.splitlines():
@@ -100,7 +145,7 @@ if len(existing)>1:
 elif not existing:
  if 'stream {' in b:
   pos=b.index('stream {')+len('stream {'); b=b[:pos]+'\n'+direct+b[pos:]
- else: b=b.rstrip()+'\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n'+direct+'\n}\n'
+ else: b=b.rstrip()+'\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n    map_hash_bucket_size 128;\n'+direct+'\n}\n'
 p.write_text(b,encoding='utf-8',newline='\n')
 PY
 }
@@ -285,7 +330,7 @@ result=apply_all_clients(); print(json.dumps(result,ensure_ascii=False,indent=2,
 if not result.get('ok'): raise SystemExit(1)
 PY
 )"; then log "$output"; else log "ПРЕДУПРЕЖДЕНИЕ: HTTPS включён, но не все клиентские runtime применились"; printf '%s\n' "$output" >&2; fi; xray_full_access; }
-bootstrap_tls_edge(){ local domain="$1" cert="$2" key="$3" output; if ! output="$(cd "$APP_ROOT" && PYTHONPATH="$APP_ROOT:$APP_ROOT/hostd" "$APP_ROOT/.venv/bin/python" - "$domain" "$cert" "$key" <<'PYEDGE'
+bootstrap_tls_edge(){ local domain="$1" cert="$2" key="$3" output data_dir log_dir; data_dir="$(get_env "$ENV_FILE" SG_GATEWAY_DATA_DIR /var/lib/sg-gateway)"; log_dir="$(get_env "$ENV_FILE" SG_GATEWAY_LOG_DIR /var/log/sg-gateway)"; if ! output="$(cd "$APP_ROOT" && env SG_GATEWAY_ENV=production SG_GATEWAY_DATA_DIR="$data_dir" SG_GATEWAY_LOG_DIR="$log_dir" SG_GATEWAY_PORT="$BACKEND_PORT" SG_GATEWAY_PUBLIC_PORT="$PUBLIC_PORT" PYTHONPATH="$APP_ROOT:$APP_ROOT/hostd" "$APP_ROOT/.venv/bin/python" - "$domain" "$cert" "$key" <<'PYEDGE'
 import sys
 from app.connections.settings import get_connection_settings, update_connection_settings
 from sg_hostd.naiveproxy_runtime import sync

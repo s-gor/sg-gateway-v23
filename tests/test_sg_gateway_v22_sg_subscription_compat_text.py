@@ -142,8 +142,8 @@ def test_text_envelope_preserves_v1_headers_devices_ready_uris_and_awg2_config(m
     assert devices[1] == {"id": 102, "name": "Phone", "primary": False, "enabled": True}
     uris = [line for line in lines if line.startswith(("vless://", "mierus://"))]
     assert len(uris) == 2
-    assert unquote(urlsplit(uris[0]).fragment) == "Compat Client · VLESS XHTTP Reality"
-    assert unquote(urlsplit(uris[1]).fragment) == "Compat Client · Phone · Mieru"
+    assert unquote(urlsplit(uris[0]).fragment) == "Compat Client"
+    assert unquote(urlsplit(uris[1]).fragment) == "Compat Client-Phone"
     assert not any("tuic://" in line for line in lines)
     markers = [json.loads(line.removeprefix("# SG-CONFIG ")) for line in lines if line.startswith("# SG-CONFIG ")]
     assert len(markers) == 1
@@ -171,7 +171,7 @@ def test_awg_markers_render_primary_and_named_devices_without_client_fallback_la
         "amneziawg", "amneziawg3", "amneziawg31",
     ]
     assert [marker["device_id"] for marker in markers] == [101, 101, 101, 102, 102, 102]
-    assert [marker["name"] for marker in markers] == [name for _, name, _ in _AWG_PROFILES] * 2
+    assert [marker["name"] for marker in markers] == ["sg-admin"] * 3 + ["sg-admin · Phone"] * 3
     assert [marker["device"] for marker in markers] == ["sg-admin"] * 3 + ["sg-admin · Phone"] * 3
     assert all(marker["encoding"] == "base64url" for marker in markers)
     assert all("primary" not in marker for marker in markers)
@@ -183,8 +183,8 @@ def test_awg_markers_render_primary_and_named_devices_without_client_fallback_la
     assert _fix24_visible_awg_names(text) == ["sg-admin"] * 3 + ["sg-admin · Phone"] * 3
 
     uris = [line for line in lines if line.startswith(("vless://", "mierus://"))]
-    assert unquote(urlsplit(uris[0]).fragment) == "sg-admin · VLESS XHTTP Reality"
-    assert unquote(urlsplit(uris[1]).fragment) == "sg-admin · Phone · Mieru"
+    assert unquote(urlsplit(uris[0]).fragment) == "sg-admin"
+    assert unquote(urlsplit(uris[1]).fragment) == "sg-admin-Phone"
 
 
 def test_fragment_replacement_and_awg_profile_order() -> None:

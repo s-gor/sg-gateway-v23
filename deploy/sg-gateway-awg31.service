@@ -7,7 +7,7 @@ Wants=network-online.target
 Type=simple
 Environment=WG_PROCESS_FOREGROUND=1
 ExecStart=/opt/sg-gateway/deploy/sg-gateway-awg31-userspace.sh
-Restart=on-failure
+Restart=always
 RestartSec=2
 RuntimeDirectory=amneziawg
 # AWG3.0 and AWG3.1 share /run/amneziawg. Stopping either service must not

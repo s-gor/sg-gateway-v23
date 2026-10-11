@@ -4,17 +4,17 @@ import zipfile
 
 from app.xray import profiles
 
-EXPECTED = "26.9.9"
+EXPECTED = "26.9.30"
 
 def test_xray_minimum_is_2699():
     assert profiles.XRAY_MINIMUM_VERSION == EXPECTED
     assert not profiles._version_supported("26.9.8")
-    assert profiles._version_supported("26.9.9")
-    assert profiles._version_supported("26.9.10")
+    assert profiles._version_supported("26.9.30")
+    assert profiles._version_supported("26.9.31")
 
 def test_vendor_versions_pins_xray_2699():
     text = Path("vendor/cores/VERSIONS.env").read_text(encoding="utf-8")
-    assert re.search(r"(?m)^XRAY_VERSION=v26\.9\.9$", text)
+    assert re.search(r"(?m)^XRAY_VERSION=v26\.9\.30-sg1$", text)
 
 def test_bundled_archive_contains_xray_binary():
     archive = Path("vendor/cores/Xray-linux-64.zip")

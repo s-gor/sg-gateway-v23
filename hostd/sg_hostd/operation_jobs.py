@@ -21,7 +21,6 @@ REQUEST = Path(
 ) / "tls-request.json"
 XRAY_CONFIG = Path("/usr/local/etc/xray/config.json")
 XRAY_PREVIOUS = XRAY_CONFIG.with_suffix(".json.previous")
-RUNNER = Path("/opt/sg-gateway/hostd/sg_hostd/operation_job_runner.py")
 PYTHON = Path("/opt/sg-gateway/.venv/bin/python")
 PANEL_ACCESS_SCRIPT = Path("/opt/sg-gateway/deploy/configure-panel-access.sh")
 PANEL_UPDATE_SCRIPT = Path("/opt/sg-gateway/deploy/update-from-github.sh")
@@ -58,7 +57,11 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def _runner_command(kind: str, job_id: str) -> tuple[str, ...]:
-    return (str(PYTHON), str(RUNNER), kind, job_id)
+    # Public .run payloads are intentionally sourceless: runtime modules are
+    # installed as legacy-layout .pyc files without their .py sources.
+    # Launching by module name works for both source checkouts and protected
+    # bytecode-only installations, while an absolute *.py path does not.
+    return (str(PYTHON), "-m", "sg_hostd.operation_job_runner", kind, job_id)
 
 
 def _start(

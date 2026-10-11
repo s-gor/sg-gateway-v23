@@ -480,7 +480,7 @@ def build_xray_profile_link(
     ):
         return ClientExport(filename, "text/plain; charset=utf-8", "")
 
-    safe_name = quote(f"{_label(client, device)} · {profile.title}", safe="")
+    safe_name = quote(_label(client, device), safe="")
     # SG-Panel contract: the access stores the UUID/profile selection, while
     # every server-dependent value comes from the current server state. This
     # prevents old client rows from exporting links for rotated/stale keys.
@@ -565,7 +565,7 @@ def build_xray_profile_link(
             uuid=user_id,
             host=host,
             port=public_profile_port,
-            title=f"{_label(client, device)} · {profile.title}",
+            title=_label(client, device),
             fingerprint=fingerprint,
             server_name=server_name,
             public_key=public_key,
@@ -579,7 +579,7 @@ def build_xray_profile_link(
                 uuid=user_id,
                 host=host,
                 port=public_profile_port,
-                title=f"{_label(client, device)} · {profile.title}",
+                title=_label(client, device),
                 fingerprint=fingerprint,
                 server_name=XHTTP_REALITY_DEFAULT_SNI,
                 public_key=public_key,
@@ -742,7 +742,7 @@ def build_anytls_link(client: Client, device: Device | None = None) -> ClientExp
     host = _public_export_host(config.get("host", ""))
     endpoint = format_host_port(host, PUBLIC_TCP_PORT)
     tls_domain = _working_tls_domain() or str(config.get("server_name") or "")
-    safe_name = quote(f"{_label(client, device)} · AnyTLS", safe="")
+    safe_name = quote(_label(client, device), safe="")
     query = urlencode(
         {
             "security": "tls",
@@ -768,7 +768,7 @@ def build_tuic_link(client: Client, device: Device | None = None) -> ClientExpor
     host = _public_export_host(config.get("host", ""))
     endpoint = format_host_port(host, PUBLIC_UDP_PORT)
     tls_domain = _working_tls_domain() or str(config.get("server_name") or "")
-    safe_name = quote(f"{_label(client, device)} · TUIC v5", safe="")
+    safe_name = quote(_label(client, device), safe="")
     query = urlencode(
         {
             "congestion_control": config.get("congestion_control", "bbr"),

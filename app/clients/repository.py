@@ -12,6 +12,7 @@ from app.security.tls import overview as tls_overview
 
 MAX_CLIENT_NAME_LENGTH = 80
 MAX_DEVICE_NAME_LENGTH = 60
+MAX_DEVICES_PER_CLIENT = 4
 PRIMARY_DEVICE_NAME = "Основной доступ"
 SUPPORTED_ENGINES = (
     "amneziawg",
@@ -231,6 +232,24 @@ def _validate_access(engines: list[str], raw_tokens: list[str]) -> str | None:
     return None
 
 
+def _mark_runtime_engines_dirty(connection, engines) -> None:
+    """Remember runtimes whose live catalogue must be rebuilt.
+
+    This survives deletes/disable operations where no pending credential row
+    remains to reveal which runtime changed.
+    """
+    clean = {str(engine).strip() for engine in engines if str(engine).strip()}
+    for engine in sorted(clean):
+        connection.execute(
+            """
+            INSERT INTO runtime_dirty_engines (engine, updated_at)
+            VALUES (?, CURRENT_TIMESTAMP)
+            ON CONFLICT(engine) DO UPDATE SET updated_at = CURRENT_TIMESTAMP
+            """,
+            (engine,),
+        )
+
+
 def _create_device_rows(
     connection,
     *,
@@ -246,6 +265,7 @@ def _create_device_rows(
     if error:
         raise ValueError(error)
 
+    _mark_runtime_engines_dirty(connection, engines)
     cursor = connection.execute(
         """
         INSERT INTO devices (client_id, name, enabled, expires_at, is_primary)
@@ -585,6 +605,12 @@ def create_device(
         ).fetchone()
         if client is None or _device_name_exists(connection, client_id, clean_name):
             return None
+        device_count = connection.execute(
+            "SELECT COUNT(*) FROM devices WHERE client_id = ?",
+            (client_id,),
+        ).fetchone()[0]
+        if int(device_count) >= MAX_DEVICES_PER_CLIENT:
+            return None
         device_id = _create_device_rows(
             connection,
             client_id=client_id,
@@ -753,6 +779,7 @@ def _sync_device_access(
     ).fetchall()
     existing = {str(row["engine"]): row for row in rows}
     wanted = set(engines)
+    _mark_runtime_engines_dirty(connection, set(existing) | wanted)
 
     for engine, row in existing.items():
         if engine not in wanted:
@@ -911,6 +938,18 @@ def update_client(
             is_primary=True,
             access=access,
         )
+        all_engines = connection.execute(
+            """
+            SELECT DISTINCT dc.engine
+            FROM device_credentials dc
+            JOIN devices d ON d.id = dc.device_id
+            WHERE d.client_id = ?
+            """,
+            (client_id,),
+        ).fetchall()
+        _mark_runtime_engines_dirty(
+            connection, [row["engine"] for row in all_engines]
+        )
         _refresh_client_labels(connection, client_id, clean_name)
 
     log_operation(
@@ -977,6 +1016,16 @@ def update_device(
 def set_client_enabled(client_id: int, enabled: bool) -> bool:
     init_db()
     with connect() as connection:
+        engines = connection.execute(
+            """
+            SELECT DISTINCT dc.engine
+            FROM device_credentials dc
+            JOIN devices d ON d.id = dc.device_id
+            WHERE d.client_id = ?
+            """,
+            (client_id,),
+        ).fetchall()
+        _mark_runtime_engines_dirty(connection, [row["engine"] for row in engines])
         cursor = connection.execute(
             "UPDATE clients SET enabled = ? WHERE id = ?",
             (1 if enabled else 0, client_id),
@@ -994,6 +1043,11 @@ def set_client_enabled(client_id: int, enabled: bool) -> bool:
 def set_device_enabled(device_id: int, enabled: bool) -> bool:
     init_db()
     with connect() as connection:
+        engines = connection.execute(
+            "SELECT engine FROM device_credentials WHERE device_id = ?",
+            (device_id,),
+        ).fetchall()
+        _mark_runtime_engines_dirty(connection, [row["engine"] for row in engines])
         cursor = connection.execute(
             "UPDATE devices SET enabled = ? WHERE id = ?",
             (1 if enabled else 0, device_id),
@@ -1016,6 +1070,11 @@ def delete_device(device_id: int) -> bool:
         ).fetchone()
         if row is None or bool(row["is_primary"]):
             return False
+        engines = connection.execute(
+            "SELECT engine FROM device_credentials WHERE device_id = ?",
+            (device_id,),
+        ).fetchall()
+        _mark_runtime_engines_dirty(connection, [item["engine"] for item in engines])
         cursor = connection.execute("DELETE FROM devices WHERE id = ?", (device_id,))
     if cursor.rowcount:
         log_operation("device.delete", f"device:{device_id}", "Дополнительный доступ удалён")
@@ -1026,6 +1085,16 @@ def delete_device(device_id: int) -> bool:
 def delete_client(client_id: int) -> bool:
     init_db()
     with connect() as connection:
+        engines = connection.execute(
+            """
+            SELECT DISTINCT dc.engine
+            FROM device_credentials dc
+            JOIN devices d ON d.id = dc.device_id
+            WHERE d.client_id = ?
+            """,
+            (client_id,),
+        ).fetchall()
+        _mark_runtime_engines_dirty(connection, [row["engine"] for row in engines])
         cursor = connection.execute("DELETE FROM clients WHERE id = ?", (client_id,))
     if cursor.rowcount == 0:
         return False
@@ -1037,6 +1106,7 @@ def delete_awg31_peer(device_id: int) -> bool:
     """Remove only the independent AWG31 credential for one device."""
     init_db()
     with connect() as connection:
+        _mark_runtime_engines_dirty(connection, ["amneziawg31"])
         cursor = connection.execute(
             "DELETE FROM device_credentials WHERE device_id = ? AND engine = 'amneziawg31'",
             (device_id,),
@@ -1107,6 +1177,24 @@ def snapshot_client(client_id: int) -> ClientSnapshot | None:
 def restore_client_snapshot(snapshot: ClientSnapshot) -> bool:
     init_db()
     with connect() as connection:
+        current_engines = connection.execute(
+            """
+            SELECT DISTINCT dc.engine
+            FROM device_credentials dc
+            JOIN devices d ON d.id = dc.device_id
+            WHERE d.client_id = ?
+            """,
+            (snapshot.id,),
+        ).fetchall()
+        snapshot_engines = {
+            credential.engine
+            for device in snapshot.devices
+            for credential in device.credentials
+        }
+        _mark_runtime_engines_dirty(
+            connection,
+            {row["engine"] for row in current_engines} | snapshot_engines,
+        )
         connection.execute(
             """
             INSERT INTO clients (id, name, enabled, expires_at, created_at)

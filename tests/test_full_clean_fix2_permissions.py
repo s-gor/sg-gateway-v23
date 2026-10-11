@@ -35,7 +35,8 @@ def test_source_and_venv_are_normalized_for_service_user() -> None:
     assert 'chmod -R a+rX "$PREFIX/.venv"' in INSTALLER
     assert 'runuser -u "$PANEL_USER" -- test -x "$PREFIX/.venv/bin/python"' in INSTALLER
     assert 'Application imports as service user: OK' in INSTALLER
-    assert 'runuser -u "$PANEL_USER" -- test -r "$PREFIX/app/main.py"' in INSTALLER
+    assert 'importlib.util.find_spec("app.main") is not None' in INSTALLER
+    assert 'Application module: OK' in INSTALLER
 
 
 def test_restrictive_parent_and_venv_are_repaired_for_unprivileged_execution(tmp_path: Path) -> None:
@@ -73,3 +74,13 @@ def test_restrictive_parent_and_venv_are_repaired_for_unprivileged_execution(tmp
             pytest.skip("container lacks CAP_SETGID for runuser validation")
         assert result.returncode == 0, result.stdout + result.stderr
         assert result.stdout.strip() == "1"
+
+
+def test_retry_does_not_require_retired_awg_secrets() -> None:
+    assert "Не удалось прочитать существующие ключи AmneziaWG" not in INSTALLER
+    assert "AWG3.1 is provisioned independently at Stage 17" in INSTALLER
+
+
+def test_stage20_allows_valid_idle_mihomo_on_retry() -> None:
+    assert "Mihomo service state: inactive allowed; config valid" in INSTALLER
+    assert "service_was_active_before_update mihomo.service" in INSTALLER
