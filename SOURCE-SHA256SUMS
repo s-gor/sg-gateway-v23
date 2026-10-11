@@ -850,3 +850,5 @@ f18592c499c893b1b87b15de9e707ce265585cf2536698975b6ede8156d14ada  vendor/cores/a
 5612e698e96c8b8ad15abc4c0a4f098eba9234354b4f248cb97f2528e215b094  vendor/cores/mihomo-linux-amd64-compatible-v1.19.29.gz
 f48703461a15476951ac4967cdad339d986f4b8096b4eb3ff0829a500502d697  vendor/cores/sing-box-1.13.14-linux-amd64.tar.gz
 d5119d9c9832572c6fda7b3c973334c4d2a3bc9346944e06e4708bdb7e14a58d  vendor/cores/wgcf-cli-linux-64.tar.zstd
+32be6aea7790cc350541f95c67233841087abcc59efb88fe10061bfa236154d6  release-checkpoints/2305-run08/README.md
+b07f503e1d78cc4f3bfee7691dc4981a86edfd1c45234eab8d09bec179f1b096  release-checkpoints/2305-run08/sg-export-label-hook.py
