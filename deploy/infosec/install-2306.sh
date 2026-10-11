@@ -33,6 +33,26 @@ if [[ ! -e "$DROPIN" ]]; then
 fi
 systemctl daemon-reload
 
+# Reuse the uniquely configured Gateway Let's Encrypt domain, without touching
+# certificate ownership, port 443 or the existing Gateway nginx server block.
+if [[ -z "${SG_INFOSEC_WEB_TLS_CERT_SOURCE:-}" && -z "${SG_INFOSEC_WEB_DOMAIN:-}" &&
+      ! -s /etc/sg-infosec/web/tls.crt ]]; then
+  domains=()
+  for certificate in /etc/letsencrypt/live/*/fullchain.pem; do
+    [[ -r "$certificate" && -r "${certificate%/fullchain.pem}/privkey.pem" ]] || continue
+    domains+=("$(basename "$(dirname "$certificate")")")
+  done
+  if (( ${#domains[@]} == 1 )); then
+    export SG_INFOSEC_WEB_DOMAIN="${domains[0]}"
+    echo "[SG-Gateway] Found HTTPS certificate for $SG_INFOSEC_WEB_DOMAIN"
+  elif (( ${#domains[@]} > 1 )); then
+    echo "[SG-Gateway] Several TLS domains detected; set SG_INFOSEC_WEB_DOMAIN to select one" >&2
+    exit 5
+  else
+    echo "[SG-Gateway] No valid TLS certificate detected. Configure Gateway HTTPS or provide SG_INFOSEC_WEB_TLS_CERT_SOURCE and SG_INFOSEC_WEB_TLS_KEY_SOURCE before enabling InfoSec web." >&2
+    exit 5
+  fi
+fi
 echo "[SG-Gateway] Installing SG-InfoSec core and standalone HTTPS panel from bundled source"
 SG_INFOSEC_LOCAL_SOURCE="$INFO" \
 SG_INFOSEC_WEB_PREBUILT_BINARY="$INFO/bin/sg-infosec-web" \
