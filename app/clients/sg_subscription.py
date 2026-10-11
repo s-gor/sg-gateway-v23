@@ -280,7 +280,6 @@ def _subscription_label(client_name: str, device: dict, profile_name: str) -> st
     device_name = _subscription_device_name(device)
     if device_name:
         parts.append(device_name)
-    parts.append(str(profile_name or "").strip())
     return "-".join(part for part in parts if part)
 
 
@@ -308,7 +307,7 @@ def _config_marker(profile: dict, device: dict, client_name: str) -> str:
         str(profile.get("name") or profile_id or "PROFILE"),
     )
     device_name = _subscription_device_name(device)
-    visible_name = f"{device_name}-{compact_name}" if device_name else compact_name
+    visible_name = _config_device_label(client_name, device)
     metadata = {
         "profile": profile.get("id"),
         "name": visible_name,
