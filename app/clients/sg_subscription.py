@@ -304,12 +304,6 @@ def _config_device_label(client_name: str, device: dict) -> str:
 def _config_marker(profile: dict, device: dict, client_name: str) -> str:
     raw = str(profile.get("config") or "").encode("utf-8")
     encoded = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-    profile_id = str(profile.get("id") or "")
-    compact_name = _compact_profile_name(
-        profile_id,
-        str(profile.get("name") or profile_id or "PROFILE"),
-    )
-    device_name = _subscription_device_name(device)
     visible_name = _config_device_label(client_name, device)
     metadata = {
         "profile": profile.get("id"),
