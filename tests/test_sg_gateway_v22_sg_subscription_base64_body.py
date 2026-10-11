@@ -45,8 +45,8 @@ def test_base64_transport_contains_only_ready_uri_profiles_with_labels(monkeypat
     assert len(lines) == 2
     assert lines[0].startswith("vless://")
     assert lines[1].startswith("mierus://")
-    assert unquote(urlsplit(lines[0]).fragment) == "Base64 Client-XHTTP"
-    assert unquote(urlsplit(lines[1]).fragment) == "Base64 Client-Phone-MIERU"
+    assert unquote(urlsplit(lines[0]).fragment) == "Base64 Client"
+    assert unquote(urlsplit(lines[1]).fragment) == "Base64 Client-Phone"
     assert "AmneziaWG" not in decoded
     assert "tuic://" not in decoded
     assert "SG-CONFIG" not in decoded
