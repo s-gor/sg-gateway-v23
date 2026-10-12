@@ -1712,7 +1712,7 @@ def _apply_sgclient() -> EngineResult:
                 """
                 SELECT engine, status, config_json
                 FROM device_credentials
-                WHERE device_id = ? AND engine IN ('xray', 'mihomo', 'anytls', 'tuic')
+                WHERE device_id = ? AND engine IN ('xray', 'mihomo', 'anytls', 'tuic', 'sgnet')
                 """,
                 (client_id,),
             ).fetchall()
@@ -1968,12 +1968,17 @@ def apply_changed_clients() -> dict[str, Any]:
         if "xray" in changed:
             critical_results.append(_apply_xray())
 
+        if "sgnet" in changed:
+            from sg_hostd.sgnet_runtime import apply_sgnet
+            critical_results.append(apply_sgnet())
         if "mihomo" in changed:
             optional_results.append(_apply_mihomo())
         if changed & {"anytls", "tuic"}:
             optional_results.extend(_apply_singbox())
-        if "sgclient" in changed or changed & {"xray", "mihomo", "anytls", "tuic"}:
+        if "sgclient" in changed or changed & {"xray", "mihomo", "anytls", "tuic", "sgnet"}:
             optional_results.append(_apply_sgclient())
+        from sg_hostd.sgnet_runtime import apply_sgnet
+        critical_results.append(apply_sgnet())
 
         results = critical_results + optional_results
         _clear_successful_runtime_dirty(results)
