@@ -501,6 +501,12 @@
         <form method="post" action="{{ url_for('restart_connection_runtime', target='mihomo') }}"><button class="button" type="submit">Mieru / Mihomo</button></form>
         <form method="post" action="{{ url_for('restart_connection_runtime', target='singbox') }}"><button class="button" type="submit">AnyTLS / TUIC</button></form>
         <form method="post" action="{{ url_for('restart_connection_runtime', target='naiveproxy') }}"><button class="button" type="submit">NaiveProxy</button></form>
+        <form method="post" action="{{ url_for('sgnet_restart') }}">
+          <button class="button" type="submit"
+                  data-sg-confirm="Перезапустить SG-Net? Текущие соединения оборвутся, а после восстановления JSON старые тестовые ключи перестанут действовать. Если конфигурация отсутствует, hostd заблокирует перезапуск."
+                  data-sg-confirm-title="Перезапуск SG-Net"
+                  data-sg-confirm-button="Перезапустить">SG-Net</button>
+        </form>
         <form method="post" action="{{ url_for('restart_connection_runtime', target='awg31') }}"><button class="button" type="submit">AWG 3.1</button></form>
         <form method="post" action="{{ url_for('restart_connection_runtime', target='cascade-ingress') }}"><button class="button" type="submit">Cascade</button></form>
       </div>
