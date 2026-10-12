@@ -20,6 +20,12 @@
     </div>
     <button class="button primary" type="button" data-sgnet-check>Проверить</button>
   </div>
+  <form method="post" action="{{ url_for('sgnet_recover') }}" data-sgnet-repair-form hidden>
+    <button class="button" type="submit"
+            data-sg-confirm="Создать заново отсутствующий server.json и файл службы SG-Net? Старый тестовый ключ без копии восстановить нельзя. Текущий процесс не будет перезапущен до отдельного подтверждения в Runtime."
+            data-sg-confirm-title="Восстановить SG-Net"
+            data-sg-confirm-button="Восстановить">Восстановить конфигурацию</button>
+  </form>
 </article>
 <script>
 (() => {
@@ -30,6 +36,7 @@
   const host = root.querySelector('[data-sgnet-host]');
   const message = root.querySelector('[data-sgnet-message]');
   const button = root.querySelector('[data-sgnet-check]');
+  const repair = root.querySelector('[data-sgnet-repair-form]');
 
   const refresh = async () => {
     if (button) button.disabled = true;
@@ -46,10 +53,12 @@
       const ready = response.ok && payload.status === 'ok';
       state?.classList.toggle('success', ready);
       state?.classList.toggle('warning', !ready);
-      if (stateText) stateText.textContent = ready ? 'Работает' : 'Не запущен';
+      if (stateText) stateText.textContent = ready ? 'Работает' : (payload.needs_recovery ? 'Восстановить' : 'Не запущен');
+      if (repair) repair.hidden = !payload.needs_recovery;
       if (host) host.textContent = payload.host || 'Домен не настроен';
-      if (message) message.textContent = ready ? 'Служба и порт 18443 доступны' : (payload.message || 'Служба недоступна');
+      if (message) message.textContent = payload.message || 'Статус SG-Net неизвестен';
     } catch (error) {
+      if (repair) repair.hidden = true;
       state?.classList.remove('success');
       state?.classList.add('warning');
       if (stateText) stateText.textContent = 'Нет данных';
