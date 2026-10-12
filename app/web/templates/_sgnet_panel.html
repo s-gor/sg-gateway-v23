@@ -20,7 +20,7 @@
     </div>
     <button class="button primary" type="button" data-sgnet-check>Проверить</button>
   </div>
-  <form method="post" action="{{ url_for('sgnet_recover') }}" data-sgnet-repair-form hidden>
+  <form method="post" action="/connections/sgnet/recover" data-sgnet-repair-form hidden>
     <button class="button" type="submit"
             data-sg-confirm="Создать заново отсутствующий server.json и файл службы SG-Net? Старый тестовый ключ без копии восстановить нельзя. Текущий процесс не будет перезапущен до отдельного подтверждения в Runtime."
             data-sg-confirm-title="Восстановить SG-Net"
