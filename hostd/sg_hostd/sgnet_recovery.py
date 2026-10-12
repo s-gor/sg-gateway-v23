@@ -14,6 +14,7 @@ SERVICE = "sg-gateway-sgnet.service"
 UNIT = Path("/etc/systemd/system/sg-gateway-sgnet.service")
 CONFIG = Path("/etc/sg-gateway/sgnet/server.json")
 TLS_DIR = CONFIG.parent / "tls"
+RESTART_MARKER = CONFIG.parent / ".restart-required"
 BINARY = Path("/usr/local/lib/sg-gateway/sgnet-server")
 STREAM = Path("/etc/nginx/stream-conf.d/sg-gateway-443.conf")
 DOMAIN = "dc1.casacam.net"
@@ -82,6 +83,7 @@ def inspect_sgnet() -> dict:
         valid = False
     active = _cmd("systemctl", "is-active", "--quiet", SERVICE, timeout=3)
     bound = _listener() if active else False
+    pending = RESTART_MARKER.exists()
     missing = []
     if not UNIT.is_file():
         missing.append("unit")
@@ -93,7 +95,8 @@ def inspect_sgnet() -> dict:
         "service_active": active, "port_listening": bound,
         "unit_present": UNIT.is_file(), "config_present": CONFIG.is_file(),
         "config_valid": valid, "binary_present": BINARY.is_file(),
-        "ready": active and bound and not missing,
+        "ready": active and bound and not missing and not pending,
+        "restart_required": pending,
         "needs_recovery": bool(missing), "missing": missing,
     }
 
@@ -146,6 +149,9 @@ def recover_sgnet() -> dict:
         CONFIG.parent.mkdir(parents=True, mode=0o750, exist_ok=True)
         os.chown(CONFIG.parent, 0, sgnet.pw_gid)
         os.chmod(CONFIG.parent, 0o750)
+        if not RESTART_MARKER.exists():
+            _exclusive_write(RESTART_MARKER, b"restart required after recovery\n", 0o640, sgnet.pw_gid)
+            made.append(RESTART_MARKER)
         TLS_DIR.mkdir(mode=0o750, exist_ok=True)
         os.chown(TLS_DIR, 0, sgnet.pw_gid)
         os.chmod(TLS_DIR, 0o750)
@@ -183,6 +189,8 @@ def restart_sgnet() -> dict:
         raise RuntimeError("Перезапуск заблокирован: сначала восстановите файлы SG-Net")
     if not _cmd("systemctl", "restart", SERVICE, timeout=20):
         raise RuntimeError("Ошибка перезапуска SG-Net: проверьте журнал службы")
-    if not inspect_sgnet()["ready"]:
+    after = inspect_sgnet()
+    if not after["service_active"] or not after["port_listening"]:
         raise RuntimeError("После перезапуска SG-Net не отвечает на 18443")
+    RESTART_MARKER.unlink(missing_ok=True)
     return {"restarted": True, "message": "SG-Net runtime перезапущен"}
