@@ -107,3 +107,4 @@ echo "[RUN12] OK: SG-Net recovery button, readiness gate and Runtime restart but
 echo "[RUN12] SG-Net process, Nginx, other cores and network configuration not touched."
 echo "[RUN12] Previous files: $BACKUP/before.tar"
 echo "[RUN12] Open Connections; repair SG-Net before restarting its runtime."
+exit 0  # Do not execute the appended self-extracting payload marker.
