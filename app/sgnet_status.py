@@ -18,6 +18,8 @@ def sgnet_status() -> dict[str, object]:
     missing = state.get("missing") or []
     if missing:
         message = "SG-Net запущен, но требуется восстановление: " + ", ".join(missing)
+    elif state.get("restart_required"):
+        message = "Конфигурация восстановлена. Выполните отдельный перезапуск SG-Net в Runtime"
     elif not state.get("service_active"):
         message = "Служба SG-Net не запущена"
     elif not state.get("port_listening"):
@@ -29,6 +31,7 @@ def sgnet_status() -> dict[str, object]:
         "service_active": bool(state.get("service_active")),
         "port_listening": bool(state.get("port_listening")),
         "needs_recovery": bool(state.get("needs_recovery")),
+        "restart_required": bool(state.get("restart_required")),
         "config_valid": bool(state.get("config_valid")),
         "message": message,
     }
