@@ -86,3 +86,54 @@ def test_run12_ui_and_installer_contract():
     assert "sg-gateway-sgnet.service" not in script  # RUN12 must not restart it
     assert "sgnet-before-run12" in script
     assert "http://127.0.0.1:18080/health" in script
+
+
+def test_recovery_stages_new_files_without_restart_and_restores_autostart(monkeypatch, tmp_path):
+    """Simulate a deleted /etc/sg-gateway/sgnet directory without touching systemd."""
+    import json
+    import os
+    import sg_hostd.client_runtime as clients
+
+    cert = tmp_path / "cert-source.pem"
+    key = tmp_path / "key-source.pem"
+    cert.write_text("dummy-cert")
+    key.write_text("dummy-key")
+    binary = tmp_path / "sgnet-server"
+    binary.write_bytes(b"test")
+    binary.chmod(0o755)
+    stream = tmp_path / "sg-gateway-443.conf"
+    stream.write_text("map ALPN { sg-net/1 127.0.0.1:18443; }")
+    cfgdir = tmp_path / "sgnet"
+    unit = tmp_path / "sg-gateway-sgnet.service"
+    for name, value in {
+        "CERT": cert, "KEY": key, "BINARY": binary, "STREAM": stream,
+        "CONFIG": cfgdir / "server.json", "TLS_DIR": cfgdir / "tls",
+        "RESTART_MARKER": cfgdir / ".restart-required", "UNIT": unit,
+    }.items():
+        monkeypatch.setattr(recovery, name, value)
+
+    class FakeSSLContext:
+        def load_cert_chain(self, certfile, keyfile):
+            assert Path(certfile).is_file() and Path(keyfile).is_file()
+
+    monkeypatch.setattr(recovery.ssl, "SSLContext", lambda *a, **kw: FakeSSLContext())
+    monkeypatch.setattr(recovery.pwd, "getpwnam", lambda *_: SimpleNamespace(pw_gid=os.getgid()))
+    monkeypatch.setattr(recovery.os, "chown", lambda *a: None)
+    monkeypatch.setattr(recovery.os, "fchown", lambda *a: None)
+    monkeypatch.setattr(clients, "_deployment_rows", lambda engine: [])
+    commands = []
+    monkeypatch.setattr(recovery, "_cmd", lambda *args, **kwargs: commands.append(args) or True)
+    monkeypatch.setattr(recovery, "_listener", lambda: True)
+    restored = recovery.recover_sgnet()
+    assert restored["restart_required"]
+    assert json.loads(recovery.CONFIG.read_text())["devices"] == {}
+    assert recovery.RESTART_MARKER.is_file() and unit.is_file()
+    assert ("systemctl", "daemon-reload") in commands
+    assert ("systemctl", "enable", recovery.SERVICE) in commands
+    assert not any(args[:2] == ("systemctl", "restart") for args in commands)
+    state = recovery.inspect_sgnet()
+    assert not state["ready"] and state["restart_required"]
+    result = recovery.restart_sgnet()
+    assert result["restarted"]
+    assert not recovery.RESTART_MARKER.exists()
+    assert recovery.inspect_sgnet()["ready"]
