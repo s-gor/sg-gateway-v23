@@ -133,6 +133,7 @@ def test_recovery_stages_new_files_without_restart_and_restores_autostart(monkey
     assert not any(args[:2] == ("systemctl", "restart") for args in commands)
     state = recovery.inspect_sgnet()
     assert not state["ready"] and state["restart_required"]
+    monkeypatch.setattr(recovery, "_tls_ready", lambda: True)
     result = recovery.restart_sgnet()
     assert result["restarted"]
     assert not recovery.RESTART_MARKER.exists()
@@ -142,3 +143,44 @@ def test_recovery_stages_new_files_without_restart_and_restores_autostart(monkey
 def test_run12_installer_ends_before_self_extracting_payload():
     script = (ROOT / "deploy/sgnet-recovery-panel-run12.sh").read_text(encoding="utf-8")
     assert script.rstrip().endswith("exit 0  # Do not execute the appended self-extracting payload marker.")
+
+def test_restart_waits_until_tls_alpn_ready(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    monkeypatch.setattr(recovery, "inspect_sgnet", lambda: {
+        "config_valid": True, "unit_present": True, "binary_present": True})
+    marker = tmp_path / ".restart-required"
+    marker.touch()
+    monkeypatch.setattr(recovery, "RESTART_MARKER", marker)
+    calls = []
+    monkeypatch.setattr(recovery, "_cmd", lambda *a, **k: calls.append(a) or True)
+    iterations = iter((False, False, True))
+    monkeypatch.setattr(recovery, "_tls_ready", lambda: next(iterations))
+    monkeypatch.setattr(recovery.time, "sleep", lambda n: None)
+    result = recovery.restart_sgnet()
+    assert result["restarted"] is True
+    assert len(calls) == 1
+    assert not marker.exists()
+
+
+def test_restart_does_not_clear_marker_if_tls_alpn_still_fails(monkeypatch, tmp_path):
+    import pytest
+    monkeypatch.setattr(recovery, "inspect_sgnet", lambda: {
+        "config_valid": True, "unit_present": True, "binary_present": True})
+    marker = tmp_path / ".restart-required"
+    marker.touch()
+    monkeypatch.setattr(recovery, "RESTART_MARKER", marker)
+    monkeypatch.setattr(recovery, "_cmd", lambda *a, **k: True)
+    monkeypatch.setattr(recovery, "_tls_ready", lambda: False)
+    t = [0.0]
+    monkeypatch.setattr(recovery.time, "monotonic", lambda: (t.__setitem__(0, t[0]+10) or t[0]))
+    monkeypatch.setattr(recovery.time, "sleep", lambda n: None)
+    with pytest.raises(RuntimeError, match="25 секунд"):
+        recovery.restart_sgnet()
+    assert marker.exists()
+
+
+def test_run13_waits_for_alpn_protocol_instead_of_tcp_port():
+    source = (ROOT / "hostd/sg_hostd/sgnet_recovery.py").read_text()
+    assert 'ctx.set_alpn_protocols(["sg-net/1"])' in source
+    assert 'tls.selected_alpn_protocol() == "sg-net/1"' in source
+    assert 'time.monotonic() + 25' in source
