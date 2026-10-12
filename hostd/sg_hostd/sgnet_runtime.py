@@ -8,8 +8,8 @@ from __future__ import annotations
 import base64
 import json
 import os
-import socket
 import subprocess
+import time
 import tempfile
 from pathlib import Path
 
@@ -26,24 +26,25 @@ PREFIX = "sggw-"
 
 
 def _run_service() -> bool:
-    check = subprocess.run(
-        ["systemctl", "restart", SERVICE],
-        capture_output=True, timeout=12, check=False
-    )
-    if check.returncode:
-        return False
-    check = subprocess.run(
-        ["systemctl", "is-active", "--quiet", SERVICE],
-        capture_output=True, timeout=4, check=False
-    )
-    if check.returncode:
-        return False
+    """Restart once, then wait for SG-Net TLS 1.3 + ALPN instead of racing systemd."""
+    from sg_hostd.sgnet_recovery import _tls_ready
     try:
-        with socket.create_connection(("127.0.0.1", 18443), timeout=1):
-            return True
-    except OSError:
+        result = subprocess.run(
+            ["systemctl", "restart", SERVICE],
+            capture_output=True, timeout=30, check=False,
+        )
+        if result.returncode:
+            return False
+    except (OSError, subprocess.TimeoutExpired):
         return False
 
+    # systemctl may return before the Go listener finishes binding its port.
+    deadline = time.monotonic() + 25
+    while time.monotonic() < deadline:
+        if _tls_ready():
+            return True
+        time.sleep(0.5)
+    return False
 
 def _atomic_write(path: Path, body: bytes) -> None:
     stat = path.stat()
