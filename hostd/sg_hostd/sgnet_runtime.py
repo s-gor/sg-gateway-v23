@@ -6,7 +6,6 @@ devices are preserved. Never touch Nginx, UFW, SG-Gateway core units, or TLS fil
 from __future__ import annotations
 
 import base64
-import binascii
 import json
 import os
 import socket
@@ -96,8 +95,17 @@ def apply_sgnet():
         devices.update(managed)
         candidate = {**old, "devices": devices}
         new_data = (json.dumps(candidate, ensure_ascii=False, indent=2) + "\n").encode()
-        if new_data == old_data and not rows:
-            return EngineResult("sgnet", True, "SG-Net: изменений нет", 0)
+        # Full client apply is common: never restart a working SG-Net server if
+        # the device set is already correct. Preserve current TCP sessions.
+        if candidate == old:
+            live = subprocess.run(
+                ["systemctl", "is-active", "--quiet", SERVICE],
+                capture_output=True, timeout=4, check=False,
+            ).returncode == 0
+            if not live and rows:
+                raise RuntimeError("SG-Net service is not active")
+            _set_engine_status("sgnet", ids, "applied")
+            return EngineResult("sgnet", True, "SG-Net: устройства без изменений", len(rows))
 
         _set_engine_status("sgnet", ids, "applying")
         _atomic_write(CONFIG, new_data)
