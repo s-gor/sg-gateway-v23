@@ -25,6 +25,7 @@ _PROFILE_SPECS = (
     ("anytls", "anytls", "anytls", "AnyTLS", "anytls", "uri"),
     ("tuic", "tuic", "tuic", "TUIC v5", "tuic", "uri"),
     ("naiveproxy", "naiveproxy", "naiveproxy", "NaiveProxy", "naiveproxy", "uri"),
+    ("sgnet", "sgnet", "sgnet", "SG-Net", "sgnet", "uri"),
 )
 
 _COMPATIBLE_PROFILE_IDS = (
@@ -36,6 +37,7 @@ _COMPATIBLE_PROFILE_IDS = (
     "anytls",
     "tuic",
     "naiveproxy",
+    "sgnet",
 )
 
 _COMPACT_PROFILE_NAMES = {
@@ -50,6 +52,7 @@ _COMPACT_PROFILE_NAMES = {
     "anytls": "ANYTLS",
     "tuic": "TUIC",
     "naiveproxy": "NAIVE",
+    "sgnet": "SG-NET",
 }
 
 
