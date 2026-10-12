@@ -5,7 +5,7 @@ EXPECTED_SHA256="@PAYLOAD_SHA256@"
 MARKER="__SG_GATEWAY_SGNET_PANEL_PAYLOAD_V1__"
 ROOT=/opt/sg-gateway
 TMP_ROOT=/root/sg-gateway-panel-backups
-FILES="app/main.pyc app/sgnet_status.pyc app/clients/repository.pyc app/clients/exports.pyc app/clients/access.pyc app/clients/sg_subscription.pyc app/engines/provisioning.pyc hostd/sg_hostd/client_runtime.pyc hostd/sg_hostd/sgnet_runtime.pyc app/web/templates/connections.html app/web/templates/_sgnet_panel.html app/web/templates/_client_edit_dialogs.html app/web/templates/client_detail.html app/web/templates/clients.html app/web/static/sg-ui-connections-v22-08.css"
+FILES="app/production.pyc app/sgnet_status.pyc app/clients/repository.pyc app/clients/exports.pyc app/clients/access.pyc app/clients/sg_subscription.pyc app/engines/provisioning.pyc hostd/sg_hostd/client_runtime.pyc hostd/sg_hostd/sgnet_runtime.pyc app/web/templates/connections.html app/web/templates/_sgnet_panel.html app/web/templates/_client_edit_dialogs.html app/web/templates/client_detail.html app/web/templates/clients.html app/web/static/sg-ui-connections-v22-08.css"
 MODE="$*"
 SELF="$(readlink -f "$0")"
 for command in awk tail sha256sum tar python3 systemctl curl; do
