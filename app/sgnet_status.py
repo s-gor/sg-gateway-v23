@@ -1,45 +1,34 @@
-"""Read-only SG-Net service health for Connections. No credentials or control paths."""
+"""SG-Net health with privileged config verification; no credentials in responses."""
 from __future__ import annotations
 
-import socket
-import subprocess
-
-
-SGNET_SERVICE = "sg-gateway-sgnet.service"
-SGNET_LISTEN = ("127.0.0.1", 18443)
+from app.hostd.client import run_hostd_command
 
 
 def sgnet_status() -> dict[str, object]:
-    """Check the isolated SG-Net add-on without modifying Gateway or devices."""
-    try:
-        service = subprocess.run(
-            ["systemctl", "is-active", "--quiet", SGNET_SERVICE],
-            capture_output=True,
-            timeout=2,
-            check=False,
-        )
-        active = service.returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
-        active = False
-
-    listening = False
-    if active:
-        try:
-            with socket.create_connection(SGNET_LISTEN, timeout=0.7):
-                listening = True
-        except OSError:
-            pass
-
-    ready = active and listening
-    message = (
-        "Служба и внутренний порт доступны"
-        if ready else
-        ("Служба работает, но порт 18443 недоступен" if active
-         else "Служба SG-Net не запущена")
-    )
+    """A listening orphan process is not a usable installed server."""
+    result = run_hostd_command("sgnet.inspect", timeout=6)
+    if result.status != "ok":
+        return {
+            "status": "unavailable", "service_active": False,
+            "port_listening": False, "needs_recovery": False,
+            "message": "Проверка SG-Net через hostd недоступна",
+        }
+    state = result.payload
+    ready = bool(state.get("ready"))
+    missing = state.get("missing") or []
+    if missing:
+        message = "SG-Net запущен, но требуется восстановление: " + ", ".join(missing)
+    elif not state.get("service_active"):
+        message = "Служба SG-Net не запущена"
+    elif not state.get("port_listening"):
+        message = "Служба SG-Net работает, но порт 18443 недоступен"
+    else:
+        message = "Служба и серверная конфигурация SG-Net готовы"
     return {
         "status": "ok" if ready else "unavailable",
-        "service_active": active,
-        "port_listening": listening,
+        "service_active": bool(state.get("service_active")),
+        "port_listening": bool(state.get("port_listening")),
+        "needs_recovery": bool(state.get("needs_recovery")),
+        "config_valid": bool(state.get("config_valid")),
         "message": message,
     }
