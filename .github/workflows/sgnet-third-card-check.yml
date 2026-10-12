@@ -1,0 +1,36 @@
+name: SG-Net third card verification
+
+on:
+  push:
+    branches: [feature/2305-run08-sgnet-third-card-20261012]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout RUN08 derivative
+        uses: actions/checkout@v4
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test tools
+        run: python -m pip install pytest Jinja2
+      - name: Parse Jinja templates
+        run: |
+          python - <<'PY'
+          from jinja2 import Environment
+          from pathlib import Path
+          env = Environment()
+          for name in ('connections.html', '_sgnet_panel.html'):
+              path = Path('app/web/templates') / name
+              env.parse(path.read_text(encoding='utf-8'))
+              print('OK Jinja:', name)
+          PY
+      - name: SG-Net three-column and service tests
+        run: python -m pytest -q tests/test_2305_sgnet_third_card.py tests/test_2302_connections_scale_matches_system_security.py
