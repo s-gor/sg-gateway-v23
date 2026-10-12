@@ -187,7 +187,7 @@ body.page-connections .xps2-naiveproxy-body .cnv1-form-actions {
 
 
 
-/* AWG31 + NaiveProxy compact protocol block */
+/* AWG31 + NaiveProxy + SG-Net: three equal compact protocol cards. */
 body.page-connections .cnv1-compact-protocols {
   padding-block: var(--sg-ui-card-pad, 18px);
   padding-inline: 0;
@@ -200,7 +200,7 @@ body.page-connections .cnv1-compact-protocols .sg-ui-rail {
 
 body.page-connections .cnv1-compact-protocol-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sg-ui-grid-gap, 12px);
 }
 
@@ -300,6 +300,55 @@ body.page-connections .cnv1-compact-protocol-port {
 body.page-connections .cnv1-compact-protocol-warning {
   margin: -4px 0 0;
   font-size: 12px;
+}
+
+/* Compact card controls must fit each 1/3 column without overflow. */
+body.page-connections .cnv1-compact-protocol-grid .cnv1-compact-protocol-head {
+  flex-wrap: wrap;
+}
+body.page-connections .cnv1-compact-protocol-grid .cnv1-compact-protocol-title {
+  min-width: 0;
+}
+body.page-connections .cnv1-compact-protocol-grid .cnv1-compact-protocol-title > div {
+  min-width: 0;
+}
+body.page-connections .cnv1-compact-protocol-grid .cnv1-compact-protocol-title h3,
+body.page-connections .cnv1-compact-protocol-grid .cnv1-compact-protocol-title p {
+  overflow-wrap: anywhere;
+}
+body.page-connections .sgnet-endpoint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+body.page-connections .sgnet-endpoint-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+body.page-connections .sgnet-status-message {
+  color: var(--sg-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+body.page-connections .sgnet-endpoint-row .button {
+  flex: 0 0 auto;
+}
+@media (max-width: 1570px) and (min-width: 901px) {
+  body.page-connections .cnv1-compact-protocol-grid .cnv1-compact-protocol-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.page-connections .cnv1-compact-protocol-grid .naiveproxy-endpoint-row,
+  body.page-connections .cnv1-compact-protocol-grid .sgnet-endpoint-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  body.page-connections .cnv1-compact-protocol-grid .naiveproxy-endpoint-row .button,
+  body.page-connections .cnv1-compact-protocol-grid .sgnet-endpoint-row .button {
+    width: 100%;
+  }
 }
 
 @media (max-width: 900px) {
