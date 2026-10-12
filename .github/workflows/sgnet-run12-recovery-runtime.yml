@@ -1,0 +1,85 @@
+name: SG-Gateway 23.05 RUN12 SG-Net recovery & runtime
+
+on:
+  push:
+    branches: [feature/2305-run12-sgnet-recovery-runtime-20261012]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install dependencies and browser
+        run: |
+          python3.12 -m pip install -r requirements-dev.txt
+          python3.12 -m playwright install --with-deps chromium
+      - name: Python + Jinja syntax and full regression tests
+        env:
+          PYTHONPATH: hostd:.
+        run: |
+          python3.12 - <<'PY'
+          from pathlib import Path
+          from jinja2 import Environment
+          for n in ('app/production.py','app/sgnet_status.py','hostd/sg_hostd/app.py','hostd/sg_hostd/sgnet_recovery.py'):
+              compile(Path(n).read_text(encoding='utf-8'),n,'exec')
+          env=Environment()
+          for n in ('app/web/templates/connections.html', 'app/web/templates/_sgnet_panel.html'):
+              env.parse(Path(n).read_text(encoding='utf-8'))
+          print("RUN12 Python + Jinja syntax OK")
+          PY
+          python3.12 -m pytest -q tests
+      - name: Package two-version RUN12 panel-only installer
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for ver in 3.12 3.14; do
+            VER="$ver" "python$ver" - <<'PY'
+          import os,py_compile
+          from pathlib import Path
+          v=os.environ['VER']
+          for n in ('app/production.py','app/sgnet_status.py','hostd/sg_hostd/app.py','hostd/sg_hostd/sgnet_recovery.py'):
+              output=Path('dist/sgnet-run12/python'+v)/(n+'c')
+              output.parent.mkdir(parents=True,exist_ok=True)
+              py_compile.compile(n,cfile=str(output),dfile='/opt/sg-gateway/'+n,doraise=True,
+                                 invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+          PY
+          done
+          for n in app/web/templates/_sgnet_panel.html app/web/templates/connections.html; do
+            install -D -m 0644 "$n" "dist/sgnet-run12/assets/$n"
+          done
+          name=12-SG-Gateway-023.05-SGNET-RECOVERY-RUNTIME.run
+          tar -C dist/sgnet-run12 -czf dist/sgnet-run12-payload.tar.gz .
+          payload=$(sha256sum dist/sgnet-run12-payload.tar.gz | cut -d' ' -f1)
+          sed "s/@PAYLOAD_SHA256@/$payload/" deploy/sgnet-recovery-panel-run12.sh > "dist/$name"
+          awk '{print} END{print ""; print "__SG_GATEWAY_RUN12_SGNET_RECOVERY_PAYLOAD__"}' "dist/$name" > dist/run12-header
+          mv dist/run12-header "dist/$name"
+          cat dist/sgnet-run12-payload.tar.gz >> "dist/$name"
+          chmod 0755 "dist/$name"
+          awk '$0=="__SG_GATEWAY_RUN12_SGNET_RECOVERY_PAYLOAD__"{exit}{print}' "dist/$name" | bash -n
+          bash "dist/$name" --verify-only
+          sha256sum "dist/$name" > dist/SHA256SUMS
+      - name: Publish RUN12 independently from working RUN10/11
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          short=$(git rev-parse --short=12 HEAD)
+          gh release create "sg-gateway-2305-sgnet-recovery-run12-$short" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$(git rev-parse HEAD)" \
+            --title "12 SG-Gateway 23.05 SG-Net recovery and runtime" \
+            --notes "Full regression tested. Surgical panel+hostd patch with rollback. Does not stop or restart live SG-Net. Repair only writes missing JSON/unit/cert copies and needs a separately confirmed guarded SG-Net runtime restart. Existing keys in live process memory cannot be exported. Other engines, Nginx and UFW untouched." \
+            dist/12-SG-Gateway-023.05-SGNET-RECOVERY-RUNTIME.run \
+            dist/SHA256SUMS
