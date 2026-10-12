@@ -339,13 +339,13 @@ body.page-connections .sgnet-endpoint-row .button {
   body.page-connections .cnv1-compact-protocol-grid .cnv1-compact-protocol-controls {
     grid-template-columns: minmax(0, 1fr);
   }
-  body.page-connections .cnv1-compact-protocol-grid .naiveproxy-endpoint-row,
+  body.page-connections .cnv1-compact-protocol-grid #sg-naiveproxy-settings .naiveproxy-endpoint-row,
   body.page-connections .cnv1-compact-protocol-grid .sgnet-endpoint-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
   }
-  body.page-connections .cnv1-compact-protocol-grid .naiveproxy-endpoint-row .button,
+  body.page-connections .cnv1-compact-protocol-grid #sg-naiveproxy-settings .naiveproxy-endpoint-row .button,
   body.page-connections .cnv1-compact-protocol-grid .sgnet-endpoint-row .button {
     width: 100%;
   }
