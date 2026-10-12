@@ -1,4 +1,4 @@
-name: SG-Gateway SG-Net RUN09 panel-only release
+name: SG-Gateway SG-Net RUN10 panel-only release
 
 on:
   push:
@@ -76,11 +76,11 @@ jobs:
             install -D -m 0644 "app/web/templates/$name" "dist/sgnet-panel/assets/app/web/templates/$name"
           done
           install -D -m 0644 app/web/static/sg-ui-connections-v22-08.css dist/sgnet-panel/assets/app/web/static/sg-ui-connections-v22-08.css
-      - name: Package and validate isolated SG-Net panel RUN09
+      - name: Package and validate isolated SG-Net panel RUN10
         shell: bash
         run: |
           set -Eeuo pipefail
-          name=09-SG-Gateway-023.05-SGNET-PANEL-ONLY.run
+          name=10-SG-Gateway-023.05-SGNET-HEALTH-FIX.run
           tar -C dist/sgnet-panel -czf dist/sgnet-panel-payload.tar.gz .
           payload_sha=$(sha256sum dist/sgnet-panel-payload.tar.gz | cut -d' ' -f1)
           sed "s/@PAYLOAD_SHA256@/$payload_sha/" deploy/sgnet-panel-patch.sh > "dist/$name"
@@ -91,11 +91,11 @@ jobs:
           awk '$0=="__SG_GATEWAY_SGNET_PANEL_PAYLOAD_V1__"{exit}{print}' "dist/$name" | bash -n
           bash "dist/$name" --verify-only
           sha256sum "dist/$name" > dist/SHA256SUMS
-      - name: Publish verified panel-only upgrade RUN09
+      - name: Publish verified panel-only upgrade RUN10
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           short=$(git rev-parse --short=12 HEAD)
-          gh release create "sg-gateway-2305-sgnet-panel09-$short"             --repo "$GITHUB_REPOSITORY"             --target "$(git rev-parse HEAD)"             --title "SG-Gateway 23.05 RUN09 SG-Net panel-only upgrade"             --notes "All SG-Gateway tests pass. Updates only nine compiled Python modules and six UI files, with backup, health check and rollback. Does not modify Nginx, UFW or the other protocol cores. Existing SG-Net server must be installed separately."             dist/09-SG-Gateway-023.05-SGNET-PANEL-ONLY.run dist/SHA256SUMS
+          gh release create "sg-gateway-2305-sgnet-panel10-$short"             --repo "$GITHUB_REPOSITORY"             --target "$(git rev-parse HEAD)"             --title "SG-Gateway 23.05 RUN10 SG-Net panel-only upgrade"             --notes "All SG-Gateway tests pass. Updates only nine compiled Python modules and six UI files, with backup, health check and rollback. Does not modify Nginx, UFW or the other protocol cores. Existing SG-Net server must be installed separately."             dist/10-SG-Gateway-023.05-SGNET-HEALTH-FIX.run dist/SHA256SUMS
