@@ -13,7 +13,8 @@ from app.main import app
 from app.main import _CLIENT_SUBSCRIPTION_SOURCES
 from app.sgnet_status import sgnet_status
 from app.security.tls import overview as tls_overview
-from flask import jsonify, request
+from flask import jsonify, request, redirect, url_for, flash
+from app.hostd.client import run_hostd_command
 from app.naiveproxy.http import register_naiveproxy_http
 from app.runtime_ui import runtime_engine_state
 from app.system_disk_cleanup_http import register_system_disk_cleanup
@@ -45,6 +46,25 @@ if "api_sgnet_status" not in app.view_functions:
         state = sgnet_status()
         state["host"] = str(tls_overview().get("domain") or "")
         return jsonify(state), 200 if state["status"] == "ok" else 503
+
+
+# SG-Net standalone actions; keep RUN08 main.py frozen and unchanged.
+if "sgnet_recover" not in app.view_functions:
+    @app.post("/connections/sgnet/recover")
+    def sgnet_recover():
+        result = run_hostd_command("sgnet.recover", timeout=20)
+        flash(result.message or "Операция SG-Net завершена",
+              "success" if result.status == "ok" else "error")
+        return redirect(url_for("connections") + "#sgnet-settings")
+
+
+if "sgnet_restart" not in app.view_functions:
+    @app.post("/connections/sgnet/restart")
+    def sgnet_restart():
+        result = run_hostd_command("sgnet.restart", timeout=30)
+        flash(result.message or "Операция SG-Net завершена",
+              "success" if result.status == "ok" else "error")
+        return redirect(url_for("connections") + "#runtime-restart")
 
 
 register_sg_subscription(app)
