@@ -1,10 +1,6 @@
 name: SG-Gateway 23.05 SG-Net RUN09 full release
 
 on:
-  push:
-    branches: [feature/2305-run08-sgnet-third-card-20261012]
-    paths-ignore:
-      - SOURCE-SHA256SUMS
   workflow_dispatch:
 
 permissions:
