@@ -1,0 +1,51 @@
+name: SG-Gateway 23.05 RUN11 compact protocol cards
+
+on:
+  push:
+    branches: [feature/2305-run11-compact-cards-polish-20261012]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test requirements
+        run: |
+          python3.12 -m pip install -r requirements-dev.txt
+          python3.12 -m playwright install --with-deps chromium
+      - name: Run full RUN08+SG-Net regression suite
+        env:
+          PYTHONPATH: hostd:.
+        run: python3.12 -m pytest -q tests
+      - name: Build and self-verify CSS-only RUN11
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p dist
+          name=11-SG-Gateway-023.05-SGNET-CARDS-POLISH.run
+          gzip -n -c app/web/static/sg-ui-connections-v22-08.css > dist/cards.css.gz
+          sha=$(sha256sum dist/cards.css.gz | awk '{print $1}')
+          sed "s/@PAYLOAD_SHA256@/$sha/" deploy/sgnet-compact-cards-run11.sh > "dist/$name"
+          awk '{print} END{print "";print "__SG_GATEWAY_RUN11_CARDS_CSS_PAYLOAD_V1__"}' "dist/$name" > dist/header.tmp
+          mv dist/header.tmp "dist/$name"
+          cat dist/cards.css.gz >> "dist/$name"
+          chmod +x "dist/$name"
+          awk '$0=="__SG_GATEWAY_RUN11_CARDS_CSS_PAYLOAD_V1__"{exit}{print}' "dist/$name" | bash -n
+          bash "dist/$name" --verify-only
+          sha256sum "dist/$name" > dist/SHA256SUMS
+      - name: Publish separate RUN11 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          short=$(git rev-parse --short=12 HEAD)
+          gh release create "sg-gateway-2305-sgnet-cards-run11-$short"             --repo "$GITHUB_REPOSITORY"             --target "$(git rev-parse HEAD)"             --title "11 SG-Gateway 23.05 SG-Net compact cards polish"             --notes "CSS-only optional polish of the three lower Connections cards. Three equal columns, matched internal spacing, compact buttons. Does not restart services or alter protocol config. Previous CSS saved under /root/sg-gateway-panel-backups."             dist/11-SG-Gateway-023.05-SGNET-CARDS-POLISH.run             dist/SHA256SUMS
