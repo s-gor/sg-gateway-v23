@@ -6,10 +6,12 @@ from sg_hostd.commands import execute_command, list_allowed_commands
 from sg_hostd.disk_cleanup import start_disk_cleanup_job
 from sg_hostd.dual_stack_runtime import refresh_runtime_metadata
 from sg_hostd.full_backup_verify_runtime import verify_uploaded_full_backup
+from sg_hostd.sgnet_recovery import inspect_sgnet, recover_sgnet, restart_sgnet
 
 
 FULL_BACKUP_VERIFY_COMMAND = "backup.full.verify"
 SYSTEM_DISK_CLEANUP_COMMAND = "system.disk.cleanup.start"
+SGNET_ACTIONS = {"sgnet.inspect": inspect_sgnet, "sgnet.recover": recover_sgnet, "sgnet.restart": restart_sgnet}
 
 
 def create_app() -> Flask:
@@ -34,11 +36,27 @@ def create_app() -> Flask:
         allowed = sorted(
             set(list_allowed_commands())
             | {FULL_BACKUP_VERIFY_COMMAND, SYSTEM_DISK_CLEANUP_COMMAND}
+            | set(SGNET_ACTIONS)
         )
         return jsonify({"commands": allowed})
 
     @app.post("/commands/<path:command>")
     def run_command(command: str):
+        if command in SGNET_ACTIONS:
+            try:
+                data = SGNET_ACTIONS[command]()
+                return jsonify({
+                    "command": command, "status": "ok",
+                    "message": data.get("message", "SG-Net проверен"),
+                    "payload": data,
+                }), 200
+            except Exception as exc:
+                return jsonify({
+                    "command": command, "status": "error",
+                    "message": f"SG-Net: {exc if isinstance(exc, RuntimeError) else type(exc).__name__}",
+                    "payload": {},
+                }), 403
+
         if command == FULL_BACKUP_VERIFY_COMMAND:
             try:
                 payload = verify_uploaded_full_backup()
