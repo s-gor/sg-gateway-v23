@@ -81,7 +81,6 @@ from app.cascade.peer_state import (
 from app.config import load_config
 from app.cpu_activity import collect_cpu_activity
 from app.system_activity import collect_system_activity
-from app.sgnet_status import sgnet_status
 from app.connections.geoip_country import lookup_country_code
 from app.connections.service import list_connections
 from app.connections.settings import get_connection_settings, list_connection_settings, update_connection_settings
@@ -201,7 +200,7 @@ COUNTRY_NAMES = dict(COUNTRY_OPTIONS)
 
 
 # SG_GATEWAY_02206_AWG_ONLY_PROTOCOLS_V3
-_CLIENT_SUBSCRIPTION_SOURCES = {"mihomo", "anytls", "tuic", "sgnet"}
+_CLIENT_SUBSCRIPTION_SOURCES = {"mihomo", "anytls", "tuic"}
 
 
 def _prepare_client_protocols(values) -> list[str]:
@@ -1603,7 +1602,6 @@ def create_app() -> Flask:
             clients=list_clients(),
             xray_profiles=xray_profiles_overview(),
             tls=security_tls_overview(),
-            sgnet_ready=sgnet_status()["status"] == "ok",
         )
 
     @app.post("/clients")
@@ -1690,7 +1688,6 @@ def create_app() -> Flask:
             primary_view=primary_view,
             xray_profiles=xray_state,
             tls=security_tls_overview(),
-            sgnet_ready=sgnet_status()["status"] == "ok",
         )
 
     @app.post("/clients/<int:client_id>/edit")
@@ -2597,13 +2594,6 @@ def create_app() -> Flask:
         activity = collect_system_activity()
         activity["clients"] = client_activity_counts()
         return jsonify(activity)
-
-    @app.get("/api/sgnet/status")
-    def api_sgnet_status():
-        # Read-only health check. No credentials, config files or restart actions.
-        result = sgnet_status()
-        result["host"] = str(tls_overview().get("domain") or "")
-        return jsonify(result), 200 if result["status"] == "ok" else 503
 
     @app.get("/api/status")
     def api_status():
