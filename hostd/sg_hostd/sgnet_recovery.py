@@ -173,6 +173,8 @@ def recover_sgnet() -> dict:
             made.append(UNIT)
         if not _cmd("systemctl", "daemon-reload", timeout=12):
             raise RuntimeError("systemd daemon-reload не выполнен")
+        if not _cmd("systemctl", "enable", SERVICE, timeout=12):
+            raise RuntimeError("Не удалось включить автозапуск SG-Net")
     except Exception:
         for path in reversed(made):
             path.unlink(missing_ok=True)
