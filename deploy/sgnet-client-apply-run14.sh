@@ -38,6 +38,11 @@ test "$(cat "$ROOT/VERSION" 2>/dev/null)" = "0.1.0-023.05" || {
 PYVER="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
 case "$PYVER" in 3.12|3.14) ;; *) echo "[RUN14] Unsupported Python $PYVER"; exit 1 ;; esac
 
+# This patch depends on the TLS-ALPN probe introduced in RUN13.
+if ! PYTHONPATH="$ROOT/hostd:$ROOT" python3 -c 'from sg_hostd.sgnet_recovery import _tls_ready' >/dev/null 2>&1; then
+  echo "[RUN14] RUN13 SG-Net runtime readiness fix is required; install RUN13 first"
+  exit 1
+fi
 SRC_PY="$WORK/python$PYVER/hostd/sg_hostd/sgnet_runtime.pyc"
 SRC_SCRIPT="$WORK/assets/deploy/configure-panel-access.sh"
 DST_PY="$ROOT/hostd/sg_hostd/sgnet_runtime.pyc"
