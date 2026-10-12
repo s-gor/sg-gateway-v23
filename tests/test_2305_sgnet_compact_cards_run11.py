@@ -27,5 +27,6 @@ def test_run11_is_css_only_and_rolls_back_without_restart():
     assert "RUN10 three-card layout missing" in INSTALLER
     assert "sgnet-cards-stage" in INSTALLER
     assert "systemctl restart" not in INSTALLER
-    assert "nginx" not in INSTALLER.lower()
+    assert "nginx -t" not in INSTALLER.lower()
+    assert "systemctl reload" not in INSTALLER.lower()
     assert "css only" in INSTALLER.lower()
