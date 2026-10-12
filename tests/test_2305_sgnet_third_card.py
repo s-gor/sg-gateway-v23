@@ -65,8 +65,9 @@ def test_sgnet_does_not_fake_active_status_when_port_down(monkeypatch):
 
 
 def test_sgnet_status_api_is_read_only_and_protected_by_normal_panel_auth():
-    source = (ROOT / "app/main.py").read_text(encoding="utf-8")
-    assert '@app.get("/api/sgnet/status")' in source
-    assert "sgnet_status()" in source
-    assert "should_skip_auth(request.endpoint)" in source
-    assert "is_authenticated()" in source
+    main = (ROOT / "app/main.py").read_text(encoding="utf-8")
+    production = (ROOT / "app/production.py").read_text(encoding="utf-8")
+    assert '@app.get("/api/sgnet/status")' in production
+    assert "sgnet_status()" in production
+    assert "should_skip_auth(request.endpoint)" in main
+    assert "is_authenticated()" in main
