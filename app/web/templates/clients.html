@@ -180,6 +180,10 @@
       <label class="cv10-protocol {{ 'is-locked' if not tls.https_ready else '' }}"><input type="checkbox" name="protocols" value="anytls" {% if not tls.https_ready %}disabled{% endif %}><span><strong>AnyTLS</strong><small>{{ 'Отдельный TLS-профиль и QR' if tls.https_ready else 'Требуется HTTPS' }}</small></span></label>
       <label class="cv10-protocol {{ 'is-locked' if not tls.https_ready else '' }}"><input type="checkbox" name="protocols" value="tuic" {% if not tls.https_ready %}disabled{% endif %}><span><strong>TUIC v5</strong><small>{{ 'Отдельный QUIC/UDP-профиль и QR' if tls.https_ready else 'Требуется HTTPS' }}</small></span></label>
       <label class="cv10-protocol {{ 'is-locked' if not tls.https_ready else '' }}"><input type="checkbox" name="protocols" value="naiveproxy" {% if not tls.https_ready %}disabled{% endif %}><span><strong>NaiveProxy</strong><small>{{ 'HTTPS-прокси · отдельная ссылка' if tls.https_ready else 'Требуется HTTPS' }}</small></span></label>
+      <label class="cv10-protocol {{ 'is-locked' if not sgnet_ready else '' }}">
+        <input type="checkbox" name="protocols" value="sgnet" {% if not sgnet_ready %}disabled{% endif %}>
+        <span><strong>SG-Net</strong><small>{{ 'TLS 1.3 · отдельный ключ устройства' if sgnet_ready else 'Установите SG-Net addon' }}</small></span>
+      </label>
       <!-- SG_PROTOCOL_ORDER_END -->
     </fieldset>
     <label><span>Срок действия</span><input type="date" name="expires_at"><small>Пустое поле означает бессрочный доступ.</small></label>
