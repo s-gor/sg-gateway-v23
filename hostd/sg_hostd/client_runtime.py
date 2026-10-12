@@ -236,6 +236,13 @@ def _deployment_rows(engine: str, active_only: bool = True):
     """
     if active_only:
         where += " AND c.enabled = 1 AND d.enabled = 1"
+        if engine == "sgnet":
+            # Unlike the older cores, SG-Net authorizes persistent device IDs.
+            # Expired access must not remain in the isolated server allowlist.
+            where += (
+                " AND (c.expires_at IS NULL OR c.expires_at >= date('now'))"
+                " AND (d.expires_at IS NULL OR d.expires_at >= date('now'))"
+            )
 
     with connect() as connection:
         return connection.execute(
