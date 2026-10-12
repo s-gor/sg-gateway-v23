@@ -78,8 +78,8 @@ def test_run12_ui_and_installer_contract():
     page = (ROOT / "app/web/templates/connections.html").read_text()
     script = (ROOT / "deploy/sgnet-recovery-panel-run12.sh").read_text()
     assert "data-sgnet-repair-form" in panel
-    assert "sgnet_recover" in panel
-    assert "sgnet_restart" in page
+    assert "/connections/sgnet/recover" in panel
+    assert "/connections/sgnet/restart" in page
     assert "restart_required" in recovery
     assert 'systemctl", "daemon-reload"' in recovery
     assert 'systemctl", "restart", SERVICE' in recovery
