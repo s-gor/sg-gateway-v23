@@ -81,6 +81,7 @@ from app.cascade.peer_state import (
 from app.config import load_config
 from app.cpu_activity import collect_cpu_activity
 from app.system_activity import collect_system_activity
+from app.sgnet_status import sgnet_status
 from app.connections.geoip_country import lookup_country_code
 from app.connections.service import list_connections
 from app.connections.settings import get_connection_settings, list_connection_settings, update_connection_settings
@@ -2594,6 +2595,13 @@ def create_app() -> Flask:
         activity = collect_system_activity()
         activity["clients"] = client_activity_counts()
         return jsonify(activity)
+
+    @app.get("/api/sgnet/status")
+    def api_sgnet_status():
+        # Read-only health check. No credentials, config files or restart actions.
+        result = sgnet_status()
+        result["host"] = str(tls_overview().get("domain") or "")
+        return jsonify(result), 200 if result["status"] == "ok" else 503
 
     @app.get("/api/status")
     def api_status():
