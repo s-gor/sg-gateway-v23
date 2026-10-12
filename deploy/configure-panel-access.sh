@@ -19,7 +19,7 @@ PLACEHOLDER_SOURCE="$APP_ROOT/assets/placeholder/index.html"
 RESTART_SOURCE="$APP_ROOT/assets/placeholder/restarting.html"
 RENEW_HOOK="/etc/letsencrypt/renewal-hooks/deploy/reload-sg-gateway-nginx.sh"
 PANEL_USER="sg-gateway"; PANEL_GROUP="sg-gateway"
-XRAY_INTERNAL_PORT="10443"; XHTTP_REALITY_INTERNAL_PORT="10444"; TLS_EDGE_INTERNAL_PORT="10447"; PLACEHOLDER_TLS_INTERNAL_PORT="7444"; PLACEHOLDER_HTTP_INTERNAL_PORT="10446"; MIERU_TCP_INTERNAL_PORT="10448"; ANYTLS_TCP_INTERNAL_PORT="10449"; ANYTLS_ALPN="sg-anytls"
+XRAY_INTERNAL_PORT="10443"; XHTTP_REALITY_INTERNAL_PORT="10444"; TLS_EDGE_INTERNAL_PORT="10447"; PLACEHOLDER_TLS_INTERNAL_PORT="7444"; PLACEHOLDER_HTTP_INTERNAL_PORT="10446"; MIERU_TCP_INTERNAL_PORT="10448"; ANYTLS_TCP_INTERNAL_PORT="10449"; ANYTLS_ALPN="sg-anytls"; SGNET_TCP_INTERNAL_PORT="18443"; SGNET_ALPN="sg-net/1"
 SG_HTTPS_BACKUP_DIR=""
 SG_HTTPS_COMMITTED=0
 log(){ printf '[SG-Gateway HTTPS] %s\n' "$*"; }
@@ -165,6 +165,7 @@ map \$ssl_preread_protocol \$sg_gateway_protocol_backend {
 }
 map \$ssl_preread_alpn_protocols \$sg_gateway_443_backend {
     ~\b$ANYTLS_ALPN\b 127.0.0.1:$ANYTLS_TCP_INTERNAL_PORT;
+    ~\b$SGNET_ALPN\b 127.0.0.1:$SGNET_TCP_INTERNAL_PORT;
     default \$sg_gateway_protocol_backend;
 }
 server {
