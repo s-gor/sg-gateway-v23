@@ -2605,6 +2605,7 @@ map \$ssl_preread_protocol \$sg_gateway_protocol_backend {
 
 map \$ssl_preread_alpn_protocols \$sg_gateway_443_backend {
     ~\b${ANYTLS_ALPN}\b 127.0.0.1:${ANYTLS_PORT};
+    ~\bsg-net/1\b 127.0.0.1:18443;
     default \$sg_gateway_protocol_backend;
 }
 
