@@ -15,7 +15,12 @@ if [[ "$MODE" != "--verify-only" && "$EUID" -ne 0 ]]; then
   echo "[RUN11] Please run with sudo." >&2
   exit 1
 fi
-STAGE="$(mktemp -d /tmp/sgnet-cards-XXXXXXXX)"
+if [[ "$MODE" == "--verify-only" ]]; then
+  STAGE="$(mktemp -d)"
+else
+  install -d -m 0700 "$BACKUP_ROOT"
+  STAGE="$(mktemp -d "$BACKUP_ROOT/sgnet-cards-stage-XXXXXXXX")"
+fi
 trap 'rm -rf "$STAGE"' EXIT
 LINE="$(awk -v marker="$MARKER" '$0==marker {print NR+1;exit}' "$SELF")"
 [[ "$LINE" =~ ^[0-9]+$ ]] || { echo "[RUN11] No payload marker" >&2; exit 1; }
