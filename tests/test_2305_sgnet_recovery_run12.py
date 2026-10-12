@@ -137,3 +137,8 @@ def test_recovery_stages_new_files_without_restart_and_restores_autostart(monkey
     assert result["restarted"]
     assert not recovery.RESTART_MARKER.exists()
     assert recovery.inspect_sgnet()["ready"]
+
+
+def test_run12_installer_ends_before_self_extracting_payload():
+    script = (ROOT / "deploy/sgnet-recovery-panel-run12.sh").read_text(encoding="utf-8")
+    assert script.rstrip().endswith("exit 0  # Do not execute the appended self-extracting payload marker.")
