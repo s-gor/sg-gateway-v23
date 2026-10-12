@@ -1977,8 +1977,6 @@ def apply_changed_clients() -> dict[str, Any]:
             optional_results.extend(_apply_singbox())
         if "sgclient" in changed or changed & {"xray", "mihomo", "anytls", "tuic", "sgnet"}:
             optional_results.append(_apply_sgclient())
-        from sg_hostd.sgnet_runtime import apply_sgnet
-        critical_results.append(apply_sgnet())
 
         results = critical_results + optional_results
         _clear_successful_runtime_dirty(results)
@@ -2056,6 +2054,8 @@ def apply_all_clients() -> dict[str, Any]:
             _apply_awg31_runtime(),
             _apply_xray(),
         ]
+        from sg_hostd.sgnet_runtime import apply_sgnet
+        critical_results.append(apply_sgnet())
         optional_results = [
             _apply_mihomo(),
         ]
