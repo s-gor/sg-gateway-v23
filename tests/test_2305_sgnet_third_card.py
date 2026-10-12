@@ -37,15 +37,10 @@ def test_sgnet_card_has_real_status_and_working_refresh():
 
 
 def test_sgnet_service_ready_requires_service_and_listener(monkeypatch):
-    monkeypatch.setattr(sgnet_status.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0))
-
-    class Sock:
-        def __enter__(self):
-            return self
-        def __exit__(self, *a):
-            return False
-
-    monkeypatch.setattr(sgnet_status.socket, "create_connection", lambda addr, timeout: Sock())
+    monkeypatch.setattr(sgnet_status, "run_hostd_command", lambda *a, **k: SimpleNamespace(
+        status="ok", payload={"ready": True, "service_active": True,
+                              "port_listening": True, "needs_recovery": False,
+                              "config_valid": True}))
     result = sgnet_status.sgnet_status()
     assert result["status"] == "ok"
     assert result["service_active"] is True
@@ -53,11 +48,10 @@ def test_sgnet_service_ready_requires_service_and_listener(monkeypatch):
 
 
 def test_sgnet_does_not_fake_active_status_when_port_down(monkeypatch):
-    monkeypatch.setattr(sgnet_status.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0))
-    def reject(*args, **kwargs):
-        raise ConnectionRefusedError("closed")
-
-    monkeypatch.setattr(sgnet_status.socket, "create_connection", reject)
+    monkeypatch.setattr(sgnet_status, "run_hostd_command", lambda *a, **k: SimpleNamespace(
+        status="ok", payload={"ready": False, "service_active": True,
+                              "port_listening": False, "needs_recovery": False,
+                              "config_valid": True}))
     result = sgnet_status.sgnet_status()
     assert result["status"] == "unavailable"
     assert result["service_active"] is True
