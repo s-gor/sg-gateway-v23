@@ -357,6 +357,10 @@
           <input type="checkbox" name="protocols" value="naiveproxy" {% if not tls.https_ready %}disabled{% endif %}>
           <span><strong>NaiveProxy</strong><small>{{ 'Доступен' if tls.https_ready else 'Нужен HTTPS' }}</small></span>
         </label>
+        <label class="dv16-protocol {{ 'is-locked' if not sgnet_ready else '' }}">
+          <input type="checkbox" name="protocols" value="sgnet" {% if not sgnet_ready %}disabled{% endif %}>
+          <span><strong>SG-Net</strong><small>{{ 'TLS 1.3 · отдельный ключ устройства' if sgnet_ready else 'Установите SG-Net addon' }}</small></span>
+        </label>
       </fieldset>
     </details>
 
