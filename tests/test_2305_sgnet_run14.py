@@ -84,3 +84,13 @@ def test_run14_installer_never_restarts_sgnet_or_nginx():
     assert "systemctl restart nginx" not in installer
     assert "sgnet-before-run14" in installer
     assert "exit 0" in installer
+
+
+def test_full_installer_rebuilds_sgnet_route_and_run14_requires_run13():
+    install = (ROOT / "install.sh").read_text(encoding="utf-8")
+    assert r"~\bsg-net/1\b 127.0.0.1:18443;" in install
+    bootstrap = (ROOT / "deploy/install-core.sh").read_text(encoding="utf-8")
+    assert "configure-panel-access.sh" in bootstrap
+    assert "--mode stream-refresh" in bootstrap
+    run = (ROOT / "deploy/sgnet-client-apply-run14.sh").read_text(encoding="utf-8")
+    assert 'from sg_hostd.sgnet_recovery import _tls_ready' in run
