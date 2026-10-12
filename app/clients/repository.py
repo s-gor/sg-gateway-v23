@@ -23,8 +23,9 @@ SUPPORTED_ENGINES = (
     "anytls",
     "tuic",
     "sgclient",
+    "sgnet",
 )
-RUNTIME_ENGINES = ("amneziawg", "amneziawg3", "xray", "mihomo", "anytls", "tuic")
+RUNTIME_ENGINES = ("amneziawg", "amneziawg3", "xray", "mihomo", "anytls", "tuic", "sgnet")
 XRAY_PROFILE_TOKENS = {
     "xray_reality_tcp": "reality_tcp",
     "xray_xhttp_reality": "xhttp_reality",
@@ -32,7 +33,7 @@ XRAY_PROFILE_TOKENS = {
     "xray_hysteria2": "hysteria2",
 }
 DEFAULT_XRAY_PROFILES = ("reality_tcp", "xhttp_reality")
-TLS_PROTOCOL_TOKENS = {"xray_xhttp_tls", "xray_hysteria2", "anytls", "tuic"}
+TLS_PROTOCOL_TOKENS = {"xray_xhttp_tls", "xray_hysteria2", "anytls", "tuic", "sgnet"}
 
 
 @dataclass(frozen=True)
@@ -226,7 +227,11 @@ def _validate_access(engines: list[str], raw_tokens: list[str]) -> str | None:
     if TLS_PROTOCOL_TOKENS & set(raw_tokens):
         if not bool(tls_overview().get("https_ready")):
             return "TLS-протоколы требуют настроенного HTTPS в Security"
-    sources = {"xray", "mihomo", "anytls", "tuic"}
+    sources = {"xray", "mihomo", "anytls", "tuic", "sgnet"}
+    if "sgnet" in engines:
+        from app.sgnet_status import sgnet_status
+        if sgnet_status()["status"] != "ok":
+            return "SG-Net не установлен или служба недоступна"
     if "sgclient" in engines and not (sources & set(engines)):
         return "SG Client требует хотя бы один ссылочный протокол"
     return None
