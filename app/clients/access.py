@@ -445,6 +445,33 @@ def build_access_cards(
                 )
             )
 
+    sgnet = deployments.get("sgnet")
+    if sgnet is not None:
+        try:
+            ready = protocol_ready(client, "sgnet", device)
+            status = _status(client, device, sgnet, ready=ready)
+            export_url, qr_url = _urls(client, device, "sgnet")
+            json_url, _ = _urls(client, device, "sgnet-json")
+            cards.append(
+                AccessCard(
+                    kind="sgnet",
+                    title="SG-Net",
+                    status=status,
+                    description="TLS 1.3 · ALPN sg-net/1 · ключ отдельного устройства.",
+                    primary_action="Скачать SG-Net ссылку",
+                    export_url=export_url,
+                    qr_url=qr_url,
+                    payload=(
+                        build_protocol_export(client, "sgnet", device).body
+                        if status == "applied" else ""
+                    ),
+                    secondary_url=json_url,
+                    secondary_label="JSON · Windows",
+                )
+            )
+        except Exception as exc:
+            cards.append(_error_card(client, device, kind="sgnet", title="SG-Net", exc=exc))
+
     sgclient = deployments.get("sgclient")
     if sgclient is not None:
         try:
