@@ -53,7 +53,7 @@
       const ready = response.ok && payload.status === 'ok';
       state?.classList.toggle('success', ready);
       state?.classList.toggle('warning', !ready);
-      if (stateText) stateText.textContent = ready ? 'Работает' : (payload.needs_recovery ? 'Восстановить' : 'Не запущен');
+      if (stateText) stateText.textContent = ready ? 'Работает' : (payload.needs_recovery ? 'Восстановить' : (payload.restart_required ? 'Перезапуск' : 'Не запущен'));
       if (repair) repair.hidden = !payload.needs_recovery;
       if (host) host.textContent = payload.host || 'Домен не настроен';
       if (message) message.textContent = payload.message || 'Статус SG-Net неизвестен';
