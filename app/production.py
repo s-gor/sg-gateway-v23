@@ -9,7 +9,10 @@ install_naiveproxy()
 from app.clients.mieru_router_http import register_mieru_router_http
 from app.clients.router_subscription_http import register_router_subscription
 from app.clients.sg_subscription_http_v4 import register_sg_subscription
-from app.main import app
+from app.main import app, _CLIENT_SUBSCRIPTION_SOURCES
+from app.sgnet_status import sgnet_status
+from app.security.tls import overview as tls_overview
+from flask import jsonify, request
 from app.naiveproxy.http import register_naiveproxy_http
 from app.runtime_ui import runtime_engine_state
 from app.system_disk_cleanup_http import register_system_disk_cleanup
@@ -19,6 +22,25 @@ from app.xray.xmux_http import register_xmux_http
 @app.context_processor
 def _runtime_ui_helpers():
     return {"runtime_engine_state": runtime_engine_state}
+
+
+# Extend SG Client subscription sources without modifying the RUN08-frozen main.py.
+_CLIENT_SUBSCRIPTION_SOURCES.add("sgnet")
+
+
+@app.context_processor
+def _sgnet_client_readiness():
+    if request.endpoint in {"clients", "client_detail"}:
+        return {"sgnet_ready": sgnet_status()["status"] == "ok"}
+    return {}
+
+
+@app.get("/api/sgnet/status")
+def api_sgnet_status():
+    # Panel's existing before_request authentication also applies to this route.
+    state = sgnet_status()
+    state["host"] = str(tls_overview().get("domain") or "")
+    return jsonify(state), 200 if state["status"] == "ok" else 503
 
 
 register_sg_subscription(app)
