@@ -201,7 +201,7 @@ COUNTRY_NAMES = dict(COUNTRY_OPTIONS)
 
 
 # SG_GATEWAY_02206_AWG_ONLY_PROTOCOLS_V3
-_CLIENT_SUBSCRIPTION_SOURCES = {"mihomo", "anytls", "tuic"}
+_CLIENT_SUBSCRIPTION_SOURCES = {"mihomo", "anytls", "tuic", "sgnet"}
 
 
 def _prepare_client_protocols(values) -> list[str]:
@@ -1603,6 +1603,7 @@ def create_app() -> Flask:
             clients=list_clients(),
             xray_profiles=xray_profiles_overview(),
             tls=security_tls_overview(),
+            sgnet_ready=sgnet_status()["status"] == "ok",
         )
 
     @app.post("/clients")
@@ -1689,6 +1690,7 @@ def create_app() -> Flask:
             primary_view=primary_view,
             xray_profiles=xray_state,
             tls=security_tls_overview(),
+            sgnet_ready=sgnet_status()["status"] == "ok",
         )
 
     @app.post("/clients/<int:client_id>/edit")
