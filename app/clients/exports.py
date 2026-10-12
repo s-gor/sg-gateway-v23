@@ -198,7 +198,11 @@ def is_export_ready(
     # credential intact while suppressing exports for disabled Connections.
     if engine != "sgclient":
         try:
-            if engine in {"anytls", "tuic"}:
+            if engine == "sgnet":
+                from app.sgnet_status import sgnet_status
+                if sgnet_status()["status"] != "ok":
+                    return False
+            elif engine in {"anytls", "tuic"}:
                 # AnyTLS and TUIC v5 are sing-box subprofiles managed by the
                 # Mihomo Connection.  Their readiness flags live in
                 # mihomo.config_json; there are no standalone connection rows.
@@ -789,6 +793,49 @@ def build_tuic_link(client: Client, device: Device | None = None) -> ClientExpor
     )
 
 
+def build_sgnet_link(client: Client, device: Device | None = None) -> ClientExport:
+    """Canonical SG-Net link, distinct credentials per device."""
+    config = _deployment_config(client, "sgnet", device)
+    host = str(config.get("server") or "").rsplit(":", 1)[0]
+    device_id = str(config.get("device_id") or "")
+    secret = str(config.get("secret_base64") or "")
+    sni = str(config.get("server_name") or "")
+    body = ""
+    if host and device_id and secret and sni:
+        endpoint = format_host_port(host, 443)
+        query = urlencode({
+            "device_id": device_id,
+            "secret": secret,
+            "sni": sni,
+            "v": "1",
+        })
+        body = f"sgnet://{endpoint}?{query}#{quote(_label(client, device), safe='')}"
+    return ClientExport(
+        filename=f"sg-gateway-{_slug(client, device)}-sgnet.txt",
+        media_type="text/plain; charset=utf-8",
+        body=body,
+    )
+
+
+def build_sgnet_json(client: Client, device: Device | None = None) -> ClientExport:
+    config = _deployment_config(client, "sgnet", device)
+    body = ""
+    if all(config.get(key) for key in ("server", "server_name", "device_id", "secret_base64")):
+        payload = {
+            "listen": "127.0.0.1:10888",
+            "server": config["server"],
+            "server_name": config["server_name"],
+            "device_id": config["device_id"],
+            "secret_base64": config["secret_base64"],
+        }
+        body = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    return ClientExport(
+        filename=f"sg-gateway-{_slug(client, device)}-sgnet.json",
+        media_type="application/json; charset=utf-8",
+        body=body,
+    )
+
+
 def protocol_engine(kind: str) -> str:
     return {
         "amneziawg": "amneziawg",
@@ -805,6 +852,8 @@ def protocol_engine(kind: str) -> str:
         "mihomo": "mihomo",
         "anytls": "anytls",
         "tuic": "tuic",
+        "sgnet": "sgnet",
+        "sgnet-json": "sgnet",
         "subscription": "sgclient",
     }.get(kind, "")
 
@@ -829,12 +878,14 @@ def build_protocol_export(
         "mihomo": build_mihomo_yaml,
         "anytls": build_anytls_link,
         "tuic": build_tuic_link,
+        "sgnet": build_sgnet_link,
+        "sgnet-json": build_sgnet_json,
         "subscription": build_subscription,
     }
     builder = builders.get(kind)
     if builder is None:
         return ClientExport("", "text/plain; charset=utf-8", "")
-    if kind in {"amneziawg", "amneziawg3", "amneziawg31", "amneziawg31-uri"}:
+    if kind in {"amneziawg", "amneziawg3", "amneziawg31", "amneziawg31-uri", "sgnet", "sgnet-json"}:
         if not protocol_ready(client, kind, device):
             return ClientExport("", "text/plain; charset=utf-8", "")
     return builder(client, device)
