@@ -105,12 +105,26 @@ def build_engine_config(
             "client_name": access_name,
             "format": "base64-links-v2",
             "subscription_token": secrets.token_urlsafe(32),
-            "sources": ["xray", "mihomo", "anytls", "tuic"],
+            "sources": ["xray", "mihomo", "anytls", "tuic", "sgnet"],
         }
         return (
             f"sgclient-{access_id}",
             json.dumps(payload, ensure_ascii=False, sort_keys=True),
         )
+
+    if engine == "sgnet":
+        host, server_name = _tls_endpoint()
+        device_id = f"sggw-{access_id}"
+        secret = __import__("base64").b64encode(secrets.token_bytes(32)).decode("ascii")
+        payload = {
+            "client_name": access_name,
+            "device_id": device_id,
+            "secret_base64": secret,
+            "server": f"{host}:443",
+            "server_name": server_name,
+            "alpn": "sg-net/1",
+        }
+        return device_id, json.dumps(payload, ensure_ascii=False, sort_keys=True)
 
     if engine == "amneziawg":
         settings = get_connection_settings(engine)
