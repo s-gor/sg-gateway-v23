@@ -13,6 +13,9 @@ SG_SUBSCRIPTION_VERSION = 1
 SG_ROUTER_SUBSCRIPTION_FORMAT = "sg-router-subscription"
 SG_ROUTER_SUBSCRIPTION_VERSION = 1
 
+# SG-Net is an additive extension. Keep the frozen v1 canonical profile set unchanged.
+_SGNET_PROFILE_SPEC = ("sgnet", "sgnet", "sgnet", "SG-Net", "sgnet", "uri")
+
 _PROFILE_SPECS = (
     ("xray_reality_tcp", "xray_reality_tcp", "xray-reality-tcp", "VLESS Reality TCP", "vless", "uri"),
     ("xray_xhttp_reality", "xray_xhttp_reality", "xray-xhttp-reality", "VLESS XHTTP Reality", "vless", "uri"),
@@ -25,7 +28,6 @@ _PROFILE_SPECS = (
     ("anytls", "anytls", "anytls", "AnyTLS", "anytls", "uri"),
     ("tuic", "tuic", "tuic", "TUIC v5", "tuic", "uri"),
     ("naiveproxy", "naiveproxy", "naiveproxy", "NaiveProxy", "naiveproxy", "uri"),
-    ("sgnet", "sgnet", "sgnet", "SG-Net", "sgnet", "uri"),
 )
 
 _COMPATIBLE_PROFILE_IDS = (
@@ -148,7 +150,7 @@ def build_sg_subscription_document(client: Client) -> dict:
     for device in list_devices(client.id):
         assigned = set(device_access_tokens(device.id))
         profiles = []
-        for spec in _PROFILE_SPECS:
+        for spec in (*_PROFILE_SPECS, *([_SGNET_PROFILE_SPEC] if "sgnet" in assigned else [])):
             if spec[1] not in assigned:
                 continue
             profile = _profile_entry(client, device, spec)
