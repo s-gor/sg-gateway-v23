@@ -1982,7 +1982,9 @@ def apply_changed_clients() -> dict[str, Any]:
             optional_results.append(_apply_mihomo())
         if changed & {"anytls", "tuic"}:
             optional_results.extend(_apply_singbox())
-        if "sgclient" in changed or changed & {"xray", "mihomo", "anytls", "tuic", "sgnet"}:
+        if "sgclient" in changed or changed & {"xray", "mihomo", "anytls", "tuic"}:
+            optional_results.append(_apply_sgclient())
+        elif "sgnet" in changed:
             optional_results.append(_apply_sgclient())
 
         results = critical_results + optional_results
