@@ -8,6 +8,7 @@ import pwd
 import socket
 import ssl
 import subprocess
+import time
 from pathlib import Path
 
 SERVICE = "sg-gateway-sgnet.service"
@@ -184,15 +185,34 @@ def recover_sgnet() -> dict:
             "message": "Файлы SG-Net восстановлены. Перезапустите SG-Net через Runtime. Старые тестовые ключи без резервной копии утрачены."}
 
 
+def _tls_ready() -> bool:
+    """Proof of real SG-Net TLS 1.3 + ALPN, not just an open TCP socket."""
+    try:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE  # Loopback-only liveness; cert checked during recovery.
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+        ctx.set_alpn_protocols(["sg-net/1"])
+        with socket.create_connection(LISTEN, timeout=1) as plain:
+            with ctx.wrap_socket(plain, server_hostname=DOMAIN) as tls:
+                return tls.version() == "TLSv1.3" and tls.selected_alpn_protocol() == "sg-net/1"
+    except (OSError, ssl.SSLError):
+        return False
+
+
 def restart_sgnet() -> dict:
-    """No restart is allowed while unit/config/certificates are missing."""
+    """Wait for real TLS readiness after systemd returns, then clear the marker."""
     state = inspect_sgnet()
     if not all((state["config_valid"], state["unit_present"], state["binary_present"])):
         raise RuntimeError("Перезапуск заблокирован: сначала восстановите файлы SG-Net")
     if not _cmd("systemctl", "restart", SERVICE, timeout=20):
         raise RuntimeError("Ошибка перезапуска SG-Net: проверьте журнал службы")
-    after = inspect_sgnet()
-    if not after["service_active"] or not after["port_listening"]:
-        raise RuntimeError("После перезапуска SG-Net не отвечает на 18443")
-    RESTART_MARKER.unlink(missing_ok=True)
-    return {"restarted": True, "message": "SG-Net runtime перезапущен"}
+    # systemd may return before the Go listener is accepting TLS handshakes.
+    # Don't use an immediate is-active check; it races and can hang briefly.
+    end = time.monotonic() + 25
+    while time.monotonic() < end:
+        if _tls_ready():
+            RESTART_MARKER.unlink(missing_ok=True)
+            return {"restarted": True, "message": "SG-Net runtime перезапущен; TLS 1.3 и ALPN sg-net/1 готовы"}
+        time.sleep(0.5)
+    raise RuntimeError("SG-Net не подтвердил готовность TLS 1.3 / ALPN sg-net/1 за 25 секунд")
