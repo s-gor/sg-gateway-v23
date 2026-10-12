@@ -71,3 +71,12 @@ def test_sgnet_status_api_is_read_only_and_protected_by_normal_panel_auth():
     assert "sgnet_status()" in production
     assert "should_skip_auth(request.endpoint)" in main
     assert "is_authenticated()" in main
+
+
+def test_run09_health_probe_checks_internal_http_backend_and_panel_identity():
+    # 63443 is TLS-only. RUN09 must probe Waitress's HTTP listener instead.
+    source = (ROOT / "deploy/sgnet-panel-patch.sh").read_text(encoding="utf-8")
+    assert "http://127.0.0.1:18080/health" in source
+    assert "http://127.0.0.1:63443/health" not in source
+    assert 'x.get("service")=="sg-gateway-panel"' in source
+    assert 'x.get("status")=="ok"' in source
