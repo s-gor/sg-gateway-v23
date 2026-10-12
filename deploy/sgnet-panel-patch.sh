@@ -96,7 +96,7 @@ healthy=0
 for attempt in $(seq 1 15); do
   if systemctl is-active --quiet sg-hostd.service \
     && systemctl is-active --quiet sg-gateway.service \
-    && curl -fsS --max-time 2 http://127.0.0.1:63443/health >/dev/null; then
+    && curl -fsS --max-time 3 http://127.0.0.1:18080/health 2>/dev/null | python3 -c 'import json,sys; x=json.load(sys.stdin); sys.exit(0 if x.get("service")=="sg-gateway-panel" and x.get("status")=="ok" else 1)'; then
     healthy=1
     break
   fi
