@@ -1,0 +1,68 @@
+name: SG-Gateway 23.05 RUN13 SG-Net startup readiness
+
+on:
+  push:
+    branches: [fix/2305-run13-sgnet-startup-wait-20261012]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run13:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install test environment
+        run: |
+          python3.12 -m pip install -r requirements-dev.txt
+          python3.12 -m playwright install --with-deps chromium
+      - name: Full suite including SG-Net restart regression
+        env:
+          PYTHONPATH: hostd:.
+        run: python3.12 -m pytest -q tests
+      - name: Build self-extracting RUN13
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for ver in 3.12 3.14; do
+            VER="$ver" "python$ver" - <<'PY'
+          import os,py_compile
+          from pathlib import Path
+          v=os.environ['VER']
+          inp='hostd/sg_hostd/sgnet_recovery.py'
+          out=Path('dist/run13/python'+v)/(inp+'c')
+          out.parent.mkdir(parents=True,exist_ok=True)
+          py_compile.compile(inp,cfile=str(out),dfile='/opt/sg-gateway/'+inp,doraise=True,
+                             invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+          PY
+          done
+          name=13-SG-Gateway-023.05-SGNET-RUNTIME-STARTUP-FIX.run
+          tar -C dist/run13 -czf dist/run13-payload.tar.gz .
+          digest=$(sha256sum dist/run13-payload.tar.gz | cut -d' ' -f1)
+          sed "s/@PAYLOAD_SHA256@/$digest/" deploy/sgnet-runtime-grace-run13.sh > dist/run13-header
+          printf '\n__SG_RUN13_PAYLOAD__\n' >> dist/run13-header
+          cat dist/run13-header dist/run13-payload.tar.gz > "dist/$name"
+          chmod 0755 "dist/$name"
+          bash "dist/$name" --verify-only
+          awk '$0=="__SG_RUN13_PAYLOAD__"{exit}{print}' "dist/$name" | bash -n
+          sha256sum "dist/$name" > dist/SHA256SUMS
+      - name: Release standalone RUN13
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          sha=$(git rev-parse --short=12 HEAD)
+          gh release create "sg-gateway-2305-sgnet-run13-$sha" \
+            --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
+            --title "13 SG-Gateway 23.05 SG-Net runtime startup wait fix" \
+            --notes "1487+ tests; updates only sg_hostd.sgnet_recovery pyc, waits for TLS 1.3 ALPN sg-net/1 for 25s before declaring restart success. Does not itself restart SG-Net, Nginx, or other protocols. Contains rollback backup." \
+            dist/13-SG-Gateway-023.05-SGNET-RUNTIME-STARTUP-FIX.run \
+            dist/SHA256SUMS
