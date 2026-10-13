@@ -1313,7 +1313,8 @@ verify_vendor_core_set() {
     "$AWG_TOOLS_VENDOR_FILE" \
     "$AWG_KMOD_VENDOR_FILE" \
     "$AWG3_TOOLS_VENDOR_FILE" \
-    "$AWG3_GO_VENDOR_FILE"; do
+    "$AWG3_GO_VENDOR_FILE" \
+    "sgnet-server-linux-amd64"; do
     [[ -s "$VENDOR_CORES_DIR/$required" ]] || {
       echo "Vendor core file missing or empty: $required" >&2
       return 1
@@ -1331,7 +1332,7 @@ verify_vendor_core_set() {
   tar -tzf "$VENDOR_CORES_DIR/$AWG_KMOD_VENDOR_FILE" >/dev/null
   tar -tzf "$VENDOR_CORES_DIR/$AWG3_TOOLS_VENDOR_FILE" >/dev/null
   test -s "$VENDOR_CORES_DIR/$AWG3_GO_VENDOR_FILE"
-  echo "[SG-Gateway] Vendor core set: OK (8/8, linux/amd64)"
+  echo "[SG-Gateway] Vendor core set: OK (9/9, linux/amd64)"
 }
 
 install_xray_from_vendor() {
