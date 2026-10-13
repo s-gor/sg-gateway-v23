@@ -1,5 +1,5 @@
 {
-  "build": "STABLE-02301",
+  "build": "2306-SGNET-VMWARE-CLEAN",
   "channel": "stable-02301",
   "client_access_model": {
     "hysteria_auth_per_device": true,
