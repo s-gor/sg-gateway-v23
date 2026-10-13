@@ -263,7 +263,7 @@ def test_cascade_action_buttons_share_one_visual_contract_and_version_is_2305():
     assert "height:42px" in css
     assert "font-size:13px!important" in css
     assert "font-weight:600!important" in css
-    assert version == "0.1.0-023.05"
+    assert version == "0.1.0-023.06"
 
 
 def test_cascade_file_and_import_buttons_have_identical_typography_and_order():
