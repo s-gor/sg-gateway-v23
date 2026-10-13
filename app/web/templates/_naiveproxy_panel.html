@@ -17,7 +17,10 @@
       <strong data-naive-host>—</strong>
       <span class="xps2-naiveproxy-message" data-naive-message aria-live="polite"></span>
     </div>
-    <button class="button primary" type="button" data-naive-submit hidden>Применить повторно</button>
+    <details class="naiveproxy-manual-actions" data-naive-actions>
+      <summary>Дополнительно</summary>
+      <button class="button" type="button" data-naive-submit>Применить повторно</button>
+    </details>
   </div>
 
   <style>
@@ -32,7 +35,9 @@
     gap: 3px;
     min-width: 0;
   }
-  #sg-naiveproxy-settings [data-naive-submit][hidden] { display: none !important; }
+  #sg-naiveproxy-settings .naiveproxy-manual-actions { flex: 0 0 auto; text-align: right; }
+  #sg-naiveproxy-settings .naiveproxy-manual-actions summary { cursor: pointer; font-size: 12px; color: #9eb6cd; }
+  #sg-naiveproxy-settings .naiveproxy-manual-actions .button { margin-top: 8px; }
   #sg-naiveproxy-settings [data-naive-submit] {
     flex: 0 0 auto;
   }
@@ -49,6 +54,7 @@
   const stateText = state?.querySelector('b');
   const message = root.querySelector('[data-naive-message]');
   const submit = root.querySelector('[data-naive-submit]');
+  const actions = root.querySelector('[data-naive-actions]');
   let activePort = 8447;
 
   const setMessage = (text, error = false) => {
@@ -76,8 +82,8 @@
     if (host) host.textContent = domain || 'HTTPS не настроен';
     const healthy = response.ok && payload.status === 'ok' && runtime.ok === true;
     paintState(healthy, healthy ? 'Работает' : 'Не настроен');
-    // No retry control while the backend is healthy; manual apply remains available on failure.
-    if (submit) submit.hidden = healthy;
+    // Keep manual reapply accessible but collapsed when the service is healthy.
+    if (actions) actions.open = !healthy;
     return payload;
   };
 
@@ -108,7 +114,7 @@
   });
 
   load().catch(error => {
-    if (submit) submit.hidden = false;
+    if (actions) actions.open = true;
     paintState(false, 'Недоступен');
     setMessage(error.message || 'Статус недоступен', true);
   });
