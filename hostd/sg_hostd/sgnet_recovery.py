@@ -22,6 +22,25 @@ DOMAIN = "dc1.casacam.net"
 CERT = Path("/etc/letsencrypt/live") / DOMAIN / "fullchain.pem"
 KEY = Path("/etc/letsencrypt/live") / DOMAIN / "privkey.pem"
 LISTEN = ("127.0.0.1", 18443)
+TLS_STATE = Path("/var/lib/sg-gateway/security/tls-state.json")
+
+def _effective_tls_files():
+    """Resolve the actual server domain; do not assume the Google hostname on VMware."""
+    try:
+        state = json.loads(TLS_STATE.read_text(encoding="utf-8"))
+        domain = str(state.get("domain") or "")
+        if state.get("https_ready") and domain:
+            from re import fullmatch
+            if not fullmatch(r"[A-Za-z0-9.-]+", domain):
+                raise RuntimeError("Недопустимое имя домена SG-Net")
+            return (domain, Path("/etc/letsencrypt/live") / domain / "fullchain.pem",
+                    Path("/etc/letsencrypt/live") / domain / "privkey.pem")
+    except (OSError, ValueError, TypeError):
+        pass
+    # Retain existing test and legacy recovery compatibility. On a new
+    # VMware host, missing files are rejected rather than generating keys.
+    return DOMAIN, CERT, KEY
+
 
 UNIT_BODY = """[Unit]
 Description=SG-Net isolated server for SG-Gateway (TLS 1.3 / ALPN sg-net/1)
@@ -124,10 +143,11 @@ def recover_sgnet() -> dict:
         raise RuntimeError("Бинарный файл SG-Net отсутствует")
     if not STREAM.is_file() or "sg-net/1" not in STREAM.read_text(encoding="utf-8"):
         raise RuntimeError("Маршрут SG-Net ALPN в Nginx не найден")
-    if not CERT.is_file() or not KEY.is_file():
+    domain, cert, key = _effective_tls_files()
+    if not cert.is_file() or not key.is_file():
         raise RuntimeError("Сертификат SG-Net не найден: проверьте Security")
     try:
-        ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(str(CERT), str(KEY))
+        ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(str(cert), str(key))
     except (OSError, ssl.SSLError) as exc:
         raise RuntimeError("Сертификат и ключ SG-Net несовместимы") from exc
     try:
@@ -156,8 +176,8 @@ def recover_sgnet() -> dict:
         TLS_DIR.mkdir(mode=0o750, exist_ok=True)
         os.chown(TLS_DIR, 0, sgnet.pw_gid)
         os.chmod(TLS_DIR, 0o750)
-        for src, dest, mode in ((CERT, TLS_DIR / "fullchain.pem", 0o644),
-                                (KEY, TLS_DIR / "privkey.pem", 0o640)):
+        for src, dest, mode in ((cert, TLS_DIR / "fullchain.pem", 0o644),
+                                (key, TLS_DIR / "privkey.pem", 0o640)):
             if not dest.exists():
                 _exclusive_write(dest, src.read_bytes(), mode, sgnet.pw_gid)
                 made.append(dest)
@@ -194,7 +214,7 @@ def _tls_ready() -> bool:
         ctx.minimum_version = ssl.TLSVersion.TLSv1_3
         ctx.set_alpn_protocols(["sg-net/1"])
         with socket.create_connection(LISTEN, timeout=1) as plain:
-            with ctx.wrap_socket(plain, server_hostname=DOMAIN) as tls:
+            with ctx.wrap_socket(plain, server_hostname=_effective_tls_files()[0]) as tls:
                 return tls.version() == "TLSv1.3" and tls.selected_alpn_protocol() == "sg-net/1"
     except (OSError, ssl.SSLError):
         return False
