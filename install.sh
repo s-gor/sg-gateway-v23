@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-VERSION="0.1.0-023.05"
-INSTALLER_BUILD="02305-full-clean-dual-stack"
+VERSION="0.1.0-023.06"
+INSTALLER_BUILD="02306-full-clean-sgnet-loopback"
 SOURCE_DIR="${SG_GATEWAY_SOURCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
 INSTALL_TMP_ROOT="${SG_GATEWAY_INSTALL_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"
 PREFIX="/opt/sg-gateway"
 CONFIG_DIR="/etc/sg-gateway"
 DATA_DIR="/var/lib/sg-gateway"
 LOG_DIR="/var/log/sg-gateway"
-INSTALL_LOG="/var/log/sg-gateway-installer-02305.log"
+INSTALL_LOG="/var/log/sg-gateway-installer-02306.log"
 BACKUP_ROOT="/root/sg-gateway-backups"
-RESUME_FILE="/root/sg-gateway-02305-installer-resume.env"
+RESUME_FILE="/root/sg-gateway-02306-installer-resume.env"
 MIHOMO_VERSION="v1.19.29"
 SING_BOX_VERSION="1.13.14"
 WGCF_CLI_VERSION="v0.3.6"
@@ -70,7 +70,7 @@ YELLOW=$'\033[1;33m'
 CYAN=$'\033[1;36m'
 RESET=$'\033[0m'
 
-TOTAL_STAGES=22
+TOTAL_STAGES=23
 CURRENT_STAGE="0"
 CURRENT_LABEL="Подготовка"
 PANEL_PORT=""
@@ -145,6 +145,9 @@ MANAGED_PATHS=(
   etc/systemd/system/xray.service.d
   etc/systemd/system/xray@.service
   etc/systemd/system/xray@.service.d
+  etc/systemd/system/sg-gateway-sgnet.service
+  etc/sg-gateway/sgnet
+  usr/local/lib/sg-gateway/sgnet-server
   etc/amnezia/amneziawg
   etc/sysctl.d/99-sg-gateway.conf
 )
@@ -3290,7 +3293,7 @@ MANAGED_PATHS+=(
 
 create_backup() {
   install -d -m 0700 "$BACKUP_ROOT"
-  [[ -n "$BACKUP_DIR" ]] || BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02305"
+  [[ -n "$BACKUP_DIR" ]] || BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02306"
   install -d -m 0700 "$BACKUP_DIR"
 
   local existing=()
@@ -3309,7 +3312,7 @@ create_backup() {
     sg-hostd.service xray.service mihomo.service \
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service \
     sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service \
-    sg-gateway.service nginx.service; do
+    sg-gateway-sgnet.service sg-gateway.service nginx.service; do
     active=0
     enabled=0
     systemctl is-active --quiet "$service" && active=1 || true
@@ -3361,7 +3364,7 @@ restore_backup() {
     sg-hostd.service xray.service mihomo.service
     sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service
     sg-gateway-singbox.service sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-naiveproxy.service sg-gateway-udp-edge.service
-    sg-gateway.service nginx.service
+    sg-gateway-sgnet.service sg-gateway.service nginx.service
   )
 
   for service in "${services[@]}"; do
@@ -3438,7 +3441,7 @@ stage_prepare_install_context() {
 
   AWG_PORT="$DEFAULT_AWG_PORT"
   AWG3_PORT="$DEFAULT_AWG3_PORT"
-  BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02305"
+  BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-before-sg-gateway-02306"
 }
 
 stage_vendor_media_contract() {
@@ -3761,6 +3764,14 @@ PYNAIVECOMMANDS
   fi
 }
 
+stage_sgnet_2306() {
+  local packaged="$SOURCE_DIR/vendor/cores/sgnet-server-linux-amd64"
+  [[ -s "$packaged" ]] || { echo "[23.06 SG-Net] bundled runtime missing" >&2; return 1; }
+  SGNET_SERVER_BINARY="$packaged" bash "$SOURCE_DIR/deploy/sgnet-2306-bootstrap.sh" --prepare
+  [[ -x /usr/local/lib/sg-gateway/sgnet-server ]]
+  [[ -f /etc/systemd/system/sg-gateway-sgnet.service ]]
+}
+
 stage_final_contract() {
   enforce_full_sg_permissions
   verify_full_sg_permissions
@@ -3801,7 +3812,7 @@ main() {
   prepare_log
   export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8
 
-  printf '\n%s[SG-Gateway]%s Запускаю полный мастер SG-Gateway 0.1.0-023.05 · 22 этапа\n' "$CYAN" "$RESET"
+  printf '\n%s[SG-Gateway]%s Запускаю полный мастер SG-Gateway 0.1.0-023.06 · 23 этапа\n' "$CYAN" "$RESET"
   printf '[SG-Gateway] Технический журнал: %s\n' "$INSTALL_LOG"
   printf '[SG-Gateway] Повторный запуск выполняется на этом же Server. Домен не обязателен.\n\n'
 
@@ -3826,7 +3837,8 @@ main() {
   run_stage 19 "Запуск панели" stage9_start_panel
   run_stage 20 "Проверка Nginx и служб" stage9_verify_nginx
   run_stage 21 "Проверка NaiveProxy" verify_naiveproxy_install_contract
-  run_stage 22 "Финальный контракт 22.08" stage_final_contract
+  run_stage 22 "Финальный контракт панели" stage_final_contract
+  run_stage 23 "SG-Net TLS/ALPN · локальный 18443" stage_sgnet_2306
 
   # Optional host TCP optimization, after all critical install stages.
   # Unsupported kernels must not make a successful install fail.
@@ -3855,7 +3867,7 @@ main() {
   else
     printf '%s[SG-Gateway] SG-Gateway успешно установлен%s\n' "$GREEN" "$RESET"
   fi
-  printf '%s[SG-Gateway] 22/22 · NaiveProxy включён в основной мастер%s\n' "$GREEN" "$RESET"
+  printf '%s[SG-Gateway] 23/23 · SG-Net подготовлен для общего TCP 443%s\n' "$GREEN" "$RESET"
   printf '%s[SG-Gateway] ============================================================%s\n' "$GREEN" "$RESET"
   printf '[SG-Gateway] Имя сервера:  %s\n' "$SERVER_NAME"
   printf '[SG-Gateway] Страна:       %s\n' "${COUNTRY_CODE^^}"
