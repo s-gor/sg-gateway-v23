@@ -18,8 +18,11 @@
       <strong data-sgnet-host>—</strong>
       <span class="sgnet-status-message" data-sgnet-message aria-live="polite"></span>
     </div>
-    <button class="button primary" type="button" data-sgnet-check>Проверить</button>
+    <button class="button primary" type="button" data-sgnet-check hidden>Повторить диагностику</button>
   </div>
+  <style>
+    #sgnet-settings [data-sgnet-check][hidden] { display: none !important; }
+  </style>
   <form method="post" action="/connections/sgnet/recover" data-sgnet-repair-form hidden>
     <button class="button" type="submit"
             data-sg-confirm="Создать заново отсутствующий server.json и файл службы SG-Net? Старый тестовый ключ без копии восстановить нельзя. Текущий процесс не будет перезапущен до отдельного подтверждения в Runtime."
@@ -55,10 +58,13 @@
       state?.classList.toggle('warning', !ready);
       if (stateText) stateText.textContent = ready ? 'Работает' : (payload.needs_recovery ? 'Восстановить' : (payload.restart_required ? 'Перезапуск' : 'Не запущен'));
       if (repair) repair.hidden = !payload.needs_recovery;
+      // Healthy service is already checked on page load. Avoid a redundant action.
+      if (button) button.hidden = ready;
       if (host) host.textContent = payload.host || 'Домен не настроен';
       if (message) message.textContent = payload.message || 'Статус SG-Net неизвестен';
     } catch (error) {
       if (repair) repair.hidden = true;
+      if (button) button.hidden = false;
       state?.classList.remove('success');
       state?.classList.add('warning');
       if (stateText) stateText.textContent = 'Нет данных';
