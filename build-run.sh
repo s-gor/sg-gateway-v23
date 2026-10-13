@@ -57,6 +57,19 @@ fi
 [[ "$(tr -d '[:space:]' < "$STAGE/VERSION")" == "$VERSION" ]] || { echo "[SG-Gateway Build] VERSION mismatch" >&2; exit 1; }
 [[ "$(tr -d '\r\n' < "$STAGE/BUILD-ID")" == "$BUILD_ID" ]] || { echo "[SG-Gateway Build] BUILD-ID mismatch" >&2; exit 1; }
 (cd "$STAGE" && sha256sum -c SOURCE-SHA256SUMS >/dev/null)
+# SG-Gateway 23.06: compile SG-Net/1 from the pinned local source snapshot.
+# This is build-time only: the distributed RUN contains the executable, not Go sources.
+command -v go >/dev/null || { echo "[SG-Gateway Build] Go 1.25 required for SG-Net" >&2; exit 1; }
+[[ -f "$STAGE/vendor/sgnet-source/go.mod" ]] || { echo "[SG-Gateway Build] pinned SG-Net source missing" >&2; exit 1; }
+(
+  cd "$STAGE/vendor/sgnet-source"
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOTOOLCHAIN=local \
+    go build -trimpath -ldflags="-s -w" \
+    -o "$STAGE/vendor/cores/sgnet-server-linux-amd64" ./cmd/sgnet-server
+)
+file "$STAGE/vendor/cores/sgnet-server-linux-amd64" | grep -Fq 'ELF 64-bit'
+(cd "$STAGE/vendor/cores"; sha256sum sgnet-server-linux-amd64 >> SHA256SUMS)
+rm -rf "$STAGE/vendor/sgnet-source"
 if [[ -f "$STAGE/vendor/cores/SHA256SUMS" ]]; then
   (cd "$STAGE/vendor/cores" && sha256sum -c SHA256SUMS >/dev/null)
 fi
