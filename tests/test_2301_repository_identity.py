@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_2305_working_version_keeps_2301_stable_base():
     assert (ROOT / "VERSION").read_text().strip() == "0.1.0-023.06"
     assert (ROOT / "DEVELOPMENT-VERSION").read_text().strip() == "0.1.0-023.01"
-    assert (ROOT / "BUILD-ID").read_text().strip() == "STABLE-02301"
+    assert (ROOT / "BUILD-ID").read_text().strip() == "2306-SGNET-VMWARE-CLEAN"
 
 
 def test_active_commands_use_v23_only():
