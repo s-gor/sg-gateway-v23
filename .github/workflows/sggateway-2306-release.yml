@@ -18,6 +18,10 @@ on:
       - vendor/sgnet-source/**
   workflow_dispatch:
 
+concurrency:
+  group: sg-gateway-2306-full-release
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
