@@ -3828,6 +3828,14 @@ main() {
   run_stage 21 "Проверка NaiveProxy" verify_naiveproxy_install_contract
   run_stage 22 "Финальный контракт 22.08" stage_final_contract
 
+  # Optional host TCP optimization, after all critical install stages.
+  # Unsupported kernels must not make a successful install fail.
+  if [[ -f "$SOURCE_DIR/scripts/enable-bbr-default.sh" ]]; then
+    if ! bash "$SOURCE_DIR/scripts/enable-bbr-default.sh"; then
+      printf '[SG-Gateway] WARNING: BBR setup failed; installation remains successful.\\n' >&2
+    fi
+  fi
+
   INSTALL_SUCCESS=1
   sanitize_installer_log_file
   rm -f "$INSTALL_TMP_ROOT"/sg-gateway-installer-output.* "$INSTALL_TMP_ROOT"/sg-gateway-installer-log.* 2>/dev/null || true
