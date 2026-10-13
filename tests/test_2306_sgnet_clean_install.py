@@ -23,7 +23,7 @@ def test_sgnet_staged_without_temporary_public_port():
     assert "127.0.0.1:18443" in script
     assert "sg-net/1" in script
     assert "tls-state.json" in script
-    assert "if [[ -z \\"$domain\\" ]]" in script
+    assert 'if [[ -z "$domain" ]]' in script
     assert "systemctl enable" in script
     assert "listen 0.0.0.0" not in script
     assert "listen :18443" not in script
