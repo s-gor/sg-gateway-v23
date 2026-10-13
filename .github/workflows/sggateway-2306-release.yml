@@ -85,8 +85,8 @@ jobs:
       - name: Produce protected complete offline RUN
         shell: bash
         env:
-          SG_GATEWAY_PYTHON_312: ${{ steps.py312.outputs.python-path }
-          SG_GATEWAY_PYTHON_314: ${{ steps.py314.outputs.python-path }
+          SG_GATEWAY_PYTHON_312: ${{ steps.py312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.py314.outputs.python-path }}
         run: |
           set -Eeuo pipefail
           bash ./build-run.sh
@@ -109,7 +109,7 @@ jobs:
       - name: Publish 23.06 development release
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }
+          GH_TOKEN: ${{ github.token }}
         run: |
           short="$(git rev-parse --short=12 HEAD)"
           gh release create "sg-gateway-2306-vmware-$short" \
