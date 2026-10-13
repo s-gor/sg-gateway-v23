@@ -11,13 +11,13 @@ def _master() -> str:
 
 def test_master_exposes_exactly_22_numbered_stages():
     source = _master()
-    assert "TOTAL_STAGES=22" in source
+    assert "TOTAL_STAGES=23" in source
     main = source[source.index("main() {") :]
     numbers = [
         int(value)
         for value in re.findall(r"\b(?:run_stage|run_interactive_stage)\s+(\d+)\s+", main)
     ]
-    assert numbers == list(range(1, 23)), numbers
+    assert numbers == list(range(1, 24)), numbers
 
 
 def test_interactive_parameter_stage_runs_in_foreground():
