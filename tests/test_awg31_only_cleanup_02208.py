@@ -40,7 +40,7 @@ def test_installer_master_has_22_stages_and_no_retired_runtime_stages() -> None:
     main = body[body.index("main() {") :]
 
     assert "TOTAL_STAGES=23" in body
-    assert "· 22 этапа" in main
+    assert "· 23 этапа" in main
     assert 'run_stage 6 "Xray runtime" stage_xray_runtime' in main
     assert 'run_stage 9 "NaiveProxy runtime" stage_naiveproxy_runtime' in main
     assert 'run_stage 17 "Независимый профиль AWG31" run_awg31_stage3a_migration' in main
@@ -48,7 +48,7 @@ def test_installer_master_has_22_stages_and_no_retired_runtime_stages() -> None:
     assert 'run_stage 22 "Финальный контракт панели" stage_final_contract' in main
     assert 'AmneziaWG 2 runtime' not in main
     assert 'AmneziaWG 3 runtime' not in main
-    assert "22/22 · NaiveProxy включён в основной мастер" in main
+    assert "23/23 · SG-Net подготовлен для общего TCP 443" in main
 
 
 def test_clean_seed_never_creates_retired_awg_connections_or_credentials() -> None:
