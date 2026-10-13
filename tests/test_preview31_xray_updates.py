@@ -26,7 +26,7 @@ def test_version_comparison_is_numeric():
     assert xray_updates.compare_versions("26.3.27", "26.6.27") == -1
 
 
-def test_channel_state_pins_official_channels_for_sg1():
+def test_channel_state_shows_current_installed_official_xray():
     stable = xray_updates.XrayRelease(
         channel="stable",
         version="26.9.30",
@@ -36,10 +36,10 @@ def test_channel_state_pins_official_channels_for_sg1():
         html_url="https://example.invalid/stable",
     )
     state = xray_updates._channel_state("26.9.30", stable)
-    assert state["state"] == "pinned"
+    assert state["state"] == "current"
     assert state["can_install"] is False
-    assert "SG1" in state["message"]
-    assert "REALITY X25519" in state["message"]
+    assert "актуальная версия" in state["message"]
+    assert "26.9.30" in state["message"]
 
 
 def test_profiles_accept_newer_xray_and_reject_older():
@@ -69,7 +69,7 @@ def test_xray_updater_hard_blocks_official_replacement_before_network(monkeypatc
     monkeypatch.setattr(xray_update_runtime, "_latest_release", must_not_run)
     with pytest.raises(
         xray_update_runtime.XrayUpdateRuntimeError,
-        match="Официальное обновление Xray временно отключено",
+        match="Установленный Xray не найден",
     ):
         xray_update_runtime.update_xray("prerelease")
 
