@@ -1,0 +1,4 @@
+source_repository=s-gor/sg-net
+upstream_commit=8207bb6d26997ce3c3f123b787f0a534d2c8fe9a
+source_branch=feature/sgnet-server-async-write-20261013
+module=github.com/s-gor/sg-net
