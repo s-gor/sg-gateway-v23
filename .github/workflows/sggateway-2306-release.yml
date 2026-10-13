@@ -1,0 +1,119 @@
+name: SG-Gateway 23.06 full clean release (SG-Net VMware)
+
+on:
+  push:
+    branches:
+      - feature/2306-clean-install-sgnet-vmware-20261013
+    paths:
+      - .github/workflows/sggateway-2306-release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-build-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout 23.06 only
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        id: py312
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up Python 3.14 (Ubuntu 26 bytecode)
+        id: py314
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Set up Go 1.25 for pinned SG-Net
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+
+      - name: Refresh source SHA manifest on new branch only
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3.12 - <<'PY'
+          import hashlib,subprocess
+          from pathlib import Path
+          paths=sorted(p for p in subprocess.check_output(['git','ls-files'],text=True).splitlines()
+                       if p!='SOURCE-SHA256SUMS' and not p.startswith('.github/workflows/'))
+          Path('SOURCE-SHA256SUMS').write_text(
+              ''.join(f'{hashlib.sha256(Path(p).read_bytes()).hexdigest()}  {p}\n' for p in paths),
+              encoding='utf-8')
+          print('Verified source files:',len(paths))
+          PY
+          if ! git diff --quiet -- SOURCE-SHA256SUMS; then
+            git config user.name "SG-Gateway CI"
+            git config user.email "sg-gateway-ci@users.noreply.github.com"
+            git add SOURCE-SHA256SUMS
+            git commit -m "build(23.06): synchronize reproducible release checksum inventory"
+            git push origin HEAD:feature/2306-clean-install-sgnet-vmware-20261013
+          fi
+          (sha256sum -c SOURCE-SHA256SUMS >/dev/null)
+
+      - name: Shell and pinned SG-Net smoke tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash -n install.sh build-run.sh deploy/sgnet-2306-bootstrap.sh deploy/configure-panel-access.sh
+          (cd vendor/sgnet-source && GOTOOLCHAIN=local go test ./... && GOTOOLCHAIN=local go vet ./...)
+          python3.12 -m compileall -q tests
+
+      - name: Install SG-Gateway test dependencies
+        shell: bash
+        run: |
+          python3.12 -m pip install -r requirements-dev.txt
+          python3.12 -m playwright install --with-deps chromium
+
+      - name: SG-Net clean install and regression gate
+        env:
+          PYTHONPATH: hostd:.
+        shell: bash
+        run: |
+          python3.12 -m pytest -q tests/test_2306_sgnet_clean_install.py tests/test_2305_sgnet_run14.py
+          python3.12 -m pytest -q tests
+
+      - name: Produce protected complete offline RUN
+        shell: bash
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.py312.outputs.python-path }
+          SG_GATEWAY_PYTHON_314: ${{ steps.py314.outputs.python-path }
+        run: |
+          set -Eeuo pipefail
+          bash ./build-run.sh
+          RUN=SG-Gateway-0.1.0-023.06-FULL.run
+          chmod 0755 "$RUN"
+          bash "$RUN" --verify-only
+          sha256sum "$RUN" > SG-Gateway-02306-SHA256SUMS.txt
+          unzip -t SG-Gateway-0.1.0-023.06-FULL-TRANSFER.zip
+          ls -lh "$RUN"
+
+      - name: Upload offline RUN as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SG-GATEWAY-02306-VMWARE-FULL-RUN
+          path: |
+            SG-Gateway-0.1.0-023.06-FULL.run
+            SG-Gateway-02306-SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish 23.06 development release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }
+        run: |
+          short="$(git rev-parse --short=12 HEAD)"
+          gh release create "sg-gateway-2306-vmware-$short" \
+            --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
+            --title "SG-Gateway 23.06 VMware full clean (SG-Net)" \
+            --notes "Experimental full clean installer; 23 stages; bundled SG-Net from pinned source; no new public ports; SG-Net waits for HTTPS. Never deploy on production without backup." \
+            SG-Gateway-0.1.0-023.06-FULL.run SG-Gateway-02306-SHA256SUMS.txt
