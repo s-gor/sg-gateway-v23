@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 VERSION="0.1.0-023.06"
-INSTALLER_BUILD="02306-full-clean-sgnet-loopback"
+INSTALLER_BUILD="02306-full-clean-dual-stack"
 SOURCE_DIR="${SG_GATEWAY_SOURCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
 INSTALL_TMP_ROOT="${SG_GATEWAY_INSTALL_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"
 PREFIX="/opt/sg-gateway"
