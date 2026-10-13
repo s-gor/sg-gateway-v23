@@ -6,6 +6,16 @@ on:
       - feature/2306-clean-install-sgnet-vmware-20261013
     paths:
       - .github/workflows/sggateway-2306-release.yml
+      - VERSION
+      - BUILD-ID
+      - install.sh
+      - build-run.sh
+      - deploy/**
+      - tests/**
+      - hostd/**
+      - app/**
+      - release-manifest.json
+      - vendor/sgnet-source/**
   workflow_dispatch:
 
 permissions:
