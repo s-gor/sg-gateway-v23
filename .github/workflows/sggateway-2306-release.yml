@@ -111,15 +111,6 @@ jobs:
           unzip -t SG-Gateway-0.1.0-023.06-FULL-TRANSFER.zip
           ls -lh "$RUN"
 
-      - name: Upload offline RUN as build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: SG-GATEWAY-02306-VMWARE-FULL-RUN
-          path: |
-            SG-Gateway-0.1.0-023.06-FULL.run
-            SG-Gateway-02306-SHA256SUMS.txt
-          if-no-files-found: error
-
       - name: Publish 23.06 development release
         shell: bash
         env:
