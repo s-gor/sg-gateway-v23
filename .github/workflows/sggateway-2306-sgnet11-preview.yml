@@ -126,6 +126,9 @@ jobs:
         env:
           SG_GATEWAY_PYTHON_312: ${{ steps.py312.outputs.python-path }}
           SG_GATEWAY_PYTHON_314: ${{ steps.py314.outputs.python-path }}
+          # RUN self-check must not write under /opt on a non-root build runner.
+          # Does not change the default when RUN is installed on the server.
+          SG_GATEWAY_RUN_TMPDIR: ${{ runner.temp }}/sg-gateway-verify
         run: |
           set -Eeuo pipefail
           bash ./build-run.sh
