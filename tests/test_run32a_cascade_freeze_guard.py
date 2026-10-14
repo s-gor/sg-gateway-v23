@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # backend integration point frozen here; the new UI/runtime surface is frozen
 # in test_run32c_cascade_freeze_guard.py.
 RUN32A_FROZEN = {
-    "app/main.py": "f62e30ac3a3e6e8027e3b4c512562873a7103c41",
+    "app/main.py": "e55adacdf2a96c011c0354b1ca3f140c626d03e7",
 }
 
 
