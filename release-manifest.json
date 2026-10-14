@@ -606,7 +606,7 @@
   },
   "xray": {
     "bootstrap_version": "v26.6.27",
-    "channel": "bootstrap-pinned-updatable",
+    "channel": "bootstrap-vendored-official-updates-enabled",
     "default_client_xhttp_reality_mode": "stream-one",
     "exports": {
       "links": true,
@@ -642,10 +642,10 @@
       "automatic_rollback": true,
       "downgrade_blocked": true,
       "official_sha256": true,
-      "prerelease": false,
-      "stable": false,
-      "official_channels_locked": true,
-      "lock_reason": "reality-x25519-compat"
+      "prerelease": true,
+      "stable": true,
+      "official_channels_locked": false,
+      "lock_reason": null
     },
     "vless_authentication": "ML-KEM-768",
     "vless_encryption": true,
