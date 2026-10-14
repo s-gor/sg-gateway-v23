@@ -60,18 +60,17 @@ def test_hostd_minimum_policy_accepts_newer(monkeypatch):
     assert client_runtime._require_xray_version() == "26.9.30"
 
 
-def test_xray_updater_hard_blocks_official_replacement_before_network(monkeypatch, tmp_path):
+def test_xray_updater_reaches_official_release_channel_when_installed(monkeypatch, tmp_path):
     monkeypatch.setattr(xray_update_runtime, "LOCK_FILE", tmp_path / "xray-update.lock")
-
-    def must_not_run(*args, **kwargs):
-        raise AssertionError("official updater must not reach GitHub while SG1 is pinned")
-
-    monkeypatch.setattr(xray_update_runtime, "_latest_release", must_not_run)
-    with pytest.raises(
-        xray_update_runtime.XrayUpdateRuntimeError,
-        match="Установленный Xray не найден",
-    ):
+    monkeypatch.setattr(xray_update_runtime, "_installed_version", lambda: "26.9.30")
+    requested = []
+    def fake_release(channel):
+        requested.append(channel)
+        return {"tag_name": "v26.9.30"}
+    monkeypatch.setattr(xray_update_runtime, "_latest_release", fake_release)
+    with pytest.raises(xray_update_runtime.XrayUpdateRuntimeError, match="уже установлен"):
         xray_update_runtime.update_xray("prerelease")
+    assert requested == ["prerelease"]
 
 
 def test_update_commands_are_explicitly_allowlisted():
@@ -88,6 +87,7 @@ def test_installer_bootstraps_26627_but_preserves_supported_newer():
     assert 'XRAY_VENDOR_FILE="Xray-linux-64.zip"' in installer
     assert 'dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}"' in installer
     assert "Сохраняю установленный Xray" in installer
+    assert "&& xray_is_sg_compat_build; then" not in installer
 
 
 def test_manifest_and_updates_ui_declare_safe_update_flow():
@@ -99,24 +99,24 @@ def test_manifest_and_updates_ui_declare_safe_update_flow():
     assert manifest["xray"]["minimum_version"] == "v26.9.30"
     assert manifest["xray"]["required_version"] == "v26.9.30"
     assert manifest["xray"]["updates"]["automatic_rollback"] is True
-    assert manifest["xray"]["updates"]["official_channels_locked"] is True
-    assert manifest["xray"]["updates"]["lock_reason"] == "reality-x25519-compat"
+    assert manifest["xray"]["updates"]["official_channels_locked"] is False
+    assert manifest["xray"]["updates"]["lock_reason"] is None
     assert "Backups" in template and "Updates" in template
     assert "Стабильная версия" in template
     assert "Предварительная версия" in template
-    assert "Закреплено SG1" in template
-    assert "Официальный updater Xray временно заблокирован" in template
-    assert "XRAY_OFFICIAL_UPDATES_LOCKED" in runtime
+    assert "Доступны официальные каналы Stable и Prerelease" in template
+    assert "при сбое применяется откат" in template
+    assert "XRAY_OFFICIAL_UPDATES_LOCKED" not in runtime
     assert "_restore_binary" in runtime
 
 
-def test_release_manifest_locks_official_xray_channels():
+def test_release_manifest_enables_official_xray_channels():
     manifest = json.loads((ROOT / "release-manifest.json").read_text(encoding="utf-8"))
     updates = manifest["xray"]["updates"]
-    assert updates["stable"] is False
-    assert updates["prerelease"] is False
-    assert updates["official_channels_locked"] is True
-    assert updates["lock_reason"] == "reality-x25519-compat"
+    assert updates["stable"] is True
+    assert updates["prerelease"] is True
+    assert updates["official_channels_locked"] is False
+    assert updates["lock_reason"] is None
 
     template = (ROOT / "app/web/templates/maintenance.html").read_text(encoding="utf-8")
     assert "Закреплено SG1" in template
