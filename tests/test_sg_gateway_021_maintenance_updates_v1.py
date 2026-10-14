@@ -56,13 +56,13 @@ def test_core_version_parser_handles_real_outputs():
     assert core_updates._parse_version("wgcf-cli version \x1b[1;36mv0.3.6\x1b[0m") == "0.3.6"
 
 
-def test_update_ui_has_three_independent_sections():
+def test_update_ui_keeps_core_and_geofiles_without_github_panel_updater():
     template = (ROOT / "app/web/templates/maintenance.html").read_text(encoding="utf-8")
-    assert "SG-GATEWAY UPDATE" in template
+    assert "SG-GATEWAY UPDATE" not in template
     assert "OTHER CORES" in template
     assert "GEOFILES UPDATE" in template
     assert "Обновить всё" not in template
-    assert "panel_update_start" in template
+    assert "panel_update_start" not in template
     assert "core_update_start" in template
 
 
