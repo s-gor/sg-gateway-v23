@@ -2705,7 +2705,7 @@ EOF
   systemctl reload nginx.service
   systemctl daemon-reload
   systemctl disable --now sg-gateway-cascade.service >/dev/null 2>&1 || true
-  systemctl enable --now sg-gateway-cascade-awg-ingress.service >/dev/null 2>&1 || true
+  systemctl disable --now sg-gateway-cascade-awg-ingress.service >/dev/null 2>&1 || true
   [[ "$(systemctl show -p User --value sg-hostd.service)" == "root" ]]
   [[ -z "$(systemctl show -p DropInPaths --value sg-hostd.service)" ]]
   if (( UPDATE_MODE == 0 )); then
@@ -3855,7 +3855,7 @@ main() {
 
   # Optional host TCP optimization, after all critical install stages.
   # Unsupported kernels must not make a successful install fail.
-  if [[ "${SG_GATEWAY_ENABLE_BBR:-0}" == "1" && -f "$SOURCE_DIR/scripts/enable-bbr-default.sh" ]]; then
+  if [[ "${SG_GATEWAY_ENABLE_BBR:-1}" == "1" && -f "$SOURCE_DIR/scripts/enable-bbr-default.sh" ]]; then
     if ! bash "$SOURCE_DIR/scripts/enable-bbr-default.sh"; then
       printf '[SG-Gateway] WARNING: BBR setup failed; installation remains successful.\\n' >&2
     fi
