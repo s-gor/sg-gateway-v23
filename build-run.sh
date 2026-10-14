@@ -60,7 +60,9 @@ fi
 # Historical UI screenshots are retained in the Git repository for reference.
 # They are not runtime assets and must not inflate the offline installer.
 # Integrity was verified before pruning; the canonical source tree is untouched.
-rm -rf -- "$STAGE/docs/screenshots"
+rm -rf -- "$STAGE/docs/screenshots" "$STAGE/docs/superpowers" \
+  "$STAGE/tests" "$STAGE/release-checkpoints"
+rm -f -- "$STAGE/requirements-dev.txt"
 # SG-Gateway 23.06: compile SG-Net/1 from the pinned local source snapshot.
 # This is build-time only: the distributed RUN contains the executable, not Go sources.
 command -v go >/dev/null || { echo "[SG-Gateway Build] Go 1.25 required for SG-Net" >&2; exit 1; }
