@@ -119,5 +119,7 @@ def test_release_manifest_enables_official_xray_channels():
     assert updates["lock_reason"] is None
 
     template = (ROOT / "app/web/templates/maintenance.html").read_text(encoding="utf-8")
-    assert "Закреплено SG1" in template
-    assert "Официальный updater Xray временно заблокирован" in template
+    assert "Доступны официальные каналы Stable и Prerelease" in template
+    assert "при сбое применяется откат" in template
+    assert "Закреплено SG1" not in template
+    assert "Официальный updater Xray временно заблокирован" not in template
