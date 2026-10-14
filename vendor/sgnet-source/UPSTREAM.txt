@@ -1,4 +1,5 @@
 source_repository=s-gor/sg-net
-upstream_commit=8207bb6d26997ce3c3f123b787f0a534d2c8fe9a
-source_branch=feature/sgnet-server-async-write-20261013
+upstream_commit=726e39a35da9820353e7ba8573146ea8f6c162d0
+source_branch=feature/sgnet-11-tcp-reliability-20261013
 module=github.com/s-gor/sg-net
+contract=SG-Net/1 compatible; server SG-Net 1.1; strict local acceptance probe
