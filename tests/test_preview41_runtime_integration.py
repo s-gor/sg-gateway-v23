@@ -60,12 +60,14 @@ def test_legacy_preview40_proxy_fragment_falls_back_to_direct(tmp_path, monkeypa
     assert routing == default_routing()["routing"]
 
 
-def test_country_database_is_separate_from_routing_geofiles():
+def test_country_database_uses_immutable_bundled_geoip_not_mutable_xray_assets():
     source = Path("app/connections/geoip_country.py").read_text(encoding="utf-8")
-    assert "/opt/sg-gateway/assets/geoip/sg-country-geoip.dat" in source
-    country = Path("assets/geoip/sg-country-geoip.dat")
+    assert "/opt/sg-gateway/assets/geofiles/geoip.dat" in source
+    assert "/usr/local/share/xray/geoip.dat" in source
+    country = Path("assets/geofiles/geoip.dat")
     assert country.is_file()
     assert country.stat().st_size > 1_000_000
+    assert not Path("assets/geoip/sg-country-geoip.dat").exists()
 
 
 def test_default_routing_uses_implicit_direct_fallback(tmp_path, monkeypatch):

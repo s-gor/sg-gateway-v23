@@ -15,7 +15,7 @@ def test_build_run_verifies_bare_output_filename_without_path_lookup():
 def test_release_packages_python_312_and_314_bytecode_and_installer_selects_native_tree():
     build = (ROOT / "build-run.sh").read_text(encoding="utf-8")
     installer = (ROOT / "install.sh").read_text(encoding="utf-8")
-    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/sggateway-2306-sgnet11-preview.yml").read_text(encoding="utf-8")
 
     assert 'compile_runtime_bytecode "3.12"' in build
     assert 'compile_runtime_bytecode "3.14"' in build
