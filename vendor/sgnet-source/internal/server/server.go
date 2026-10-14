@@ -10,7 +10,14 @@ func(s *Server)lookup(id string)([]byte,bool,bool){s.mu.RLock();defer s.mu.RUnlo
 func(s *Server)Serve(l net.Listener)error{for{c,e:=l.Accept();if e!=nil{return e};go s.Handle(c)}}
 func(s *Server)Handle(c net.Conn)error{defer c.Close();tc,ok:=c.(*tls.Conn);if !ok{return errors.New("sgnet: TLS required")};if e:=tc.Handshake();e!=nil{return e};st:=tc.ConnectionState();if st.NegotiatedProtocol!=transport.ALPN{return errors.New("sgnet: required ALPN not negotiated")};binding,e:=st.ExportKeyingMaterial("EXPORTER-SG-NET-1",nil,32);if e!=nil{return e};return s.handleProtected(c,binding)}
 func(s *Server)handleProtected(c net.Conn,binding []byte)error{if len(binding)==0{return errors.New("sgnet: missing TLS binding")};if _,e:=session.ServerHandshake(c,s.lookup,binding);e!=nil{return e};return s.serveFrames(c)}
-func(s *Server)serveFrames(c net.Conn)error{var wmu,smmu sync.Mutex;streams:=map[uint32]net.Conn{};pending:=map[uint32]uint64{};var nextPending uint64;closed:=false;queues:=newStreamWrites(8);write:=func(f protocol.Frame)error{wmu.Lock();defer wmu.Unlock();return protocol.WriteFrame(c,f)};defer func(){smmu.Lock();defer smmu.Unlock();closed=true;queues.closeAll();for _,x:=range streams{x.Close()}}();for{f,e:=protocol.ReadFrame(c);if e!=nil{return e};switch f.Type{case protocol.TypePing:if e=write(protocol.Frame{Type:protocol.TypePong,StreamID:f.StreamID,Payload:f.Payload});e!=nil{return e};case protocol.TypeOpen:
+func(s *Server)serveFrames(c net.Conn)error{var wmu,smmu sync.Mutex;streams:=map[uint32]net.Conn{};pending:=map[uint32]uint64{};var nextPending uint64;closed:=false;queues:=newStreamWrites(128);write:=func(f protocol.Frame)error{
+ wmu.Lock();defer wmu.Unlock()
+ if err:=c.SetWriteDeadline(time.Now().Add(60*time.Second));err!=nil{return err}
+ err:=protocol.WriteFrame(c,f)
+ _=c.SetWriteDeadline(time.Time{})
+ if err!=nil {_=c.Close()}
+ return err
+};defer func(){smmu.Lock();defer smmu.Unlock();closed=true;queues.closeAll();for _,x:=range streams{x.Close()}}();for{f,e:=protocol.ReadFrame(c);if e!=nil{return e};switch f.Type{case protocol.TypePing:if e=write(protocol.Frame{Type:protocol.TypePong,StreamID:f.StreamID,Payload:f.Payload});e!=nil{return e};case protocol.TypeOpen:
 a,_,x:=relay.DecodeAddress(f.Payload);if x!=nil{return x}
 id:=f.StreamID
 smmu.Lock()
