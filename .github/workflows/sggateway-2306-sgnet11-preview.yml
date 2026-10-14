@@ -8,7 +8,6 @@ on:
     paths:
       - '.github/workflows/sggateway-2306-sgnet11-preview.yml'
       - 'scripts/setup-sg-gateway-builder-ubuntu.sh'
-      - 'SOURCE-SHA256SUMS'
   workflow_dispatch:
 
 concurrency:
