@@ -1,7 +1,14 @@
 name: SG-Gateway 23.06 SG-Net 1.1 + Xray official updates
 # Local build: no GitHub-hosted runner quota or Actions artifacts.
-# The operator starts this workflow after registering the Linux x64 runner.
+# The pending job starts as soon as the registered Linux x64 runner is online.
 on:
+  push:
+    branches:
+      - feature/2306-sgnet11-rollback-20261014
+    paths:
+      - '.github/workflows/sggateway-2306-sgnet11-preview.yml'
+      - 'scripts/setup-sg-gateway-builder-ubuntu.sh'
+      - 'SOURCE-SHA256SUMS'
   workflow_dispatch:
 
 concurrency:
