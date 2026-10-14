@@ -40,10 +40,10 @@ print(a[0]["browser_download_url"])
 print(a[0].get("digest") or "")
 PY
   )
-  [[ "${INFO[0]\}" == https://github.com/actions/runner/releases/download/* ]] || die "Invalid runner download URL"
-  curl -fL --retry 3 "${INFO[0]\}" -o runner.tgz
-  if [[ "${INFO[1]\}" =~ ^sha256:([0-9a-f]{64})$ ]]; then
-    printf '%s  runner.tgz\n' "${BASH_REMATCH[1]\}" | sha256sum -c - || die "Runner SHA256 mismatch"
+  [[ "${INFO[0]}" == https://github.com/actions/runner/releases/download/* ]] || die "Invalid runner download URL"
+  curl -fL --retry 3 "${INFO[0]}" -o runner.tgz
+  if [[ "${INFO[1]}" =~ ^sha256:([0-9a-f]{64})$ ]]; then
+    printf '%s  runner.tgz\n' "${BASH_REMATCH[1]}" | sha256sum -c - || die "Runner SHA256 mismatch"
   else
     echo "WARNING: GitHub API did not provide runner digest; verify from the GitHub Runners page."
   fi
