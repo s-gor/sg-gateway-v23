@@ -8,6 +8,14 @@ on:
     paths:
       - '.github/workflows/sggateway-2306-sgnet11-preview.yml'
       - 'scripts/setup-sg-gateway-builder-ubuntu.sh'
+      - 'install.sh'
+      - 'build-run.sh'
+      - 'tests/**'
+      - 'app/**'
+      - 'hostd/**'
+      - 'scripts/sgnet11*'
+      - 'vendor/sgnet-source/**'
+      - 'release-manifest.json'
   workflow_dispatch:
 
 concurrency:
