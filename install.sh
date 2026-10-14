@@ -1314,7 +1314,8 @@ verify_vendor_core_set() {
     "$AWG_KMOD_VENDOR_FILE" \
     "$AWG3_TOOLS_VENDOR_FILE" \
     "$AWG3_GO_VENDOR_FILE" \
-    "sgnet-server-linux-amd64"; do
+    "sgnet-server-linux-amd64" \
+    "sgnet-client-linux-amd64"; do
     [[ -s "$VENDOR_CORES_DIR/$required" ]] || {
       echo "Vendor core file missing or empty: $required" >&2
       return 1
@@ -1332,7 +1333,7 @@ verify_vendor_core_set() {
   tar -tzf "$VENDOR_CORES_DIR/$AWG_KMOD_VENDOR_FILE" >/dev/null
   tar -tzf "$VENDOR_CORES_DIR/$AWG3_TOOLS_VENDOR_FILE" >/dev/null
   test -s "$VENDOR_CORES_DIR/$AWG3_GO_VENDOR_FILE"
-  echo "[SG-Gateway] Vendor core set: OK (9/9, linux/amd64)"
+  echo "[SG-Gateway] Vendor core set: OK (10/10, linux/amd64)"
 }
 
 install_xray_from_vendor() {
@@ -3767,10 +3768,30 @@ PYNAIVECOMMANDS
 
 stage_sgnet_2306() {
   local packaged="$SOURCE_DIR/vendor/cores/sgnet-server-linux-amd64"
-  [[ -s "$packaged" ]] || { echo "[23.06 SG-Net] bundled runtime missing" >&2; return 1; }
+  local client="$SOURCE_DIR/vendor/cores/sgnet-client-linux-amd64"
+  local probe="$SOURCE_DIR/scripts/sgnet11_probe.py"
+  local upgrade="$SOURCE_DIR/scripts/sgnet11-transactional-upgrade.sh"
+  local installed=/usr/local/lib/sg-gateway/sgnet-server
+  [[ -s "$packaged" && -s "$client" && -f "$probe" && -f "$upgrade" ]] || {
+    echo "[23.06 SG-Net 1.1] bundled runtime or transactional updater missing" >&2; return 1;
+  }
+
+  # A new clean install copies 1.1. Existing services retain their running
+  # 1.0 binary until candidate preflight has passed.
   SGNET_SERVER_BINARY="$packaged" bash "$SOURCE_DIR/deploy/sgnet-2306-bootstrap.sh" --prepare
-  [[ -x /usr/local/lib/sg-gateway/sgnet-server ]]
-  [[ -f /etc/systemd/system/sg-gateway-sgnet.service ]]
+  [[ -x "$installed" && -f /etc/systemd/system/sg-gateway-sgnet.service ]] || return 1
+  if cmp -s "$installed" "$packaged"; then
+    echo "[23.06 SG-Net 1.1] Core already at bundled release; no restart needed"
+  elif systemctl is-active --quiet sg-gateway-sgnet.service; then
+    echo "[23.06 SG-Net 1.1] Safe upgrade: isolated auth probe → atomic swap → live probe"
+    bash "$upgrade" "$packaged" "$client" "$probe" || {
+      echo "[23.06 SG-Net 1.1] Upgrade declined; old binary retained/restored" >&2
+      return 1
+    }
+  else
+    # Never replace an unknown inactive installation: it may be awaiting TLS.
+    echo "[23.06 SG-Net 1.1] Existing inactive core preserved; upgrade deferred"
+  fi
 }
 
 stage_final_contract() {
