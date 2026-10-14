@@ -57,6 +57,10 @@ fi
 [[ "$(tr -d '[:space:]' < "$STAGE/VERSION")" == "$VERSION" ]] || { echo "[SG-Gateway Build] VERSION mismatch" >&2; exit 1; }
 [[ "$(tr -d '\r\n' < "$STAGE/BUILD-ID")" == "$BUILD_ID" ]] || { echo "[SG-Gateway Build] BUILD-ID mismatch" >&2; exit 1; }
 (cd "$STAGE" && sha256sum -c SOURCE-SHA256SUMS >/dev/null)
+# Historical UI screenshots are retained in the Git repository for reference.
+# They are not runtime assets and must not inflate the offline installer.
+# Integrity was verified before pruning; the canonical source tree is untouched.
+rm -rf -- "$STAGE/docs/screenshots"
 # SG-Gateway 23.06: compile SG-Net/1 from the pinned local source snapshot.
 # This is build-time only: the distributed RUN contains the executable, not Go sources.
 command -v go >/dev/null || { echo "[SG-Gateway Build] Go 1.25 required for SG-Net" >&2; exit 1; }
