@@ -66,9 +66,13 @@ command -v go >/dev/null || { echo "[SG-Gateway Build] Go 1.25 required for SG-N
   CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOTOOLCHAIN=local \
     go build -trimpath -ldflags="-s -w" \
     -o "$STAGE/vendor/cores/sgnet-server-linux-amd64" ./cmd/sgnet-server
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOTOOLCHAIN=local \
+    go build -trimpath -ldflags="-s -w" \
+    -o "$STAGE/vendor/cores/sgnet-client-linux-amd64" ./cmd/sgnet-client
 )
 file "$STAGE/vendor/cores/sgnet-server-linux-amd64" | grep -Fq 'ELF 64-bit'
-(cd "$STAGE/vendor/cores"; sha256sum sgnet-server-linux-amd64 >> SHA256SUMS)
+file "$STAGE/vendor/cores/sgnet-client-linux-amd64" | grep -Fq 'ELF 64-bit'
+(cd "$STAGE/vendor/cores"; sha256sum sgnet-server-linux-amd64 sgnet-client-linux-amd64 >> SHA256SUMS)
 rm -rf "$STAGE/vendor/sgnet-source"
 if [[ -f "$STAGE/vendor/cores/SHA256SUMS" ]]; then
   (cd "$STAGE/vendor/cores" && sha256sum -c SHA256SUMS >/dev/null)
