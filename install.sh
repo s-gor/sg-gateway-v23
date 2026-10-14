@@ -3769,7 +3769,8 @@ PYNAIVECOMMANDS
 stage_sgnet_2306() {
   local packaged="$SOURCE_DIR/vendor/cores/sgnet-server-linux-amd64"
   local client="$SOURCE_DIR/vendor/cores/sgnet-client-linux-amd64"
-  local probe="$SOURCE_DIR/scripts/sgnet11_probe.py"
+  local probe="$SOURCE_DIR/scripts/sgnet11_probe.pyc"
+  [[ -f "$probe" ]] || probe="$SOURCE_DIR/scripts/sgnet11_probe.py"
   local upgrade="$SOURCE_DIR/scripts/sgnet11-transactional-upgrade.sh"
   local installed=/usr/local/lib/sg-gateway/sgnet-server
   [[ -s "$packaged" && -s "$client" && -f "$probe" && -f "$upgrade" ]] || {
@@ -3864,7 +3865,7 @@ main() {
 
   # Optional host TCP optimization, after all critical install stages.
   # Unsupported kernels must not make a successful install fail.
-  if [[ -f "$SOURCE_DIR/scripts/enable-bbr-default.sh" ]]; then
+  if [[ "${SG_GATEWAY_ENABLE_BBR:-0}" == "1" && -f "$SOURCE_DIR/scripts/enable-bbr-default.sh" ]]; then
     if ! bash "$SOURCE_DIR/scripts/enable-bbr-default.sh"; then
       printf '[SG-Gateway] WARNING: BBR setup failed; installation remains successful.\\n' >&2
     fi
