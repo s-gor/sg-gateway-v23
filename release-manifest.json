@@ -1,5 +1,5 @@
 {
-  "build": "2306-SGNET-VMWARE-CLEAN",
+  "build": "2306-SGNET11-XRAY-OFFICIAL",
   "channel": "stable-02301",
   "client_access_model": {
     "hysteria_auth_per_device": true,
