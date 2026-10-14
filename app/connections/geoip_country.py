@@ -11,8 +11,10 @@ from typing import Iterable
 
 ISO_ALPHA2_RE = re.compile(r"^[a-z]{2}$")
 DEFAULT_GEOIP_PATHS = (
-    # Country flags must not depend on the routing GeoFiles family.
-    Path("/opt/sg-gateway/assets/geoip/sg-country-geoip.dat"),
+    # Keep the shipped GeoIP independent from dynamically updated Xray
+    # GeoFiles. The former duplicate sg-country-geoip.dat contained identical
+    # bytes (same Git object SHA) as this immutable bundled asset.
+    Path("/opt/sg-gateway/assets/geofiles/geoip.dat"),
     Path("/var/lib/sg-gateway/geoip/sg-country-geoip.dat"),
     Path("/usr/local/share/xray/geoip.dat"),
     Path("/usr/share/xray/geoip.dat"),
