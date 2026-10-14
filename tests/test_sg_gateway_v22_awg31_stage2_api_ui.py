@@ -343,6 +343,8 @@ def _real_keypair(awg: Path) -> tuple[str, str]:
 
 
 def _assert_real_awg_parser_accepts(awg: Path, awg_quick: Path, config: Path) -> None:
+    if os.geteuid() != 0:
+        pytest.skip("Real awg-quick parser requires root; never prompt for sudo on CI runner")
     stripped = config.with_suffix(config.suffix + ".stripped")
     strip = subprocess.run(
         [str(awg_quick), "strip", str(config)],
