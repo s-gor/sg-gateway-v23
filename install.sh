@@ -24,7 +24,6 @@ PANEL_USER="sg-gateway"
 PANEL_GROUP="sg-gateway"
 XRAY_REQUIRED_VERSION="v26.9.30"
 XRAY_MINIMUM_VERSION="v26.9.30"
-XRAY_SG_BUILD_MARKER="v26.9.30-sg1-reality-compat"
 
 # SG-Gateway V22 vendor bundle. Clean installation does not download these
 # runtimes from upstream projects. The files are committed with the source.
@@ -1579,13 +1578,6 @@ xray_installed_version() {
   read -r _ value _ <<< "$first_line"
   value="v${value#v}"
   printf '%s' "$value"
-}
-
-xray_is_sg_compat_build() {
-  local output=""
-  [[ -x /usr/local/bin/xray ]] || return 1
-  output="$(/usr/local/bin/xray version 2>/dev/null || true)"
-  [[ "$output" == *"$XRAY_SG_BUILD_MARKER"* ]]
 }
 
 # SG_GATEWAY_02111_XRAY_FULL_ACCESS_POLICY
