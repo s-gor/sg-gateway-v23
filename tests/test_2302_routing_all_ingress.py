@@ -59,9 +59,9 @@ def test_routing_apply_and_rollback_refresh_every_ingress():
     assert "_cascade_ingress_refresh()" in rollback_block
 
 
-def test_clean_install_keeps_awg_routing_bridge_enabled():
+def test_clean_install_keeps_awg_routing_bridge_disabled():
     installer = (ROOT / "install.sh").read_text(encoding="utf-8")
     assert (
-        "systemctl enable --now sg-gateway-cascade-awg-ingress.service"
+        "systemctl disable --now sg-gateway-cascade-awg-ingress.service"
         in installer
     )
