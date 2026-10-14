@@ -5,6 +5,12 @@ on:
       - feature/2306-sgnet11-rollback-20261014
     paths:
       - '.github/workflows/sggateway-2306-sgnet11-preview.yml'
+      - 'install.sh'
+      - 'build-run.sh'
+      - 'vendor/sgnet-source/**'
+      - 'scripts/sgnet11*'
+      - 'tests/test_2306_sgnet11_rollback.py'
+      - 'docs/SGNET-11-TRANSACTIONAL-INTEGRATION.md'
   workflow_dispatch:
 
 concurrency:
