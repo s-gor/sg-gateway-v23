@@ -1,0 +1,126 @@
+name: SG-Gateway 23.06 SG-Net 1.1 transactional preview
+on:
+  push:
+    branches:
+      - feature/2306-sgnet11-rollback-20261014
+    paths:
+      - '.github/workflows/sggateway-2306-sgnet11-preview.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: sggateway-2306-sgnet11-preview
+  cancel-in-progress: true
+permissions:
+  contents: write
+
+jobs:
+  build-test-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        id: py312
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-python@v5
+        id: py314
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+
+      - name: Synchronize private source integrity manifest
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3.12 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          paths=sorted(p for p in subprocess.check_output(['git','ls-files'],text=True).splitlines()
+                       if p!='SOURCE-SHA256SUMS' and not p.startswith('.github/workflows/'))
+          Path('SOURCE-SHA256SUMS').write_text(
+             ''.join(f'{hashlib.sha256(Path(p).read_bytes()).hexdigest()}  {p}\n' for p in paths))
+          PY
+          if ! git diff --quiet -- SOURCE-SHA256SUMS; then
+            git config user.name 'SG-Gateway CI'
+            git config user.email 'sg-gateway-ci@users.noreply.github.com'
+            git add SOURCE-SHA256SUMS
+            git commit -m 'build(sgnet11): synchronize protected RUN file manifest'
+            git push origin HEAD:feature/2306-sgnet11-rollback-20261014
+          fi
+          sha256sum -c SOURCE-SHA256SUMS >/dev/null
+
+      - name: Shell and pinned Go source verification
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash -n install.sh build-run.sh deploy/sgnet-2306-bootstrap.sh scripts/sgnet11-transactional-upgrade.sh
+          python3.12 -m py_compile scripts/sgnet11_probe.py
+          (cd vendor/sgnet-source && go test ./... && go vet ./...)
+          mkdir -p /tmp/sgnet11-ci
+          (cd vendor/sgnet-source && CGO_ENABLED=0 go build -o /tmp/sgnet11-ci/sgnet-server ./cmd/sgnet-server)
+          (cd vendor/sgnet-source && CGO_ENABLED=0 go build -o /tmp/sgnet11-ci/sgnet-client ./cmd/sgnet-client)
+
+      - name: Authenticated isolated SG-Net 1.1 candidate probe
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+            -keyout /tmp/sgnet11-ci/key.pem -out /tmp/sgnet11-ci/cert.pem \
+            -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost' >/dev/null 2>&1
+          python3.12 - <<'PY'
+          import base64,json,secrets
+          from pathlib import Path
+          p=Path('/tmp/sgnet11-ci')
+          d=dict(listen='127.0.0.1:18443',cert_file=str(p/'cert.pem'),
+                 key_file=str(p/'key.pem'),
+                 devices={'ci-device':{'secret_base64':base64.b64encode(secrets.token_bytes(32)).decode(),
+                                        'revoked':False}})
+          (p/'server.json').write_text(json.dumps(d))
+          PY
+          python3.12 scripts/sgnet11_probe.py \
+            --config /tmp/sgnet11-ci/server.json \
+            --client /tmp/sgnet11-ci/sgnet-client \
+            --candidate /tmp/sgnet11-ci/sgnet-server
+
+      - name: Install regression test dependencies
+        run: |
+          python3.12 -m pip install -r requirements-dev.txt
+          python3.12 -m playwright install --with-deps chromium
+      - name: SG-Gateway full regression and SG-Net transactional contracts
+        env:
+          PYTHONPATH: hostd:.
+        run: |
+          python3.12 -m pytest -q tests/test_2306_sgnet11_rollback.py tests/test_2306_sgnet_clean_install.py
+          python3.12 -m pytest -q tests
+
+      - name: Build verified 23.06 offline full RUN
+        shell: bash
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.py312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.py314.outputs.python-path }}
+        run: |
+          set -Eeuo pipefail
+          bash ./build-run.sh
+          RUN=SG-Gateway-0.1.0-023.06-FULL.run
+          bash "$RUN" --verify-only
+          sha256sum "$RUN" > SG-Gateway-02306-SGNET11-SHA256SUMS.txt
+          unzip -t SG-Gateway-0.1.0-023.06-FULL-TRANSFER.zip
+      - name: Publish SG-Net 1.1 preview (NO AUTO DEPLOY)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          short="$(git rev-parse --short=12 HEAD)"
+          gh release create "sg-gateway-2306-sgnet11-$short" \
+            --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
+            --prerelease \
+            --title "SG-Gateway 23.06 SG-Net 1.1 | transactional preview" \
+            --notes "Experimental full offline RUN. SG-Net/1 wire format retained, local authenticated preflight + active core health probe, automatic restoration of original binary on failure. Existing client credentials preserved. No automatic install on Google or VMware." \
+            SG-Gateway-0.1.0-023.06-FULL.run SG-Gateway-02306-SGNET11-SHA256SUMS.txt
