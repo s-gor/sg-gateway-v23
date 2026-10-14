@@ -713,7 +713,7 @@ def _maintenance_page_context(tab: str, *, refresh_updates: bool = False) -> dic
     }
     if tab == "updates":
         context["xray_updates"] = xray_update_overview(refresh=refresh_updates)
-        context["panel_updates"] = panel_update_overview(refresh=refresh_updates)
+        # Legacy GitHub-main panel updates retired; core updates remain independent.
         context["core_updates"] = core_update_overview(refresh=refresh_updates)
         context["geofiles_updates"] = geofiles_overview()
         runtime_result = run_hostd_command("runtime.contract", timeout=20)
