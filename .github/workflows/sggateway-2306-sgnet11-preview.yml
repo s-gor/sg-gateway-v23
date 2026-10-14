@@ -1,4 +1,4 @@
-name: SG-Gateway 23.06 SG-Net 1.1 transactional preview
+name: SG-Gateway 23.06 SG-Net 1.1 + Xray official updates
 on:
   push:
     branches:
@@ -6,6 +6,12 @@ on:
     paths:
       - '.github/workflows/sggateway-2306-sgnet11-preview.yml'
       - 'install.sh'
+      - 'app/maintenance/xray_updates.py'
+      - 'app/web/templates/maintenance.html'
+      - 'hostd/sg_hostd/xray_update_runtime.py'
+      - 'release-manifest.json'
+      - 'tests/test_preview31_xray_updates.py'
+      - 'tests/test_2306_xray_unlocked.py'
       - 'build-run.sh'
       - 'vendor/sgnet-source/**'
       - 'scripts/sgnet11*'
@@ -102,7 +108,7 @@ jobs:
         env:
           PYTHONPATH: hostd:.
         run: |
-          python3.12 -m pytest -q tests/test_2306_sgnet11_rollback.py tests/test_2306_sgnet_clean_install.py
+          python3.12 -m pytest -q tests/test_2306_sgnet11_rollback.py tests/test_2306_sgnet_clean_install.py tests/test_2306_xray_unlocked.py tests/test_preview31_xray_updates.py
           python3.12 -m pytest -q tests
 
       - name: Build verified 23.06 offline full RUN
@@ -124,9 +130,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           short="$(git rev-parse --short=12 HEAD)"
-          gh release create "sg-gateway-2306-sgnet11-$short" \
+          gh release create "sg-gateway-2306-sgnet11-xray-$short" \
             --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
             --prerelease \
-            --title "SG-Gateway 23.06 SG-Net 1.1 | transactional preview" \
-            --notes "Experimental full offline RUN. SG-Net/1 wire format retained, local authenticated preflight + active core health probe, automatic restoration of original binary on failure. Existing client credentials preserved. No automatic install on Google or VMware." \
+            --title "SG-Gateway 23.06 | SG-Net 1.1 + official Xray updates" \
+            --notes "Full offline RUN candidate. SG-Net 1.1: local authenticated preflight and automatic binary rollback on failure. Xray official Stable and Prerelease enabled, SHA256 verified, config tested, rollback kept. Existing supported Xray version preserved on Gateway updates. No automatic deploy to Google or VMware." \
             SG-Gateway-0.1.0-023.06-FULL.run SG-Gateway-02306-SGNET11-SHA256SUMS.txt
