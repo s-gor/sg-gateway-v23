@@ -3487,9 +3487,8 @@ stage_xray_runtime() {
     installed_xray="$(xray_installed_version)"
   fi
   if (( UPDATE_MODE == 1 )) && [[ -n "$installed_xray" && "$installed_xray" != "v" ]] \
-    && dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}" \
-    && xray_is_sg_compat_build; then
-    echo "[SG-Gateway] Xray $installed_xray сохранён при обновлении."
+    && dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}"; then
+    echo "[SG-Gateway] Сохраняю установленный Xray $installed_xray при обновлении; официальные версии не перезаписываются vendor-сборкой."
   else
     install_xray_from_vendor
   fi
