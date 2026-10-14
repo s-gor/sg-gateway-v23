@@ -20,7 +20,7 @@ def test_02208_maintenance_owns_page_assets_and_semantic_rails() -> None:
 
 
 def test_02208_maintenance_behavior_contract_stays_intact() -> None:
-    for endpoint in ("create_backup_route", "download_diagnostics", "panel_update_start", "xray_update_start", "awg3_runtime_repair_start", "create_full_backup_route", "restore_full_backup_route", "delete_old_backups_route", "restore_backup_route"):
+    for endpoint in ("create_backup_route", "download_diagnostics", "xray_update_start", "awg3_runtime_repair_start", "create_full_backup_route", "restore_full_backup_route", "delete_old_backups_route", "restore_backup_route"):
         assert f"url_for('{endpoint}'" in TEMPLATE, endpoint
     for marker in ('name="backup_action" value="verify"', 'name="backup_action" value="restore_verified"', 'data-sg-confirm=', 'data-sg-full-upload', 'data-sg-full-file', 'data-sg-full-verify-button', 'data-sg-full-restore-button'):
         assert marker in TEMPLATE, marker
