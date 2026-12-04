@@ -1,0 +1,52 @@
+name: SG-Gateway 23.07 LAB preflight (no release)
+
+on:
+  push:
+    branches:
+      - feature/2307-cascade-nginx-python-modern-20261204
+  pull_request:
+    branches:
+      - baseline/2305-run14-for-2307-20261204
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Validate source syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for folder in ("app", "hostd", "engines", "tests", "scripts"):
+              for path in Path(folder).rglob("*.py"):
+                  compile(path.read_text(encoding="utf-8"), str(path), "exec")
+          print("Python syntax PASS")
+          PY
+      - name: Check published asset lock metadata
+        run: python scripts/verify_2307_engine_bundle.py
+      - name: Test newly hardened Cascade, CPU and protocol lock
+        run: |
+          python -m pytest -q \
+            tests/test_2307_cascade_https_security.py \
+            tests/test_2307_engine_bundle.py \
+            tests/test_2307_lightweight_cpu_cascade.py
+      - name: Legacy Cascade compatibility smoke
+        run: |
+          python -m pytest -q \
+            tests/test_2302_cascade_ui.py \
+            tests/test_2303_cascade_role_change.py \
+            tests/test_2303_run17_finalmask_cascade_peer.py \
+            tests/test_2305_sgnet_run14.py
+
+# This workflow does NOT build or publish a RUN.
+# Source integrity manifests and engine binaries must be rebuilt and
+# independently verified before enabling a release workflow.
