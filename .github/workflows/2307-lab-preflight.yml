@@ -1,12 +1,6 @@
 name: SG-Gateway 23.07 LAB preflight (no release)
 
 on:
-  push:
-    branches:
-      - feature/2307-cascade-nginx-python-modern-20261204
-  pull_request:
-    branches:
-      - baseline/2305-run14-for-2307-20261204
   workflow_dispatch:
 
 permissions:
