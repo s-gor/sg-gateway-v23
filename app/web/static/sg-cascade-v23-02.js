@@ -26,17 +26,17 @@
       preview.classList.add("is-selected");
       if (title) title.textContent = "Config выбран";
       if (subtitle) subtitle.textContent = file.name;
-      const name = firstValue(data, ["name", "gateway_b.name", "gateway.name", "server.name", "metadata.name"]) || "Gateway B";
-      const host = firstValue(data, ["public_host", "host", "gateway_b.host", "gateway.host", "server.host", "endpoint.host", "metadata.host"]) || "—";
+      const name = firstValue(data, ["exit_name", "name", "gateway_b.name", "gateway.name", "server.name", "metadata.name"]) || "Gateway B";
+      const host = firstValue(data, ["exit_address", "public_host", "host", "gateway_b.host", "gateway.host", "server.host", "endpoint.host", "metadata.host"]) || "—";
       const rawChannels = data && typeof data === "object" ? (data.channels ?? data.gateway_b?.channels ?? data.cascade?.channels) : null;
-      const channelCount = Array.isArray(rawChannels) ? rawChannels.length : (rawChannels && typeof rawChannels === "object" ? Object.keys(rawChannels).length : 4);
+      const channelCount = Array.isArray(rawChannels) ? rawChannels.length : (rawChannels && typeof rawChannels === "object" ? Object.keys(rawChannels).length : 0);
       const ipv4 = Boolean(data?.ipv4 || data?.ipv4_ready || data?.gateway_b?.ipv4 || data?.families?.ipv4);
       const ipv6 = Boolean(data?.ipv6 || data?.ipv6_ready || data?.gateway_b?.ipv6 || data?.families?.ipv6);
       const family = ipv4 && ipv6 ? "IPv4 + IPv6" : (ipv6 ? "IPv6" : "IPv4");
 
       if (nameOut) nameOut.textContent = name;
       if (hostOut) hostOut.textContent = host;
-      if (channelsOut) channelsOut.textContent = `${channelCount || 4}/4 готовы`;
+      if (channelsOut) channelsOut.textContent = `${channelCount} в файле · не проверены`;
       if (familyOut) familyOut.textContent = family;
       if (nameInput instanceof HTMLInputElement) nameInput.value = name;
     };
