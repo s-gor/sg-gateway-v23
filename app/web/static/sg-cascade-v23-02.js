@@ -490,17 +490,27 @@
     });
   };
 
+  let peerBusy = false;
   const refresh = async () => {
+    if (peerBusy || document.hidden) return;
+    peerBusy = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
       const response = await fetch("/cascade/peer-live", {
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
-        headers: {"Accept": "application/json"}
+        headers: {"Accept": "application/json"},
+        signal: controller.signal,
       });
       if (!response.ok) return;
       render(await response.json());
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      window.clearTimeout(timeout);
+      peerBusy = false;
+    }
   };
 
   refresh();
@@ -705,7 +715,7 @@
     refreshReadiness(true);
   });
 
-  window.setInterval(() => refreshReadiness(false), 60000);
+  // Full-page readiness refresh is manual only; live JSON status remains automatic.
 })();
 
 /* SG_GATEWAY_RUN32_OPTIMIZED:BEGIN */
@@ -885,7 +895,7 @@
   }
 
   async function refreshLiveState() {
-    if (liveBusy || document.hidden || !(currentForm() instanceof HTMLFormElement)) return;
+    if (liveBusy || submitBusy || document.hidden || !(currentForm() instanceof HTMLFormElement)) return;
 
     liveBusy = true;
     try {

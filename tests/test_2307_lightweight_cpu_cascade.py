@@ -36,7 +36,9 @@ def test_cascade_status_not_overpolled():
     js = source("app/web/static/sg-cascade-v23-02.js")
     assert "window.setInterval(refresh, 15000);" in js
     assert "window.setInterval(refreshLiveState, 15000);" in js
-    assert "window.setInterval(() => refreshReadiness(false), 60000);" in js
+    assert "window.setInterval(() => refreshReadiness(" not in js
+    assert "if (peerBusy || document.hidden) return;" in js
+    assert "if (liveBusy || submitBusy || document.hidden" in js
     heartbeat = source("app/cascade/peer_heartbeat.py")
     peer = source("app/cascade/peer_state.py")
     assert "HEARTBEAT_INTERVAL_SECONDS = 15.0" in heartbeat

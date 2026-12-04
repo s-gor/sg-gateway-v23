@@ -185,7 +185,7 @@ dbfb8b184ba5fd11771b09eac96ab0001ff8ed566b24e68590e243e79bbaa23c  app/web/static
 b58020a2a1d689517a574121bb0bed566315e3722b9e3ed43372ec2ee821648f  app/web/static/sg-awg-dual-v1.css
 28f733a6ddd15451003b2e0aaa5c9a3a49841659a9facf30eeed0d97f0b0aca8  app/web/static/sg-awg-only-notice-v1.css
 329b6fcd25e501e419c55f78e63b7ae7a9b9df477e89468b341eca2b0209fb7b  app/web/static/sg-awg-only-notice-v1.js
-2fce212621943415a075e6d604d9a6339dd48fa207dbcff60e345749ab6d7b49  app/web/static/sg-cascade-v23-02.js
+eb766689eb59e39aab2c02588039cb119df305e5c0176578db961aa5738f6318  app/web/static/sg-cascade-v23-02.js
 46439bc669755468217b5814f15bd0c6573b521af04739124de749d6a9541b4e  app/web/static/sg-client-detail-v10.css
 070a17ac3969a1de53528319d69153ed9fa0ef6a598131774415bc65d7d60b89  app/web/static/sg-client-qr-modal-v1.css
 ece4e6ad4e3a94cfa97f0d84890adafa2f5893e775e43ef26ada50ff6e24982d  app/web/static/sg-client-workflow.css
@@ -859,3 +859,4 @@ f18592c499c893b1b87b15de9e707ce265585cf2536698975b6ede8156d14ada  vendor/cores/a
 f48703461a15476951ac4967cdad339d986f4b8096b4eb3ff0829a500502d697  vendor/cores/sing-box-1.13.14-linux-amd64.tar.gz
 d5119d9c9832572c6fda7b3c973334c4d2a3bc9346944e06e4708bdb7e14a58d  vendor/cores/wgcf-cli-linux-64.tar.zstd
 59f9137fee6cbb9948c6f8dd1750d085eb149ca61cbf06fd491bca9e88e6205e  scripts/check_2307_xray_candidate.py
+b934cbb46894265adc71891908505697a6a85f02953d128b070a2e217378aea7  tests/test_2307_lightweight_cpu_cascade.py
