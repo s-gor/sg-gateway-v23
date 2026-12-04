@@ -828,6 +828,25 @@ def create_app() -> Flask:
             **_sg_gateway_system_context(),
         )
 
+    @app.get("/system/cpu-fragment")
+    def system_cpu_fragment():
+        """Cheap CPU-only endpoint: no disk traversal, backups or health scans."""
+        load = os.getloadavg() if hasattr(os, "getloadavg") else (0.0, 0.0, 0.0)
+        cpu_count = os.cpu_count() or 1
+        activity = collect_cpu_activity(cpu_count, load)
+        state, state_label = _resource_state(activity["percent"])
+        cpu = {
+            **activity,
+            "count": cpu_count,
+            "load": f"{load[0]:.2f} / {load[1]:.2f} / {load[2]:.2f}",
+            "state": state,
+            "state_label": state_label,
+        }
+        html = render_template("_cpu_card_2307.html", resources={"cpu": cpu})
+        response = Response(html, content_type="text/html; charset=utf-8")
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+
     @app.get("/outbounds")
     def outbounds():
         return render_template(
