@@ -1594,11 +1594,10 @@ set_xray_config_permissions() {
   local root="/usr/local/etc/xray"
   [[ -d "$root" ]] || return 0
   # Never give all local accounts write access to proxy config and secrets.
-  chown -R root:root "$root"
-  chmod -R go-w "$root"
-  find "$root" -type d -exec chmod 0755 {} +
-  find "$root" -type f -exec chmod 0644 {} +
-  find "$root" -type f \( -name "*key*" -o -name "*secret*" \) -exec chmod 0600 {} +
+  # Permit Panel/hostd group access without world-readable VLESS keys.
+  chown -R root:"$PANEL_GROUP" "$root"
+  find "$root" -type d -exec chmod 0770 {} +
+  find "$root" -type f -exec chmod 0660 {} +
 }
 
 verify_xray_version() {
