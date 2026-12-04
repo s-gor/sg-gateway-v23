@@ -33,12 +33,10 @@
     if (manual) setStatus("Обновляю…");
 
     try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("_cpu", String(Date.now()));
-
-      const response = await fetch(url.toString(), {
+      // Only refresh the CPU card; never render the expensive /system page.
+      const response = await fetch("/system/cpu-fragment", {
         method: "GET",
-        headers: {"X-Requested-With": "SG-CPU-Refresh"},
+        headers: {"Accept": "text/html"},
         cache: "no-store",
         credentials: "same-origin",
       });
@@ -53,7 +51,7 @@
       if (!fresh || !live) throw new Error("CPU card not found");
 
       live.innerHTML = fresh.innerHTML;
-      setStatus(manual ? "Обновлено только что" : "Автообновление: 10 сек");
+      setStatus(manual ? "Обновлено только что" : "Автообновление: 20 сек");
     } catch (_) {
       setStatus("Не удалось обновить");
     } finally {
@@ -74,5 +72,5 @@
     refreshCpu(true);
   });
 
-  window.setInterval(() => refreshCpu(false), 10000);
+  window.setInterval(() => refreshCpu(false), 20000);
 })();
