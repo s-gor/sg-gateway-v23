@@ -1200,10 +1200,16 @@ def create_app() -> Flask:
     @app.post("/cascade/enable")
     def cascade_enable():
         try:
+            app.logger.info("Cascade activation requested via panel")
             result = enable_cascade()
+            if not result.get("enabled"):
+                raise CascadeError("Контроллер не подтвердил активацию")
+            app.logger.info("Cascade activation confirmed via panel")
             push_cascade_peer_state(result)
             flash("Каскад включён. Связанные правила Routing восстановлены автоматически.", "success")
         except CascadeError as exc:
+            # Never include credentials, configuration documents or raw engine errors in journals.
+            app.logger.warning("Cascade activation rejected via panel (%s)", type(exc).__name__)
             flash(f"Каскад не включён: {exc}", "error")
         return redirect(url_for("cascade"))
 
