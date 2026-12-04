@@ -19,7 +19,7 @@ VLESSENC_SERVER_MODE_DEFAULT = "auto"
 VLESSENC_CLIENT_MODE_DEFAULT = "stream-one"
 
 STANDARD_FINGERPRINTS = {
-    "chrome", "firefox", "safari", "ios", "android", "edge", "360", "qq", "random", "randomized"
+    "chrome", "hellochrome_155", "firefox", "safari", "ios", "android", "edge", "360", "qq", "random", "randomized"
 }
 FINGERPRINT_ALIASES = {
     "ff": "firefox",

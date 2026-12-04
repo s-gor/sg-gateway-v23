@@ -121,3 +121,16 @@ def test_02208_xray_runtime_is_pinned_to_official_2699_asset() -> None:
         "d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0  "
         "Xray-linux-64.zip"
     ) in sums
+
+
+def test_2307_manual_xmux_keepalive_signed_and_bounded() -> None:
+    fields = {f"xhttp_xmux_{key}": str(value) for key, value in STANDARD.items()}
+    fields["xhttp_xmux_hKeepAlivePeriod"] = "-1"
+    assert xmux.manual_xmux_from_form(fields)["hKeepAlivePeriod"] == -1
+    fields["xhttp_xmux_hKeepAlivePeriod"] = "1-5"
+    with pytest.raises(xmux.XmuxError, match="hKeepAlivePeriod"):
+        xmux.manual_xmux_from_form(fields)
+    fields["xhttp_xmux_hKeepAlivePeriod"] = "0"
+    fields["xhttp_xmux_maxConnections"] = "2147483648"
+    with pytest.raises(xmux.XmuxError, match="maxConnections"):
+        xmux.manual_xmux_from_form(fields)

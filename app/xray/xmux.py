@@ -126,16 +126,27 @@ def validate_xmux_conflicts(extra: Mapping[str, Any], *, label: str = "Client Ex
 
 def _manual_value(name: str, value: Any) -> int | str:
     text = str(value if value is not None else "").strip()
+    if name == "hKeepAlivePeriod":
+        # Xray accepts signed seconds; a negative value disables keep-alive.
+        # Bound seconds to Go's duration range before conversion.
+        if not re.fullmatch(r"-?\d+", text):
+            raise XmuxError("hKeepAlivePeriod: допустимо только целое число")
+        seconds = int(text)
+        if abs(seconds) > 9_223_372_036:
+            raise XmuxError("hKeepAlivePeriod: слишком большое число секунд")
+        return seconds
     match = _XMUX_RANGE_RE.fullmatch(text)
     if not match:
         raise XmuxError(f"{name}: укажите 0 или неотрицательное число/диапазон A-B")
     start = int(match.group(1))
     end_raw = match.group(2)
+    if start > 2_147_483_647:
+        raise XmuxError(f"{name}: значение превышает int32")
     if end_raw is None:
         return start
-    if name == "hKeepAlivePeriod":
-        raise XmuxError("hKeepAlivePeriod: допустимо только целое число")
     end = int(end_raw)
+    if end > 2_147_483_647:
+        raise XmuxError(f"{name}: значение превышает int32")
     if start > end:
         raise XmuxError(f"{name}: начало диапазона не может быть больше конца")
     return f"{start}-{end}"

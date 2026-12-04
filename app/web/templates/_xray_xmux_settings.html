@@ -409,31 +409,31 @@
         </section>
 
         <section class="xmux1-dialog-panel" data-xmux-dialog-panel="expert" hidden>
-          <p>Ручной XMUX. Можно задавать целое число или диапазон A-B; <code>hKeepAlivePeriod</code> — только целое.</p>
+          <p>Ручной XMUX. Можно задавать целое число или диапазон A-B; <code>hKeepAlivePeriod</code> — только целое: 0 — по умолчанию, -1 — отключить keep-alive.</p>
           <div class="xmux1-manual-grid">
             <label class="xmux1-manual-field">
               <code>maxConcurrency</code>
-              <input form="xray-xmux-form" name="xhttp_xmux_maxConcurrency" value="{{ xmux_manual.get('maxConcurrency', 0) }}" inputmode="numeric" autocomplete="off">
+              <input form="xray-xmux-form" name="xhttp_xmux_maxConcurrency" value="{{ xmux_manual.get('maxConcurrency', 0) }}" inputmode="text" autocomplete="off">
             </label>
             <label class="xmux1-manual-field">
               <code>maxConnections</code>
-              <input form="xray-xmux-form" name="xhttp_xmux_maxConnections" value="{{ xmux_manual.get('maxConnections', 3) }}" inputmode="numeric" autocomplete="off">
+              <input form="xray-xmux-form" name="xhttp_xmux_maxConnections" value="{{ xmux_manual.get('maxConnections', 3) }}" inputmode="text" autocomplete="off">
             </label>
             <label class="xmux1-manual-field">
               <code>cMaxReuseTimes</code>
-              <input form="xray-xmux-form" name="xhttp_xmux_cMaxReuseTimes" value="{{ xmux_manual.get('cMaxReuseTimes', 0) }}" inputmode="numeric" autocomplete="off">
+              <input form="xray-xmux-form" name="xhttp_xmux_cMaxReuseTimes" value="{{ xmux_manual.get('cMaxReuseTimes', 0) }}" inputmode="text" autocomplete="off">
             </label>
             <label class="xmux1-manual-field">
               <code>hMaxRequestTimes</code>
-              <input form="xray-xmux-form" name="xhttp_xmux_hMaxRequestTimes" value="{{ xmux_manual.get('hMaxRequestTimes', '600-900') }}" inputmode="numeric" autocomplete="off">
+              <input form="xray-xmux-form" name="xhttp_xmux_hMaxRequestTimes" value="{{ xmux_manual.get('hMaxRequestTimes', '600-900') }}" inputmode="text" autocomplete="off">
             </label>
             <label class="xmux1-manual-field">
               <code>hMaxReusableSecs</code>
-              <input form="xray-xmux-form" name="xhttp_xmux_hMaxReusableSecs" value="{{ xmux_manual.get('hMaxReusableSecs', '1800-3000') }}" inputmode="numeric" autocomplete="off">
+              <input form="xray-xmux-form" name="xhttp_xmux_hMaxReusableSecs" value="{{ xmux_manual.get('hMaxReusableSecs', '1800-3000') }}" inputmode="text" autocomplete="off">
             </label>
             <label class="xmux1-manual-field">
               <code>hKeepAlivePeriod</code>
-              <input form="xray-xmux-form" name="xhttp_xmux_hKeepAlivePeriod" value="{{ xmux_manual.get('hKeepAlivePeriod', 0) }}" inputmode="numeric" autocomplete="off">
+              <input form="xray-xmux-form" name="xhttp_xmux_hKeepAlivePeriod" value="{{ xmux_manual.get('hKeepAlivePeriod', 0) }}" inputmode="text" autocomplete="off">
             </label>
           </div>
           <pre class="xmux1-dialog-json" data-xmux-manual-preview>{}</pre>
