@@ -1,0 +1,79 @@
+{# SG-Gateway 23.07: CPU-only fragment; no health, clients, backups or disk scan. #}
+<article class="sv1-resource-card sv1-cpu-card sg-ljd-card" data-sg-cpu-card="1">
+      <header class="sv1-card-head">
+        <div>
+          <div class="sv1-card-kicker">ПРОЦЕССОР</div>
+          <h2>CPU и среда</h2>
+        </div>
+        <span class="sv1-state-pill {{ resources.cpu.state }}">{{ resources.cpu.state_label }}</span>
+      </header>
+
+      <div class="sg-resource-refresh-slot">
+        <button type="button" class="sv1-cpu-refresh" data-sg-cpu-refresh>
+      <span aria-hidden="true">↻</span>
+      Обновить
+    </button>
+      </div>
+
+      <div class="sv1-cpu-hero" style="--sg-cpu-percent: {{ resources.cpu.percent }};">
+        <div class="sv1-cpu-dial" aria-label="Загрузка CPU {{ resources.cpu.percent }}%">
+          <div class="sv1-cpu-dial-center">
+            <strong>{{ resources.cpu.percent }}%</strong>
+            <span>загрузка</span>
+          </div>
+        </div>
+
+        <div class="sv1-cpu-hero-copy">
+          <div class="sv1-cpu-hero-stat">
+            <strong>{{ resources.cpu.count }}</strong>
+            <span>CPU</span>
+          </div>
+          <div class="sv1-cpu-hero-load">
+            <span>Load average</span>
+            <strong>{{ resources.cpu.load }}</strong>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="sv1-peer-progress sv1-peer-progress-cpu">
+        <div class="sv1-peer-progress-track">
+          <span style="width: {{ resources.cpu.percent }}%"></span>
+        </div>
+        <div class="sv1-peer-progress-labels">
+          <span>Загрузка {{ resources.cpu.percent }}%</span>
+          <span>Свободно {{ 100 - resources.cpu.percent }}%</span>
+        </div>
+      </div>
+
+<div class="sv1-cpu-breakdown" data-sg-cpu-breakdown>
+  <div class="sv1-cpu-breakdown-title">
+    <div class="sv1-cpu-breakdown-caption">
+      <strong>Использование CPU</strong>
+      <span data-sg-cpu-refresh-status>Автообновление: 20 сек</span>
+    </div>
+
+  </div>
+
+  <div class="sv1-cpu-summary">
+    <span>Uptime <strong>{{ resources.cpu.uptime }}</strong></span>
+    <span>Процессов <strong>{{ resources.cpu.processes }}</strong></span>
+    <span>Активно <strong>{{ resources.cpu.running }}</strong></span>
+  </div>
+
+  {% for item in resources.cpu.rows %}
+  <div class="sv1-cpu-part">
+    <div class="sv1-cpu-part-head">
+      <span class="sv1-cpu-part-name">{{ item.label }}</span>
+      <em>{{ item.percent }}</em>
+    </div>
+    <div class="sv1-cpu-part-track">
+      <span style="--cpu-part-color: {{ item.color }}; width: {{ item.bar_width }}%"></span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+
+
+</article>
