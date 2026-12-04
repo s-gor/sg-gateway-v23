@@ -153,3 +153,42 @@ def test_singbox_sidecar_loads_cronet_library_path():
     assert 'Path("/usr/local/lib/sing-box")' in body
     assert 'environment["LD_LIBRARY_PATH"]' in body
     assert "os.execve" in body
+
+
+def test_2307_cascade_reality_preserves_new_verification_fields():
+    from urllib.parse import urlencode
+
+    uri = "vless://11111111-1111-4111-8111-111111111111@example.com:443?" + urlencode({
+        "type": "xhttp", "security": "reality", "fp": "hellochrome_155",
+        "sni": "example.com", "password": "test-key", "sid": "0123456789abcdef",
+        "pqv": "test-verify-key", "mode": "stream-one", "path": "/xhttp",
+        "extra": '{"mode":"packet-up","path":"/wrong","xmux":{"maxConnections":3},"h2Params":{}}',
+    })
+    stream = adapters.xray_outbound({"id": "xhttp_reality", "payload": uri})["streamSettings"]
+    assert stream["realitySettings"]["fingerprint"] == "hellochrome_155"
+    assert stream["realitySettings"]["publicKey"] == "test-key"
+    assert stream["realitySettings"]["mldsa65Verify"] == "test-verify-key"
+    assert stream["xhttpSettings"]["path"] == "/xhttp"
+    assert stream["xhttpSettings"]["mode"] == "stream-one"
+    assert stream["xhttpSettings"]["xmux"] == {"maxConnections": 3}
+    assert stream["xhttpSettings"]["h2Params"] == {}
+
+
+def test_2307_cascade_tls_preserves_verification_and_ech():
+    from urllib.parse import urlencode
+
+    pin = "ab" * 32
+    uri = "vless://11111111-1111-4111-8111-111111111111@example.com:443?" + urlencode({
+        "type": "xhttp", "security": "tls", "fp": "chrome",
+        "ech": "test-ech", "pcs": pin, "vcn": "example.com,example.org",
+        "alpn": "h2,http/1.1", "fm": '{"tcp":[]}',
+    })
+    stream = adapters.xray_outbound({"id": "xhttp_tls", "payload": uri})["streamSettings"]
+    tls = stream["tlsSettings"]
+    assert tls["serverName"] == "example.com"
+    assert tls["echConfigList"] == "test-ech"
+    assert tls["pinnedPeerCertSha256"] == pin
+    assert tls["verifyPeerCertByName"] == "example.com,example.org"
+    assert tls["alpn"] == ["h2", "http/1.1"]
+    assert "allowInsecure" not in tls
+    assert stream["finalmask"] == {"tcp": []}

@@ -49,7 +49,13 @@ def _vless_outbound(uri: str, channel_id: str) -> dict:
             try:
                 parsed = json.loads(extra)
                 if isinstance(parsed, dict):
-                    xhttp.update(parsed)
+                    # URI host/path/mode are authoritative, just as in Xray's
+                    # SplitHTTPConfig.Extra parser. Keep transport-specific
+                    # fields (including XMUX and H2 options) unchanged.
+                    xhttp.update({
+                        key: value for key, value in parsed.items()
+                        if key not in {"host", "path", "mode", "extra"}
+                    })
             except (TypeError, ValueError, json.JSONDecodeError):
                 pass
         stream["xhttpSettings"] = xhttp
@@ -58,22 +64,45 @@ def _vless_outbound(uri: str, channel_id: str) -> dict:
         reality = {
             "serverName": _one(query, "sni", "serverName"),
             "fingerprint": _one(query, "fp", default="chrome") or "chrome",
-            "publicKey": _one(query, "pbk", "publicKey"),
+            "publicKey": _one(query, "pbk", "password", "publicKey"),
             "shortId": _one(query, "sid", "shortId"),
         }
+        pq_verify = _one(query, "pqv", "mldsa65Verify")
+        if pq_verify:
+            reality["mldsa65Verify"] = pq_verify
         spider = _one(query, "spx", "spiderX")
         if spider:
             reality["spiderX"] = spider
         stream["realitySettings"] = reality
     elif security == "tls":
         tls = {
-            "serverName": _one(query, "sni", "serverName"),
+            "serverName": _one(query, "sni", "serverName") or parts.hostname,
             "fingerprint": _one(query, "fp", default="chrome") or "chrome",
         }
+        # The Xray share-link contract uses strings here (including any
+        # comma-separated pins/names). Never silently turn off TLS verification.
+        for short_name, field in (
+            ("ech", "echConfigList"),
+            ("pcs", "pinnedPeerCertSha256"),
+            ("vcn", "verifyPeerCertByName"),
+        ):
+            value = _one(query, short_name, field)
+            if value:
+                tls[field] = value
         alpn = _one(query, "alpn")
         if alpn:
             tls["alpn"] = [item.strip() for item in alpn.split(",") if item.strip()]
         stream["tlsSettings"] = tls
+
+    finalmask = _one(query, "fm")
+    if finalmask:
+        try:
+            mask = json.loads(finalmask)
+        except (TypeError, ValueError) as exc:
+            raise CascadeError(f"{channel_id}: некорректный FinalMask JSON") from exc
+        if not isinstance(mask, dict):
+            raise CascadeError(f"{channel_id}: FinalMask должен быть JSON-объектом")
+        stream["finalmask"] = mask
 
     return {
         "tag": CASCADE_CORE_TAG,
