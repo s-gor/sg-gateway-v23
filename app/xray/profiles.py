@@ -16,6 +16,7 @@ from app.single_edge import (
     XHTTP_TLS_INTERNAL_PORT,
 )
 from app.xray.encryption import client_value_ready
+from app.xray.xmux import XMUX_REDUCED_PRESET
 from app.xray.salamander import (
     GECKO_MINIMUM_VERSION,
     GECKO_MODE,
@@ -69,12 +70,12 @@ XHTTP_MODE_OPTIONS = (
     },
 )
 
-# Public SG-Gateway selector follows the current Xray documented browser
-# fingerprints plus its two automatic modes. Native uTLS hello names and
-# "unsafe" remain Xray implementation options, but are intentionally not
-# exposed by the normal panel UI.
+# Browser aliases remain portable across clients; the explicit Chrome 155
+# profile is opt-in and requires a compatible client core (Xray 26.11.9+).
+# Do not expose unsafe TLS or silently migrate existing fingerprints.
 FINGERPRINT_VALUES = (
     "chrome",
+    "hellochrome_155",
     "firefox",
     "safari",
     "ios",
@@ -91,14 +92,10 @@ VLESS_ENCRYPTION_PLACEHOLDER = "PLACEHOLDER_VLESS_ENCRYPTION"
 # Client-only XHTTP XMUX fast-rotation preset for Russian networks.
 # maxConnections stays 0 because Xray forbids a positive maxConnections together
 # with a positive maxConcurrency.
-XHTTP_XMUX_RF = {
-    "maxConcurrency": 5,
-    "maxConnections": 0,
-    "cMaxReuseTimes": 0,
-    "hMaxRequestTimes": "300-600",
-    "hMaxReusableSecs": "900-1800",
-    "hKeepAlivePeriod": 0,
-}
+# Compatibility alias for legacy exports; the six fields (maxConcurrency,
+# maxConnections, cMaxReuseTimes, hMaxRequestTimes, hMaxReusableSecs,
+# hKeepAlivePeriod) have one canonical source.
+XHTTP_XMUX_RF = dict(XMUX_REDUCED_PRESET)
 
 
 class XrayProfilesError(RuntimeError):

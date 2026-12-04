@@ -9,6 +9,7 @@ from app.xray import profiles
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = (
     "chrome",
+    "hellochrome_155",
     "firefox",
     "safari",
     "ios",
@@ -115,3 +116,9 @@ def test_xray_exports_use_saved_fingerprint_with_chrome_fallback() -> None:
     assert 'server_config.get("fingerprint") or "chrome"' in exports
     assert 'config.get("fingerprint", "chrome")' in exports
     assert '"fp": fingerprint' in exports
+
+
+def test_explicit_chrome_155_is_opt_in(monkeypatch) -> None:
+    _patch_config(monkeypatch)
+    assert profiles._prepare(_form("hellochrome_155")).config["fingerprint"] == "hellochrome_155"
+    assert profiles.FINGERPRINT_DEFAULT == "chrome"

@@ -11,6 +11,7 @@ XMUX_MODE_STANDARD = "auto"
 XMUX_MODE_REDUCED = "reduced"
 XMUX_MODE_EXPERT = "expert"
 XMUX_MODES = (XMUX_MODE_STANDARD, XMUX_MODE_REDUCED, XMUX_MODE_EXPERT)
+XMUX_PRESET_REVISION = "xray-26.11.9"
 
 # Keep the internal mode names identical to SG-Panel for compatibility:
 #   auto    -> fixed current Xray preset
@@ -46,7 +47,7 @@ XMUX_MODE_OPTIONS = (
     {
         "value": XMUX_MODE_STANDARD,
         "title": "Стандартный",
-        "note": "Фиксированный актуальный пресет Xray-core 26.7.28.",
+        "note": "Стандартные параметры Xray-core 26.11.9.",
     },
     {
         "value": XMUX_MODE_REDUCED,
@@ -253,7 +254,7 @@ def update_from_form(form: Any) -> dict[str, Any]:
     if mode == XMUX_MODE_EXPERT:
         candidate.pop("xhttp_xmux_preset_revision", None)
     else:
-        candidate["xhttp_xmux_preset_revision"] = "xray-26.7.28"
+        candidate["xhttp_xmux_preset_revision"] = XMUX_PRESET_REVISION
 
     if not update_connection_settings("xray", settings.host, settings.port, candidate):
         raise XmuxError("Не удалось сохранить настройки XMUX")

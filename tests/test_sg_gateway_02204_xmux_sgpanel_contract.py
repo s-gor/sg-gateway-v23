@@ -147,7 +147,7 @@ def test_save_normalises_reality_mode_without_touching_server_runtime(monkeypatc
         "headers": {"X-Test": "kept"},
         "xmux": xmux.XMUX_STANDARD_PRESET,
     }
-    assert config["xhttp_xmux_preset_revision"] == "xray-26.7.28"
+    assert config["xhttp_xmux_preset_revision"] == "xray-26.11.9"
 
 
 def test_connections_ui_exposes_exact_sg_panel_modes_in_full_02204_template() -> None:
@@ -206,3 +206,9 @@ def test_xmux_modes_render_as_visible_buttons_and_manual_extra_starts_closed() -
     assert ".xmux1-contract" not in partial
     assert ".xmux1-contract" not in css
 
+
+
+def test_saved_legacy_preset_survives_revision_upgrade() -> None:
+    legacy = {"maxConnections": 2, "hMaxRequestTimes": "300-500"}
+    config = {"xhttp_xmux_mode": "auto", "xhttp_xmux_preset_revision": "xray-26.7.28", "xhttp_extra_client_json": {"xmux": legacy}}
+    assert xmux.effective_client_extra(config)["xmux"] == legacy
