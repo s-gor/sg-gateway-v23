@@ -2,6 +2,14 @@ name: SG-Gateway 23.07 LAB preflight (no release)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/2307-cascade-nginx-python-modern-20261204]
+    paths:
+      - '.github/workflows/2307-lab-preflight.yml'
+      - 'app/xray/**'
+      - 'app/cascade/adapters.py'
+      - 'app/clients/exports.py'
+      - 'scripts/check_2307_xray_candidate.py'
 
 permissions:
   contents: read
@@ -41,6 +49,30 @@ jobs:
             tests/test_2303_cascade_role_change.py \
             tests/test_2303_run17_finalmask_cascade_peer.py \
             tests/test_2305_sgnet_run14.py
+
+      - name: Modern Xray source regressions and existing SG1 contract
+        run: |
+          python -m pytest -q \
+            tests/test_sg_gateway_02208_xmux_xray2699.py \
+            tests/test_sg_gateway_02204_xmux_sgpanel_contract.py \
+            tests/test_sg_gateway_v22_xray_fingerprint.py \
+            tests/test_sg_gateway_v22_xmux_integration.py \
+            tests/test_sg_gateway_021_xmux_rf.py \
+            tests/test_client_exports.py \
+            tests/test_xray_profile_flow_v23.py \
+            tests/test_2303_xray_26930_sg1_contract.py \
+            tests/test_2303_cascade_runtime21.py
+  xray-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Verify and parse official Xray 26.11.9 candidate (no promotion)
+        run: python -m scripts.check_2307_xray_candidate
 
 # This workflow does NOT build or publish a RUN.
 # Source integrity manifests and engine binaries must be rebuilt and
