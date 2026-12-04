@@ -9,9 +9,9 @@ PREFIX="/opt/sg-gateway"
 CONFIG_DIR="/etc/sg-gateway"
 DATA_DIR="/var/lib/sg-gateway"
 LOG_DIR="/var/log/sg-gateway"
-INSTALL_LOG="/var/log/sg-gateway-installer-02305.log"
+INSTALL_LOG="/var/log/sg-gateway-installer-02307.log"
 BACKUP_ROOT="/root/sg-gateway-backups"
-RESUME_FILE="/root/sg-gateway-02305-installer-resume.env"
+RESUME_FILE="/root/sg-gateway-02307-installer-resume.env"
 MIHOMO_VERSION="v1.19.34"
 SING_BOX_VERSION="1.14.7"
 WGCF_CLI_VERSION="v0.3.6"
@@ -1201,8 +1201,14 @@ activate_packaged_python_bytecode() {
   bundle="$root/.sg-pyc/$version"
 
   if [[ ! -d "$bundle" ]]; then
-    echo "SG-Gateway runtime does not include bytecode for system Python $version." >&2
-    echo "Supported packaged runtimes: $(find "$root/.sg-pyc" -mindepth 1 -maxdepth 1 -type d -printf '%f ' 2>/dev/null | xargs)" >&2
+    # 23.07 online source installer deliberately stages authenticated GitHub
+    # source, not a bytecode-only release: compile checked source in place.
+    if [[ -f "$root/app/main.py" && -f "$root/app/production.py" ]]; then
+      python3 -m compileall -q "$root/app" "$root/hostd/sg_hostd" "$root/engines" "$root/scripts"
+      echo "[SG-Gateway] Python $version: проверенные исходники скомпилированы"
+      return 0
+    fi
+    echo "SG-Gateway runtime lacks both Python sources and Python $version bytecode" >&2
     return 1
   fi
 
