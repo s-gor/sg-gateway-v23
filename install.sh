@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-VERSION="0.1.0-023.05"
-INSTALLER_BUILD="02305-full-clean-dual-stack"
+VERSION="0.1.0-023.07"
+INSTALLER_BUILD="02307-lab-cascade-modern"
 SOURCE_DIR="${SG_GATEWAY_SOURCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
 INSTALL_TMP_ROOT="${SG_GATEWAY_INSTALL_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"
 PREFIX="/opt/sg-gateway"
@@ -12,32 +12,32 @@ LOG_DIR="/var/log/sg-gateway"
 INSTALL_LOG="/var/log/sg-gateway-installer-02305.log"
 BACKUP_ROOT="/root/sg-gateway-backups"
 RESUME_FILE="/root/sg-gateway-02305-installer-resume.env"
-MIHOMO_VERSION="v1.19.29"
-SING_BOX_VERSION="1.13.14"
+MIHOMO_VERSION="v1.19.34"
+SING_BOX_VERSION="1.14.7"
 WGCF_CLI_VERSION="v0.3.6"
 AMNEZIAWG_TOOLS_VERSION="1.0.20260618-2"
 AMNEZIAWG_KMOD_VERSION="1.0.20260329-2"
 AMNEZIAWG_DKMS_VERSION="1.0.0"
-AWG3_TOOLS_VERSION="3.0.20260805"
-AWG3_GO_VERSION="v3.0.0"
+AWG3_TOOLS_VERSION="3.1.20260812"
+AWG3_GO_VERSION="v3.1.20261116"
 PANEL_USER="sg-gateway"
 PANEL_GROUP="sg-gateway"
-XRAY_REQUIRED_VERSION="v26.9.30"
-XRAY_MINIMUM_VERSION="v26.9.30"
-XRAY_SG_BUILD_MARKER="v26.9.30-sg1-reality-compat"
+XRAY_REQUIRED_VERSION="v26.11.9"
+XRAY_MINIMUM_VERSION="v26.11.9"
+XRAY_SG_BUILD_MARKER="OFFICIAL-NO-SG1-EXTENSION"
 
 # SG-Gateway V22 vendor bundle. Clean installation does not download these
 # runtimes from upstream projects. The files are committed with the source.
 VENDOR_CORES_DIR="${SG_GATEWAY_VENDOR_CORES_DIR:-$SOURCE_DIR/vendor/cores}"
 VENDOR_CORES_MANIFEST="$VENDOR_CORES_DIR/SHA256SUMS"
 XRAY_VENDOR_FILE="Xray-linux-64.zip"
-MIHOMO_VENDOR_FILE="mihomo-linux-amd64-compatible-v1.19.29.gz"
-SINGBOX_VENDOR_FILE="sing-box-1.13.14-linux-amd64.tar.gz"
+MIHOMO_VENDOR_FILE="mihomo-linux-amd64-compatible-v1.19.34.gz"
+SINGBOX_VENDOR_FILE="sing-box-1.14.7-linux-amd64.tar.gz"
 WGCF_VENDOR_FILE="wgcf-cli-linux-64.tar.zstd"
 AWG_TOOLS_VENDOR_FILE="amneziawg-tools-1.0.20260618-2.tar.gz"
 AWG_KMOD_VENDOR_FILE="amneziawg-linux-kernel-module-1.0.20260329-2.tar.gz"
-AWG3_TOOLS_VENDOR_FILE="amneziawg-tools-3.0.20260805.tar.gz"
-AWG3_GO_VENDOR_FILE="amneziawg-go-linux-amd64-v3.0.0"
+AWG3_TOOLS_VENDOR_FILE="amneziawg-tools-3.1.20260812.tar.gz"
+AWG3_GO_VENDOR_FILE="amneziawg-go-linux-amd64-v3.1.20261116"
 
 DEFAULT_PANEL_PORT="63443"
 PUBLIC_EDGE_PORT="443"
@@ -1587,7 +1587,12 @@ xray_is_sg_compat_build() {
 set_xray_config_permissions() {
   local root="/usr/local/etc/xray"
   [[ -d "$root" ]] || return 0
-  chmod -R 0777 "$root"
+  # Never give all local accounts write access to proxy config and secrets.
+  chown -R root:root "$root"
+  chmod -R go-w "$root"
+  find "$root" -type d -exec chmod 0755 {} +
+  find "$root" -type f -exec chmod 0644 {} +
+  find "$root" -type f \( -name "*key*" -o -name "*secret*" \) -exec chmod 0600 {} +
 }
 
 verify_xray_version() {
@@ -3801,7 +3806,7 @@ main() {
   prepare_log
   export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8
 
-  printf '\n%s[SG-Gateway]%s Запускаю полный мастер SG-Gateway 0.1.0-023.05 · 22 этапа\n' "$CYAN" "$RESET"
+  printf '\n%s[SG-Gateway]%s Запускаю полный мастер SG-Gateway 0.1.0-023.07 · 22 этапа\n' "$CYAN" "$RESET"
   printf '[SG-Gateway] Технический журнал: %s\n' "$INSTALL_LOG"
   printf '[SG-Gateway] Повторный запуск выполняется на этом же Server. Домен не обязателен.\n\n'
 
