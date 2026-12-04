@@ -166,7 +166,7 @@ def accept_peer_state(document: object, bearer_token: str, *, remote_address: st
     return payload
 
 
-def peer_state_overview(*, live_ttl_seconds: int = 20) -> dict:
+def peer_state_overview(*, live_ttl_seconds: int = 45) -> dict:
     try:
         payload = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError, json.JSONDecodeError):
