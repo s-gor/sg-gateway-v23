@@ -134,3 +134,37 @@ def test_2307_manual_xmux_keepalive_signed_and_bounded() -> None:
     fields["xhttp_xmux_maxConnections"] = "2147483648"
     with pytest.raises(xmux.XmuxError, match="maxConnections"):
         xmux.manual_xmux_from_form(fields)
+
+
+@pytest.mark.parametrize("key,value", [
+    ("maxConnections", True),
+    ("maxConcurrency", 1.5),
+    ("hMaxRequestTimes", "20-10"),
+    ("hMaxReusableSecs", "9" * 5000),
+    ("hKeepAlivePeriod", "9" * 5000),
+    ("hKeepAlivePeriod", "1-5"),
+    ("maxConnections", {"from": 1}),
+])
+def test_2307_raw_manual_json_rejects_bad_known_values(key, value):
+    with pytest.raises(xmux.XmuxError, match=key):
+        xmux.validate_manual_json({"xmux": {key: value}})
+
+
+def test_2307_manual_form_preserves_future_xmux_fields(monkeypatch):
+    from types import SimpleNamespace
+    captured = {}
+    monkeypatch.setattr(xmux, "get_connection_settings", lambda _: SimpleNamespace(
+        host="203.0.113.10", port=443, config={"xhttp_xmux_mode": "expert",
+        "xhttp_extra_client_json": {"xmux": {"futureField": 123}, "h2Params": {"x": 1}}}))
+    monkeypatch.setattr(xmux, "update_connection_settings",
+        lambda _engine, _host, _port, config: captured.update(config) or True)
+    form = {f"xhttp_xmux_{key}": str(value) for key, value in STANDARD.items()}
+    form["xhttp_xmux_mode"] = "expert"
+    xmux.update_from_form(form)
+    assert captured["xhttp_extra_client_json"]["xmux"] == dict(STANDARD, futureField=123)
+    assert captured["xhttp_extra_client_json"]["h2Params"] == {"x": 1}
+
+
+def test_2307_existing_manual_export_is_not_rewritten():
+    saved = {"xmux": {"maxConnections": 2, "hKeepAlivePeriod": -1, "futureField": 123}}
+    assert xmux.effective_client_extra({"xhttp_xmux_mode": "expert", "xhttp_extra_client_json": saved}) == saved

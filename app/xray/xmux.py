@@ -131,6 +131,8 @@ def _manual_value(name: str, value: Any) -> int | str:
         # Bound seconds to Go's duration range before conversion.
         if not re.fullmatch(r"-?\d+", text):
             raise XmuxError("hKeepAlivePeriod: допустимо только целое число")
+        if len(text.lstrip("-")) > 19:
+            raise XmuxError("hKeepAlivePeriod: слишком большое число секунд")
         seconds = int(text)
         if abs(seconds) > 9_223_372_036:
             raise XmuxError("hKeepAlivePeriod: слишком большое число секунд")
@@ -138,8 +140,10 @@ def _manual_value(name: str, value: Any) -> int | str:
     match = _XMUX_RANGE_RE.fullmatch(text)
     if not match:
         raise XmuxError(f"{name}: укажите 0 или неотрицательное число/диапазон A-B")
-    start = int(match.group(1))
     end_raw = match.group(2)
+    if len(match.group(1)) > 10 or (end_raw is not None and len(end_raw) > 10):
+        raise XmuxError(f"{name}: значение превышает int32")
+    start = int(match.group(1))
     if start > 2_147_483_647:
         raise XmuxError(f"{name}: значение превышает int32")
     if end_raw is None:
@@ -150,6 +154,20 @@ def _manual_value(name: str, value: Any) -> int | str:
     if start > end:
         raise XmuxError(f"{name}: начало диапазона не может быть больше конца")
     return f"{start}-{end}"
+
+
+def validate_manual_json(extra: Mapping[str, Any]) -> None:
+    """Check all known values in new manual settings, including raw JSON saves."""
+    validate_xmux_conflicts(extra)
+    xmux = extra.get("xmux")
+    if not isinstance(xmux, Mapping):
+        raise XmuxError("Для ручного режима нужен объект xmux в Client Extra JSON")
+    for name in XMUX_FIELD_NAMES:
+        if name in xmux:
+            value = xmux[name]
+            if isinstance(value, bool) or not isinstance(value, (int, str)):
+                raise XmuxError(f"{name}: ожидается целое число или диапазон")
+            _manual_value(name, value)
 
 
 def manual_xmux_from_form(form: Any) -> dict[str, int | str]:
@@ -250,7 +268,10 @@ def update_from_form(form: Any) -> dict[str, Any]:
         form.get(f"xhttp_xmux_{name}") is not None for name in XMUX_FIELD_NAMES
     ):
         extra = dict(extra)
-        extra["xmux"] = manual_xmux_from_form(form)
+        raw_xmux = extra.get("xmux", {})
+        if not isinstance(raw_xmux, Mapping):
+            raise XmuxError("Client Extra: xmux должен быть объектом")
+        extra["xmux"] = dict(raw_xmux, **manual_xmux_from_form(form))
 
     candidate = dict(config)
     candidate["xhttp_xmux_mode"] = mode
@@ -263,6 +284,7 @@ def update_from_form(form: Any) -> dict[str, Any]:
     # application updates keep the concrete values already saved by the user.
     candidate["xhttp_extra_client_json"] = effective_client_extra(candidate)
     if mode == XMUX_MODE_EXPERT:
+        validate_manual_json(candidate["xhttp_extra_client_json"])
         candidate.pop("xhttp_xmux_preset_revision", None)
     else:
         candidate["xhttp_xmux_preset_revision"] = XMUX_PRESET_REVISION
