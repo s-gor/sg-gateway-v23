@@ -192,3 +192,20 @@ def test_2307_cascade_tls_preserves_verification_and_ech():
     assert tls["alpn"] == ["h2", "http/1.1"]
     assert "allowInsecure" not in tls
     assert stream["finalmask"] == {"tcp": []}
+
+
+def test_2307_disabled_sidecar_exits_cleanly(tmp_path, monkeypatch):
+    from app.cascade import sidecar
+    state = tmp_path / "cascade.json"
+    state.write_text('{"enabled": false}', encoding="utf-8")
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(state))
+    assert sidecar.main() == 0
+
+
+def test_2307_malformed_sidecar_state_still_fails(tmp_path, monkeypatch):
+    from app.cascade import sidecar
+    state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(state))
+    for value in ("invalid json", "[]", '{"enabled": true}'):
+        state.write_text(value, encoding="utf-8")
+        assert sidecar.main() == 1
