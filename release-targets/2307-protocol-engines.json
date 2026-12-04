@@ -1,0 +1,98 @@
+{
+  "format": "sg-gateway-2307-locked-engine-targets-v1",
+  "status": "candidate-only; NOT A BUILT RELEASE",
+  "base": "s-gor/sg-gateway-v23@f068c67f8c68eeee2074259d69b51bf0b364af95",
+  "verified_at": "2026-12-04",
+  "platform": "linux/amd64",
+  "assets": [
+    {
+      "engine": "xray",
+      "tag": "v26.11.9",
+      "file": "Xray-linux-64.zip",
+      "sha256": "b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82",
+      "url": "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-64.zip",
+      "cascade": [
+        "reality_tcp",
+        "xhttp_reality",
+        "xhttp_tls",
+        "hysteria2"
+      ],
+      "caveat": "must pass custom SG1/FinalMask/XHTTP compatibility tests"
+    },
+    {
+      "engine": "sing-box",
+      "tag": "v1.14.7",
+      "file": "sing-box-1.14.7-linux-amd64.tar.gz",
+      "sha256": "f75e976ec0159c7d4734708d66247303a3f5c923614aa37c5764bfd82e57b97a",
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.7/sing-box-1.14.7-linux-amd64.tar.gz",
+      "cascade": [
+        "anytls",
+        "tuic",
+        "naiveproxy",
+        "awg31-bridge"
+      ]
+    },
+    {
+      "engine": "mihomo",
+      "tag": "v1.19.34",
+      "file": "mihomo-linux-amd64-compatible-v1.19.34.gz",
+      "sha256": "2763f5b414527f7baf6dc57e3f82f3ab561eedf34bfd7c2f2cde1f7e592efe06",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-compatible-v1.19.34.gz",
+      "cascade": [
+        "mieru"
+      ],
+      "caveat": "embedded Mieru version must be checked; standalone v3.40 does not automatically apply"
+    },
+    {
+      "engine": "naiveproxy",
+      "tag": "v154.0.8037.49-5",
+      "file": "naiveproxy-v154.0.8037.49-5-linux-x64.tar.xz",
+      "sha256": "80214dfea1767f6ecf63a3a79dc9f48b203460f51abc609357fff48dd5844c7d",
+      "url": "https://github.com/klzgrad/naiveproxy/releases/download/v154.0.8037.49-5/naiveproxy-v154.0.8037.49-5-linux-x64.tar.xz",
+      "cascade": [
+        "naiveproxy-server"
+      ],
+      "caveat": "mandatory October 2026 certificate-chain security update"
+    }
+  ],
+  "optional_replacement_assets": [
+    {
+      "engine": "mieru-standalone",
+      "tag": "v3.40.0",
+      "file": "mieru_3.40.0_linux_amd64.tar.gz",
+      "sha256": "f08a4fd67eaa2819a30dda62ad6c2955dfd898563da133040f800b9ad3e2401f",
+      "url": "https://github.com/enfein/mieru/releases/download/v3.40.0/mieru_3.40.0_linux_amd64.tar.gz",
+      "caveat": "requires replacing current Mihomo Mieru Cascade path and E2E"
+    },
+    {
+      "engine": "hysteria-standalone",
+      "tag": "app/v2.14.0",
+      "file": "hysteria-linux-amd64",
+      "sha256": "fc25edff9948708cb00a4ff01f3bccde677660aca050133bb1ad46c6860362d2",
+      "url": "https://github.com/apernet/hysteria/releases/download/app/v2.14.0/hysteria-linux-amd64",
+      "caveat": "Hysteria bundled inside Xray is not standalone Hysteria 2.14; adapter and E2E needed"
+    }
+  ],
+  "source_build_required": [
+    {
+      "engine": "amneziawg-go",
+      "tag": "v3.1.20261116",
+      "source": "https://github.com/amnezia-vpn/amneziawg-go",
+      "artifact_sha256": null,
+      "reason": "source tag verified; no authenticated Linux/amd64 binary digest; must build and attest"
+    },
+    {
+      "engine": "amneziawg-tools",
+      "tag": "v3.1.20260812",
+      "source": "https://github.com/amnezia-vpn/amneziawg-tools",
+      "artifact_sha256": null,
+      "reason": "version confirmed; vendor source/binary hash must be tied to build"
+    }
+  ],
+  "notes": [
+    "Do not rename the legacy vendor/cores binaries or change install.sh version constants until new asset bytes match SHA-256 and real cascade configs pass parser tests.",
+    "Check official Xray against the previous sg1 Reality compatibility and non-standard Hysteria FinalMask presets; do not assume cross-version wire compatibility.",
+    "23.05 has 9 Cascade channels plus optional SG-Net; new release retains them but must prove TCP/UDP/DNS and failover.",
+    "Never promote release without CPU soak and 2-host Inside-Outside egress verification."
+  ]
+}
