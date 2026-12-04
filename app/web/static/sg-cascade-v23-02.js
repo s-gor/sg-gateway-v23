@@ -504,7 +504,7 @@
   };
 
   refresh();
-  window.setInterval(refresh, 5000);
+  window.setInterval(refresh, 15000);
 })();
 
 
@@ -705,7 +705,7 @@
     refreshReadiness(true);
   });
 
-  window.setInterval(() => refreshReadiness(false), 15000);
+  window.setInterval(() => refreshReadiness(false), 60000);
 })();
 
 /* SG_GATEWAY_RUN32_OPTIMIZED:BEGIN */
@@ -903,7 +903,7 @@
 
   currentForm().addEventListener("submit", handleSubmit);
   refreshLiveState();
-  window.setInterval(refreshLiveState, 5000);
+  window.setInterval(refreshLiveState, 15000);
 })();
 /* SG_GATEWAY_RUN32_OPTIMIZED:END */
 
