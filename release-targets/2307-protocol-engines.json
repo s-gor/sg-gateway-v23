@@ -69,7 +69,7 @@
       "tag": "app/v2.14.0",
       "file": "hysteria-linux-amd64",
       "sha256": "fc25edff9948708cb00a4ff01f3bccde677660aca050133bb1ad46c6860362d2",
-      "url": "https://github.com/apernet/hysteria/releases/download/app/v2.14.0/hysteria-linux-amd64",
+      "url": "https://github.com/HyNetworks/hysteria/releases/download/app/v2.14.0/hysteria-linux-amd64",
       "caveat": "Hysteria bundled inside Xray is not standalone Hysteria 2.14; adapter and E2E needed"
     }
   ],
