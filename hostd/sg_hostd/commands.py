@@ -555,8 +555,11 @@ def _verify_cascade_ingress_units(units: list[str], *, timeout: float = 12.0) ->
 def _cascade_ingress_refresh() -> HostCommandResult:
     command = "cascade.ingress.refresh"
     try:
+        from app.cascade.service_control import prepare_planned_restart
         from app.mihomo.service import build_candidate
         build_candidate()
+        for changed in ("mihomo.service", "sg-gateway-singbox.service"):
+            prepare_planned_restart(changed, optional=True)
         split = apply_split_mihomo_singbox_runtime()
         if not split.get("ok"):
             return HostCommandResult(
@@ -587,6 +590,7 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                 ]
                 write_runtime(settings, users)
                 validate_runtime()
+                prepare_planned_restart("sg-gateway-naiveproxy.service")
                 restart = subprocess.run(
                     ["systemctl", "restart", "sg-gateway-naiveproxy.service"],
                     capture_output=True,
@@ -618,6 +622,7 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                 message=(enable.stderr or enable.stdout or "AWG shared Routing ingress enable failed").strip(),
                 payload={"split": split},
             )
+        prepare_planned_restart(unit)
         service = subprocess.run(
             ["systemctl", "restart", unit],
             capture_output=True,
@@ -698,11 +703,20 @@ def _cascade_service(action: str) -> HostCommandResult:
             else ["systemctl", "restart", "sg-gateway-cascade.service"]
         )
     )
+    if action in {"start", "restart"}:
+        from app.cascade.service_control import prepare_planned_restart
+        try:
+            prepare_planned_restart("sg-gateway-cascade.service")
+        except Exception as exc:
+            return HostCommandResult(command=command, status="error", message=str(exc), payload={})
     if action == "restart":
-        subprocess.run(
+        enabled_unit = subprocess.run(
             ["systemctl", "enable", "sg-gateway-cascade.service"],
             capture_output=True, text=True, timeout=30, check=False,
         )
+        if enabled_unit.returncode != 0:
+            return HostCommandResult(command=command, status="error",
+                                     message="Cannot enable Cascade service", payload={})
     result = subprocess.run(
         systemctl_args,
         capture_output=True, text=True, timeout=30, check=False,

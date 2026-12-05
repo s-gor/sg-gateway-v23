@@ -306,7 +306,7 @@ for old,new in (
 edit("tests/test_run32a_cascade_freeze_guard.py","f62e30ac3a3e6e8027e3b4c512562873a7103c41","83ffb7151a850d5348fe7bf1866ee32c19308ede")
 # Explicitly reviewed runtime diagnostics and readiness UI changes.
 for old,new in (
-    ("a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1","625952b75d2434ddf47878ce1b8a76b5465b6bca03c3a1d6c59faecb88569d77"),
+    ("a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1","8fc1ea840c96f76253ca9b8d0213c93ba0f99eddcca6f7c50eef9247fa0d2a2d"),
     ("e1062135c6169240fda93e7692cc51c2b1ed0ffb069cc2df60ca1882df5499e4","97989d001f2563b6d3509e4be23533fc8553eac5b54f103db5a10d57bf91d087"),
     ("ca46c8e08e715d215d8ece1628ce4fcf1d7496db70aeaf653cc6e56d598ec310","658999c5731234754d8304c32abbb84b763baf161e9e43ffa0ee0c1e6fe7e443"),
 ):

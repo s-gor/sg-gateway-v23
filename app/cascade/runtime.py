@@ -197,9 +197,15 @@ def _refresh_xray_runtime_root() -> None:
         raise CascadeError(message)
 
     was_active = service_is_active()
+    # REALITY, XHTTP and Mieru share the same local SOCKS endpoint. If their
+    # routing JSON is identical, the already running Xray needs no restart.
+    if was_active and candidate == old:
+        return
+    from app.cascade.service_control import prepare_planned_restart
     try:
         atomic_write_json(target, candidate, 0o600)
         if was_active:
+            prepare_planned_restart("xray.service")
             restart_status, restart_message = restart_xray(required=True)
             if restart_status == "error":
                 raise CascadeError(restart_message)
@@ -207,6 +213,7 @@ def _refresh_xray_runtime_root() -> None:
         try:
             atomic_write_json(target, old, 0o600)
             if was_active:
+                prepare_planned_restart("xray.service")
                 restart_xray(required=False)
         finally:
             if isinstance(exc, CascadeError):
