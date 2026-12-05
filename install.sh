@@ -1892,16 +1892,26 @@ enforce_full_sg_permissions() {
   local path
   local -a paths=(
     "$CONFIG_DIR" "$DATA_DIR" "$LOG_DIR"
-    /run/sg-gateway /run/netns /run/amneziawg
+    /run/sg-gateway
     /usr/local/share/xray /usr/local/etc/xray
     /etc/mihomo /var/lib/mihomo
     /etc/sing-box /var/lib/sing-box /var/log/sing-box
     /etc/amnezia /var/www/sg-gateway-acme /var/www/sg-gateway-placeholder
   )
+  # Never chmod live UAPI sockets or network-namespace bind mounts.
+  # amneziawg-go watches IN_ATTRIB on its socket; the upstream zero-byte
+  # inotify read fails with EINVAL after chmod, terminating the daemon.
+  # Both namespace and UAPI directories belong to privileged hostd.
+  for path in /run/netns /run/amneziawg; do
+    [[ -d "$path" ]] || install -d -m 0755 -o root -g root "$path"
+    chmod 0755 "$path"
+  done
   for path in "${paths[@]}"; do
     [[ -e "$path" ]] || install -d -m 0777 "$path"
     chmod -R a+rwx "$path" 2>/dev/null || true
   done
+  secure_warp_secrets
+  set_xray_config_permissions
 }
 
 verify_full_sg_permissions() {
@@ -2440,8 +2450,8 @@ stage_systemd_units() {
   rm -rf /etc/systemd/system/sg-hostd.service.d
   # AWG Cascade uses ip netns. ProtectSystem=false makes unlisted paths read-only,
   # so create and explicitly allow the standard iproute2 namespace directory.
-  install -d -m 0777 /run/netns
-  install -d -m 0777 /run/amneziawg /run/sg-gateway
+  install -d -m 0755 -o root -g root /run/netns /run/amneziawg
+  install -d -m 0777 /run/sg-gateway
   cat > /etc/systemd/system/sg-hostd.service <<EOF
 [Unit]
 Description=SG-Gateway privileged host helper

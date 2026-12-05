@@ -205,6 +205,10 @@ jobs:
           curl --fail --silent --show-error --max-time 10 http://127.0.0.1:63443/login -o /dev/null
           curl --fail --silent --show-error --max-time 10 http://127.0.0.1/ -o /dev/null
           sudo /opt/sg-gateway/awg31/bin/amneziawg-go --version
+          sleep 20
+          sudo systemctl is-active --quiet sg-gateway-awg31.service
+          test "$(sudo systemctl show sg-gateway-awg31.service -p NRestarts --value)" = 0
+          test "$(sudo /opt/sg-gateway/awg31/bin/awg show awg31 listen-port)" = 10451
       - name: Restart real services and verify persistence
         run: |
           set -Eeuo pipefail
@@ -249,6 +253,14 @@ jobs:
           for svc in sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service; do sudo systemctl is-active "$svc"; done
           curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
           curl -fsS --max-time 10 http://127.0.0.1/ -o /dev/null
+          sleep 20
+          sudo systemctl is-active --quiet sg-gateway-awg31.service
+          test "$(sudo systemctl show sg-gateway-awg31.service -p NRestarts --value)" = 0
+          test "$(sudo /opt/sg-gateway/awg31/bin/awg show awg31 listen-port)" = 10451
+          if sudo journalctl -u sg-gateway-awg31.service --no-pager | grep -q 'userspace exited unexpectedly'; then
+            echo "AWG31 unexpectedly exited during lifecycle test" >&2
+            exit 1
+          fi
       - name: Check service states without exposing credentials
         if: always()
         run: |
