@@ -81,6 +81,12 @@ def test_retry_does_not_require_retired_awg_secrets() -> None:
     assert "AWG3.1 is provisioned independently at Stage 17" in INSTALLER
 
 
-def test_stage20_allows_valid_idle_mihomo_on_retry() -> None:
-    assert "Mihomo service state: inactive allowed; config valid" in INSTALLER
-    assert "service_was_active_before_update mihomo.service" in INSTALLER
+def test_stage20_requires_active_idle_mihomo_on_retry() -> None:
+    stage = INSTALLER.split("stage9_verify_nginx() {", 1)[1].split("\nrun_final_stage()", 1)[0]
+    assert "ensure_mihomo_runtime_ready" in stage
+    helper = INSTALLER.split("ensure_mihomo_runtime_ready() {", 1)[1].split("\nstage9_verify_nginx()", 1)[0]
+    assert 'systemctl_with_retry enable mihomo.service || return 1' in helper
+    assert 'systemctl_with_retry start mihomo.service || return 1' in helper
+    assert 'systemctl is-active --quiet mihomo.service || return 1' in helper
+    assert 'systemctl is-enabled --quiet mihomo.service || return 1' in helper
+    assert "inactive allowed" not in INSTALLER
