@@ -170,3 +170,69 @@ jobs:
             tests/test_2303_run17_finalmask_cascade_peer.py \
             tests/test_2305_sgnet_run14.py \
             tests/test_2303_cascade_runtime21.py
+
+  disposable-clean-install:
+    needs: source-candidate
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch exact RUN from this build
+        uses: actions/download-artifact@v4
+        with:
+          name: SG-Gateway-23.07-source-candidate
+          path: /home/runner/sg2307-lab
+      - name: Clean install on disposable Ubuntu VM
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/sg2307-lab"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          bash "$run" --verify-only
+          pw="$(mktemp)"
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          rm -f "$pw"
+          sudo systemctl is-active sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service
+          sudo nginx -t
+          sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+          sudo /usr/local/bin/mihomo -t -f /etc/mihomo/config.yaml
+          curl --fail --silent --show-error --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          curl --fail --silent --show-error --max-time 10 http://127.0.0.1/ -o /dev/null
+          sudo /opt/sg-gateway/awg31/bin/amneziawg-go --version
+      - name: Restart real services and verify persistence
+        run: |
+          set -Eeuo pipefail
+          sudo python3 - <<'PY'
+          import hashlib,sqlite3,pathlib
+          p=pathlib.Path("/var/lib/sg-gateway/sg-gateway.sqlite")
+          with sqlite3.connect(p) as c:
+              rows=c.execute("SELECT id, device_id, engine, config_json FROM device_credentials ORDER BY id").fetchall()
+              assert rows, "no seeded credentials"
+          pathlib.Path("/root/sg2307-identity-test").write_text(hashlib.sha256(repr(rows).encode()).hexdigest())
+          PY
+          sudo systemctl restart sg-gateway-awg31.service xray.service sg-hostd.service sg-gateway.service nginx.service
+          sleep 10
+          sudo systemctl is-active sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service
+          curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          curl -fsS --max-time 10 http://127.0.0.1/ -o /dev/null
+          sudo python3 - <<'PY'
+          import hashlib,sqlite3,pathlib
+          with sqlite3.connect("/var/lib/sg-gateway/sg-gateway.sqlite") as c:
+              rows=c.execute("SELECT id, device_id, engine, config_json FROM device_credentials ORDER BY id").fetchall()
+          assert hashlib.sha256(repr(rows).encode()).hexdigest()==pathlib.Path("/root/sg2307-identity-test").read_text()
+          print("Persistent client identity: PASS")
+          PY
+          sudo systemctl show sg-gateway.service sg-hostd.service xray.service sg-gateway-awg31.service -p ActiveState -p NRestarts
+      - name: Check service states without exposing credentials
+        if: always()
+        run: |
+          sudo systemctl show sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service -p Id -p ActiveState -p SubState -p Result -p NRestarts || true
+          if sudo test -f /var/log/sg-gateway-installer-02307.log; then
+            sudo grep -E '^\[SG-Gateway\] \[ERROR\]|^Traceback|^ModuleNotFoundError|^FileNotFoundError' /var/log/sg-gateway-installer-02307.log | cut -c1-300 || true
+          fi
