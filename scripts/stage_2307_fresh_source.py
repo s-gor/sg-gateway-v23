@@ -263,6 +263,16 @@ j["build"]="SOURCE-2307-261205-CANDIDATE4"
 j["status"]="fresh source candidate; two-host runtime acceptance pending"
 j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","vendor_build":"official-v26.11.9","upstream_tag":"v26.11.9","reality_x25519_legacy_compat":"not yet verified"})
 j["xray"].pop("reality_module",None)
+# Synchronize the exact AWG31 manifest with the rebuilt binary and source archive.
+# The historical AWG3.0 assets stay independently pinned.
+awg=j["awg31"]
+awg["runtime_assets"]={f"vendor/cores/{name}":sha(v/name) for name in (
+    "amneziawg-tools-3.0.20260805.tar.gz",
+    "amneziawg-go-linux-amd64-v3.0.0",tools,go)}
+awg["production_files"]=[path.replace("amneziawg-go-linux-amd64-v3.1.20260814",go)
+                         for path in awg["production_files"]]
+assert all((root/path).is_file() for path in awg["production_files"])
+
 j["2307_engine_candidates"]={"mieru":"3.40.0 (embedded standalone archive; legacy Mihomo adapter retained)","hysteria":"2.14.0 (embedded standalone binary; legacy Xray adapter retained)","naive":"154.0.8037.49-5 client; Caddy server retained","awg_go_sha256":go_sha,"awg_tools_sha256":tools_sha}
 p.write_text(json.dumps(j,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
 (root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE4\n")
