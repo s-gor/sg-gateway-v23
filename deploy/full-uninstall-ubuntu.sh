@@ -583,8 +583,12 @@ PYSGDIAGVERIFY
     echo "Остаток после удаления: /root/sg-gateway-02208-installer-resume.env" >&2
     bad=1
   fi
-  verify_runtime_residue || bad=1
   (( bad == 0 )) || return 1
+}
+
+remove_account_and_verify_all() {
+  remove_account_and_verify || return 1
+  verify_runtime_residue
 }
 
 run_stage 1 "Остановка SG-служб, интерфейсов и диагностики" stop_runtime
@@ -593,7 +597,7 @@ run_stage 3 "Удаление сертификата SG-Gateway" remove_sg_certi
 run_stage 4 "Удаление приложения, базы, backups и состояния" remove_application_and_state
 run_stage 5 "Удаление Xray/Mihomo/sing-box/WARP/AmneziaWG" remove_engine_runtimes
 run_stage 6 "Очистка SG firewall/sysctl" cleanup_firewall
-run_stage 7 "Удаление service account и проверка чистоты" remove_account_and_verify
+run_stage 7 "Удаление service account и проверка чистоты" remove_account_and_verify_all
 
 printf '\n%s[SG-Gateway] ПОЛНОЕ УДАЛЕНИЕ ЗАВЕРШЕНО.%s\n' "$GREEN" "$RESET"
 printf '[SG-Gateway] Server готов к чистой установке SG-Gateway.\n'

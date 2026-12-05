@@ -31,3 +31,13 @@ nft() { if [[ "$RESIDUE" == nft ]]; then echo "table ip sg_routing_ingress"; els
     for residue in ("none", "service", "link", "netns", "rule", "nft"):
         result = subprocess.run(["bash", "-c", f"RESIDUE={residue}\n" + script + body + "\nverify_runtime_residue"], capture_output=True, text=True)
         assert (result.returncode == 0) == (residue == "none"), (residue, result.stderr)
+
+
+def test_full_uninstall_requires_both_account_and_live_runtime_checks():
+    assert 'run_stage 7 "Удаление service account и проверка чистоты" remove_account_and_verify_all' in SOURCE
+    fn = re.search(r"(?ms)^remove_account_and_verify_all\(\) \{\n.*?^\}\n", SOURCE)
+    assert fn
+    for account_rc, runtime_rc in ((0, 0), (1, 0), (0, 1)):
+        script = f"remove_account_and_verify() {{ return {account_rc}; }}\nverify_runtime_residue() {{ return {runtime_rc}; }}\n"
+        result = subprocess.run(["bash", "-c", script + fn.group() + "\nremove_account_and_verify_all"])
+        assert (result.returncode == 0) == (account_rc == runtime_rc == 0)
