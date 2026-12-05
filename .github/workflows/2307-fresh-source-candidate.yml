@@ -269,3 +269,21 @@ jobs:
           if sudo test -f /var/log/sg-gateway-installer-02307.log; then
             sudo grep -E '^\[SG-Gateway\] \[ERROR\]|^Traceback|^ModuleNotFoundError|^FileNotFoundError' /var/log/sg-gateway-installer-02307.log | cut -c1-300 || true
           fi
+
+  disposable-two-server:
+    needs: [source-candidate, disposable-clean-install]
+    if: always() && !cancelled() && needs.disposable-clean-install.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SG-Gateway-23.07-source-candidate
+          path: ${{ runner.temp }}/sg2307-two-input
+      - name: Two real isolated Ubuntu gateways, Routing and Cascade, both OS reboots
+        run: |
+          cd "$RUNNER_TEMP/sg2307-two-input"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          bash "$GITHUB_WORKSPACE/scripts/ci_2307_two_node.sh" "$run"

@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]
+[[ -c /dev/kvm ]] || { echo "Hardware virtualization unavailable"; exit 1; }
+RUN="$(realpath "$1")"
+NODE="$(realpath "$(dirname "$0")/ci_2307_node.py")"
+LAB="$(mktemp -d "$RUNNER_TEMP/sg2307-two.XXXXXX")"
+chmod 700 "$LAB"
+cd "$LAB"
+A=10.77.31.11; B=10.77.31.12
+BR=sglab2307
+WAN="$(ip -4 route show default | awk 'NR==1 {print $5}')"
+cleanup() {
+  set +e
+  for f in "$LAB"/vm-*.pid; do [[ -f "$f" ]] && sudo kill "$(cat "$f")" 2>/dev/null; done
+  if [[ -f "$LAB/client.pid" ]]; then kill "$(cat "$LAB/client.pid")" 2>/dev/null; fi
+  sudo iptables -t nat -D POSTROUTING -s 10.77.31.0/24 -o "$WAN" -j MASQUERADE
+  sudo iptables -D FORWARD -i "$BR" -o "$WAN" -j ACCEPT
+  sudo iptables -D FORWARD -o "$BR" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+  sudo ip link delete "$BR"
+  rm -f "$LAB"/client-config.json "$LAB"/bundle.json "$LAB"/key "$LAB"/key.pub
+}
+trap cleanup EXIT
+sudo apt-get update -qq
+sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils tcpdump
+image=noble-server-cloudimg-amd64.img
+base=https://cloud-images.ubuntu.com/noble/current
+curl -fLS --retry 3 "$base/$image" -o "$image"
+curl -fLS --retry 3 "$base/SHA256SUMS" -o SHA256SUMS
+grep -E "[ *]$image$" SHA256SUMS | sha256sum -c -
+ssh-keygen -q -t ed25519 -N '' -f key
+pub="$(cat key.pub)"
+sudo ip link add "$BR" type bridge
+sudo ip address add 10.77.31.1/24 dev "$BR"
+sudo ip link set "$BR" up
+sudo sysctl -w net.ipv4.ip_forward=1
+sudo iptables -t nat -A POSTROUTING -s 10.77.31.0/24 -o "$WAN" -j MASQUERADE
+sudo iptables -I FORWARD -i "$BR" -o "$WAN" -j ACCEPT
+sudo iptables -I FORWARD -o "$BR" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+for n in 11 12; do
+  ipaddr="10.77.31.$n"
+  mac="52:54:00:23:07:$n"
+  cat > "user-$n" <<EOF
+#cloud-config
+hostname: sg-lab-$n
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: [adm, sudo]
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - $pub
+package_update: false
+package_upgrade: false
+ssh_pwauth: false
+runcmd:
+  - [touch, /etc/sg2307-ci-disposable]
+EOF
+  cat > "meta-$n" <<EOF
+instance-id: sg2307-ci-$n
+local-hostname: sg-lab-$n
+EOF
+  cat > "net-$n" <<EOF
+version: 2
+ethernets:
+  lab:
+    match:
+      macaddress: "$mac"
+    set-name: eth0
+    addresses: [$ipaddr/24]
+    routes:
+      - to: default
+        via: 10.77.31.1
+    nameservers:
+      addresses: [1.1.1.1, 8.8.8.8]
+EOF
+  cloud-localds --network-config="net-$n" "seed-$n.img" "user-$n" "meta-$n"
+  qemu-img create -f qcow2 -F qcow2 -b "$LAB/$image" "disk-$n.qcow2" 20G
+  sudo ip tuntap add "sgtap$n" mode tap
+  sudo ip link set "sgtap$n" master "$BR"
+  sudo ip link set "sgtap$n" up
+  sudo qemu-system-x86_64 -daemonize -pidfile "$LAB/vm-$n.pid" -accel kvm -cpu host -m 1536 -smp 2 \
+    -drive "file=$LAB/disk-$n.qcow2,if=virtio" -drive "file=$LAB/seed-$n.img,format=raw,if=virtio" \
+    -netdev "tap,id=net0,ifname=sgtap$n,script=no,downscript=no" -device "virtio-net-pci,netdev=net0,mac=$mac" \
+    -display none -monitor none -serial "file:$LAB/serial-$n.log"
+done
+opts=(-i "$LAB/key" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$LAB/known_hosts" -o ConnectTimeout=3)
+remote(){ local ip="$1"; shift; ssh "${opts[@]}" "ubuntu@$ip" "$@"; }
+copy(){ scp "${opts[@]}" "$1" "ubuntu@$2:$3"; }
+wait_ssh() {
+  for i in $(seq 1 100); do remote "$1" true >/dev/null 2>&1 && return 0; sleep 3; done
+  return 1
+}
+install_node() {
+  local ip="$1"
+  wait_ssh "$ip"
+  remote "$ip" 'sudo cloud-init status --wait; test -f /etc/sg2307-ci-disposable'
+  copy "$RUN" "$ip" /home/ubuntu/sg2307.run
+  copy "$NODE" "$ip" /home/ubuntu/lab-node.py
+  remote "$ip" 'umask 077; openssl rand -hex 24 > /home/ubuntu/install.pw; sudo env SG_GATEWAY_ADMIN_PASSWORD_FILE=/home/ubuntu/install.pw bash /home/ubuntu/sg2307.run > /home/ubuntu/sg-install.log 2>&1; rm -f /home/ubuntu/install.pw'
+  # Private laboratory addresses only, no protocol/runtime source modification.
+  remote "$ip" "sudo sed -i -E 's/^SG_GATEWAY_PUBLIC_ADDRESS=.*/SG_GATEWAY_PUBLIC_ADDRESS=$ip/;s/^SG_GATEWAY_PUBLIC_IPV4=.*/SG_GATEWAY_PUBLIC_IPV4=$ip/' /etc/sg-gateway/sg-gateway.env /etc/sg-gateway/runtime.env; sudo systemctl restart sg-hostd sg-gateway; sudo nginx -t"
+}
+node(){ local ip="$1"; shift; remote "$ip" "sudo /opt/sg-gateway/.venv/bin/python /home/ubuntu/lab-node.py $*"; }
+install_node "$A" & apid=$!
+install_node "$B" & bpid=$!
+wait "$apid"; wait "$bpid"
+node "$B" exit
+scp "${opts[@]}" "ubuntu@$B:/home/ubuntu/bundle.json" "$LAB/bundle.json"
+copy "$LAB/bundle.json" "$A" /home/ubuntu/bundle.json
+node "$A" client
+scp "${opts[@]}" "ubuntu@$A:/home/ubuntu/client-config.json" "$LAB/client-config.json"
+remote "$A" 'sudo cat /usr/local/bin/xray' > "$LAB/xray"
+chmod 700 "$LAB/xray"
+"$LAB/xray" run -test -config "$LAB/client-config.json"
+"$LAB/xray" run -config "$LAB/client-config.json" > "$LAB/client.log" 2>&1 &
+echo "$!" > client.pid
+sleep 5
+# A separate external destination makes packet attribution independent of
+# the identical public NAT address used by the two guest VMs.
+origin=example.com
+origin_ip="$(getent ahostsv4 "$origin" | awk 'NR==1{print $1}')"
+[[ -n "$origin_ip" ]]
+probe(){
+  local want="$1" other="$2" label="$3" trace="$LAB/$3.pcap"
+  sudo timeout --signal=INT 22 tcpdump -ni "$BR" -s 96 -U -w "$trace" "tcp and dst host $origin_ip and dst port 443 and (src host $A or src host $B)" >/dev/null 2>&1 &
+  local cap=$!
+  sleep 2
+  curl --noproxy '' --proxy socks5://127.0.0.1:19090 --resolve "$origin:443:$origin_ip" --fail --silent --show-error --max-time 15 "https://$origin/" -o /dev/null
+  wait "$cap" || test "$?" -eq 124
+  sudo tcpdump -nnr "$trace" 2>/dev/null | grep -F "$want." > /dev/null
+  if sudo tcpdump -nnr "$trace" 2>/dev/null | grep -F "$other." >/dev/null; then echo "$label leaked through wrong VM"; exit 1; fi
+  echo "$label: expected VM egress $want PASS"
+}
+probe "$A" "$B" direct
+node "$A" import
+for channel in reality_tcp xhttp_reality awg31 mieru; do
+  node "$A" mode "$channel"
+  sleep 8
+  probe "$B" "$A" "$channel"
+done
+node "$A" disable
+if curl --noproxy '' --proxy socks5://127.0.0.1:19090 --resolve "$origin:443:$origin_ip" --fail --silent --max-time 10 "https://$origin/" -o /dev/null; then
+  echo "Disabled Cascade leaked traffic"; exit 1
+fi
+node "$A" enable
+node "$A" mode reality_tcp
+before_a="$(remote "$A" cat /proc/sys/kernel/random/boot_id)"
+before_b="$(remote "$B" cat /proc/sys/kernel/random/boot_id)"
+remote "$A" 'sudo systemctl reboot --no-block' || true
+remote "$B" 'sudo systemctl reboot --no-block' || true
+sleep 15
+for ip in "$A" "$B"; do wait_ssh "$ip"; done
+[[ "$(remote "$A" cat /proc/sys/kernel/random/boot_id)" != "$before_a" ]]
+[[ "$(remote "$B" cat /proc/sys/kernel/random/boot_id)" != "$before_b" ]]
+for ip in "$A" "$B"; do
+  remote "$ip" 'for i in sg-gateway sg-hostd nginx xray sg-gateway-awg31; do sudo systemctl is-active --quiet "$i" || exit 1; done; test "$(sudo systemctl show sg-gateway-awg31 -p NRestarts --value)" = 0'
+done
+node "$A" check reality_tcp
+sleep 8
+probe "$B" "$A" rebooted
+node "$A" cpu & pida=$!
+node "$B" cpu & pidb=$!
+wait "$pida"; wait "$pidb"
+echo "Two-server Cascade and Routing lifecycle: PASS"
