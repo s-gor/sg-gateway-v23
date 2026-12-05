@@ -181,3 +181,9 @@ node "$A" cpu & pida=$!
 node "$B" cpu & pidb=$!
 wait "$pida"; wait "$pidb"
 echo "Two-server Cascade and Routing lifecycle: PASS"
+if [[ "$series" == resolute ]]; then
+  remote "$A" 'set -e; test -f /etc/sg2307-ci-disposable; sudo cp /opt/sg-gateway/deploy/full-uninstall-ubuntu.sh /home/ubuntu/uninstall-test.sh; sudo env SG_GATEWAY_UNINSTALL_CONFIRM="DELETE SG-GATEWAY" bash /home/ubuntu/uninstall-test.sh; sudo nginx -t'
+  install_node "$A"
+  remote "$A" 'set -e; for svc in sg-gateway sg-hostd nginx xray mihomo sg-gateway-awg31; do sudo systemctl is-active --quiet "$svc.service"; done; sudo systemctl is-enabled --quiet mihomo.service; sudo nginx -t; curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null'
+  echo "Ubuntu 26.04 configured Cascade uninstall and same-guest reinstall: PASS"
+fi

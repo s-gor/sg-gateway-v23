@@ -226,6 +226,11 @@ remove_service_and_web_config(){
     /etc/systemd/system/sg-gateway-cascade-awg-ingress.service.d \
     /etc/systemd/system/sg-gateway-udp-edge.service.d \
     /etc/systemd/system/sg-gateway-naiveproxy.service.d \
+    /etc/systemd/system/mihomo.service.d \
+    /etc/systemd/system/sg-gateway-awg.service.d \
+    /etc/systemd/system/sg-gateway-awg3.service.d \
+    /etc/systemd/system/sg-gateway-awg31.service.d \
+    /etc/systemd/system/sg-gateway-singbox.service.d \
     /etc/systemd/system/xray.service.d \
     /etc/systemd/system/xray@.service.d
   systemctl daemon-reload
@@ -414,6 +419,45 @@ cleanup_firewall(){
   sysctl --system >/dev/null 2>&1 || true
 }
 
+# Verify only SG-owned names, never flush unrelated system networking.
+verify_runtime_residue() {
+  local bad=0 svc name listing
+  for svc in sg-gateway sg-hostd xray mihomo sg-gateway-awg sg-gateway-awg3 sg-gateway-awg31 sg-gateway-singbox sg-gateway-cascade sg-gateway-cascade-awg-ingress sg-gateway-naiveproxy sg-gateway-udp-edge; do
+    if systemctl is-active --quiet "$svc.service" || systemctl is-enabled --quiet "$svc.service"; then
+      echo "Остаток после удаления: systemd $svc.service" >&2
+      bad=1
+    fi
+    if [[ -e "/etc/systemd/system/$svc.service" || -L "/etc/systemd/system/$svc.service" || -e "/etc/systemd/system/$svc.service.d" ]]; then
+      echo "Остаток после удаления: unit/drop-in $svc.service" >&2
+      bad=1
+    fi
+  done
+  for name in sgcawgh awg0 awg3 awg31; do
+    if ip link show dev "$name" >/dev/null 2>&1; then
+      echo "Остаток после удаления: interface $name" >&2
+      bad=1
+    fi
+  done
+  listing="$(ip netns list)" || return 1
+  if grep -Eq '^(sg-cascade-awg|sg-awg31-backend)([[:space:]]|$)' <<<"$listing"; then
+    echo "Остаток после удаления: SG network namespace" >&2
+    bad=1
+  fi
+  listing="$(ip rule show)" || return 1
+  if grep -Eq '^10940:.*fwmark 0x2302.*lookup 10940([[:space:]]|$)' <<<"$listing"; then
+    echo "Остаток после удаления: SG policy routing" >&2
+    bad=1
+  fi
+  if command -v nft >/dev/null 2>&1; then
+    listing="$(nft list tables)" || return 1
+    if grep -Eq '^table ip (sg_gateway_awg|sg_gateway_awg3|sg_gateway_awg31|sg_cascade_awg|sg_routing_ingress)$' <<<"$listing"; then
+      echo "Остаток после удаления: SG nftables table" >&2
+      bad=1
+    fi
+  fi
+  (( bad == 0 ))
+}
+
 remove_account_and_verify(){
   if id sg-naiveproxy >/dev/null 2>&1; then
     pkill -TERM -u sg-naiveproxy >/dev/null 2>&1 || true
@@ -463,8 +507,8 @@ for entry in Path("/proc").iterdir():
         continue
     if not raw:
         continue
-    command = raw.replace(b"\\0", b" ").decode("utf-8", errors="replace").strip()
-    argv0 = raw.split(b"\\0", 1)[0].decode("utf-8", errors="replace")
+    command = raw.replace(b"\0", b" ").decode("utf-8", errors="replace").strip()
+    argv0 = raw.split(b"\0", 1)[0].decode("utf-8", errors="replace")
     # Require the executable/argv0 itself to be sudo or tcpdump. This avoids
     # matching shell/test command text that merely contains the diagnostic.
     if not (argv0.endswith("/tcpdump") or argv0 == "tcpdump" or argv0.endswith("/sudo") or argv0 == "sudo"):
@@ -539,6 +583,7 @@ PYSGDIAGVERIFY
     echo "Остаток после удаления: /root/sg-gateway-02208-installer-resume.env" >&2
     bad=1
   fi
+  verify_runtime_residue || bad=1
   (( bad == 0 )) || return 1
 }
 

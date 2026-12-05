@@ -82,7 +82,7 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE8.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE9.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4
@@ -133,6 +133,7 @@ jobs:
             tests/test_2307_engine_staging.py \
             tests/test_2307_lightweight_cpu_cascade.py \
             tests/test_mihomo_ready_runtime.py \
+            tests/test_2307_uninstall_residue.py \
             tests/test_cascade_routing_sync.py \
             tests/test_2302_cascade_ui.py \
             tests/test_2303_cascade_role_change.py \
