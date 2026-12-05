@@ -348,7 +348,8 @@ def sync() -> dict:
             str(candidate_config),
             "--adapter",
             "caddyfile",
-        ]
+        ],
+        timeout=60,
     )
     if validation.returncode != 0:
         for path in (candidate_certificate, candidate_private_key, candidate_config):

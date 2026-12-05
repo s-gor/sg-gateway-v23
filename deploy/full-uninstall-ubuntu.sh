@@ -139,7 +139,8 @@ for entry in Path("/proc").iterdir():
     if not raw:
         continue
     command = raw.replace(b"\0", b" ").decode("utf-8", errors="replace").strip()
-    if all(token in command for token in required):
+    argv0 = raw.split(b"\0", 1)[0].decode("utf-8", errors="replace")
+    if argv0.rsplit("/", 1)[-1] in {"sudo", "tcpdump"} and all(token in command for token in required):
         matched.append(int(entry.name))
 
 for pid in sorted(set(matched), reverse=True):
@@ -177,9 +178,16 @@ stop_runtime(){
   local service
   for service in \
     sg-gateway.service sg-hostd.service xray.service mihomo.service sg-gateway-naiveproxy.service \
-    sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service sg-gateway-singbox.service; do
+    sg-gateway-awg.service sg-gateway-awg3.service sg-gateway-awg31.service sg-gateway-singbox.service \
+    sg-gateway-cascade.service sg-gateway-cascade-awg-ingress.service sg-gateway-udp-edge.service; do
     systemctl disable --now "$service" >/dev/null 2>&1 || true
   done
+  ip link delete sgcawgh >/dev/null 2>&1 || true
+  ip netns delete sg-cascade-awg >/dev/null 2>&1 || true
+  ip netns delete sg-awg31-backend >/dev/null 2>&1 || true
+  # Only the exact SG ingress policy; do not flush unrelated rules.
+  while ip rule delete priority 10940 fwmark 0x2302 lookup 10940 >/dev/null 2>&1; do :; done
+  ip route flush table 10940 >/dev/null 2>&1 || true
   ip link delete awg0 >/dev/null 2>&1 || true
   ip link delete awg3 >/dev/null 2>&1 || true
   ip link delete awg31 >/dev/null 2>&1 || true
@@ -188,6 +196,8 @@ stop_runtime(){
     nft delete table ip sg_gateway_awg >/dev/null 2>&1 || true
     nft delete table ip sg_gateway_awg3 >/dev/null 2>&1 || true
     nft delete table ip sg_gateway_awg31 >/dev/null 2>&1 || true
+    nft delete table ip sg_cascade_awg >/dev/null 2>&1 || true
+    nft delete table ip sg_routing_ingress >/dev/null 2>&1 || true
   fi
 }
 
@@ -195,6 +205,9 @@ remove_service_and_web_config(){
   rm -f \
     /etc/systemd/system/sg-gateway.service \
     /etc/systemd/system/sg-hostd.service \
+    /etc/systemd/system/sg-gateway-cascade.service \
+    /etc/systemd/system/sg-gateway-cascade-awg-ingress.service \
+    /etc/systemd/system/sg-gateway-udp-edge.service \
     /etc/systemd/system/sg-gateway-awg.service \
     /etc/systemd/system/sg-gateway-awg3.service \
     /etc/systemd/system/sg-gateway-awg31.service \
@@ -209,6 +222,9 @@ remove_service_and_web_config(){
   rm -rf \
     /etc/systemd/system/sg-gateway.service.d \
     /etc/systemd/system/sg-hostd.service.d \
+    /etc/systemd/system/sg-gateway-cascade.service.d \
+    /etc/systemd/system/sg-gateway-cascade-awg-ingress.service.d \
+    /etc/systemd/system/sg-gateway-udp-edge.service.d \
     /etc/systemd/system/sg-gateway-naiveproxy.service.d \
     /etc/systemd/system/xray.service.d \
     /etc/systemd/system/xray@.service.d
@@ -329,6 +345,7 @@ remove_application_and_state(){
     /root/sg-gateway-02112-installer-resume.env \
     /root/sg-gateway-02206-installer-resume.env \
     /root/sg-gateway-02208-installer-resume.env \
+    /root/sg-gateway-02307-installer-resume.env \
     /root/sg-gateway-preview48-installer-resume.env \
     /root/sg-gateway-preview50-installer-resume.env \
     /root/sg-gateway-preview51-installer-resume.env \
@@ -481,6 +498,9 @@ PYSGDIAGVERIFY
     "$PREFIX" "$CONFIG_DIR" "$DATA_DIR" \
     /etc/systemd/system/sg-gateway.service \
     /etc/systemd/system/sg-hostd.service \
+    /etc/systemd/system/sg-gateway-cascade.service \
+    /etc/systemd/system/sg-gateway-cascade-awg-ingress.service \
+    /etc/systemd/system/sg-gateway-udp-edge.service \
     /etc/systemd/system/sg-gateway-awg.service \
     /etc/systemd/system/sg-gateway-awg3.service \
     /etc/systemd/system/sg-gateway-awg31.service \
@@ -535,4 +555,4 @@ printf '[SG-Gateway] Server готов к чистой установке SG-Gat
 printf '[SG-Gateway] Системные пакеты Ubuntu не удалялись.\n'
 printf '[SG-Gateway] Журнал: %s\n' "$UNINSTALL_LOG"
 printf '\n[SG-Gateway] Для повторной установки SG-Gateway выполните:\n'
-printf '%s\n' 'curl -4 -fsSL https://raw.githubusercontent.com/s-gor/sg-gateway-v23/stable-02301/deploy/install-from-github.sh | sudo env SG_GATEWAY_GITHUB_BRANCH=stable-02301 bash'
+printf '%s\n' 'Запустите локальный RUN той версии SG-Gateway, которую хотите установить.'

@@ -2525,12 +2525,12 @@ body = path.read_text(encoding="utf-8")
 lines = body.splitlines()
 lines = [
     line for line in lines
-    if not re.match(r"^\s*server_names_hash_bucket_size\s+\d+\s*;\s*$", line)
+    if not re.match(r"^[ \t]*server_names_hash_bucket_size[ \t]+[^;\n]+[ \t]*;[ \t]*(?:#.*)?$", line)
 ]
 body = "\n".join(lines) + ("\n" if body.endswith("\n") else "")
 if "http {" in body:
     pos = body.index("http {") + len("http {")
-    body = body[:pos] + "\n    server_names_hash_bucket_size 128;" + body[pos:]
+    body = body[:pos] + "\n    server_names_hash_bucket_size 128;\n" + body[pos:].lstrip("\n")
 
 direct = "    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;"
 include_pattern = re.compile(
@@ -2565,8 +2565,12 @@ def normalize_stream_map_hash(text: str) -> str:
     block = text[open_brace + 1:end]
     lines = [
         line for line in block.splitlines()
-        if not re.match(r"^\s*map_hash_bucket_size\s+\d+\s*;\s*(?:#.*)?$", line)
+        if not re.match(r"^[ \t]*map_hash_bucket_size[ \t]+[^;\n]+[ \t]*;[ \t]*(?:#.*)?$", line)
     ]
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
     block = "\n    map_hash_bucket_size 128;"
     if lines:
         block += "\n" + "\n".join(lines)

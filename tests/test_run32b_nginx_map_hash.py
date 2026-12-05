@@ -143,3 +143,19 @@ def test_uninstall_removes_owned_stream_block_with_hash(tmp_path: Path) -> None:
         config.write_text("events {}\nhttp {}\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n" + lines + "}\n", encoding="utf-8")
         _run_python(script, config)
         assert config.read_text(encoding="utf-8") == "events {}\nhttp {}\n"
+
+
+def test_hash_normalization_is_idempotent_with_inline_comments(tmp_path: Path) -> None:
+    installer = _extract((ROOT / "install.sh").read_text(encoding="utf-8"),
+        "python3 - /etc/nginx/nginx.conf <<'PYNGINXMAIN'\n", "\nPYNGINXMAIN")
+    panel = _extract((ROOT / "deploy/configure-panel-access.sh").read_text(encoding="utf-8"),
+        "ensure_stream_include(){ python3 - \"$NGINX_MAIN\" <<'PY'\n", "\nPY\n}")
+    config = tmp_path / "nginx.conf"
+    config.write_text("events {}\nhttp {\n    server_names_hash_bucket_size 64; # old\n}\nstream {\n    map_hash_bucket_size 64; # old\n    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;\n}\n")
+    for script in (installer, panel):
+        _run_python(script, config)
+        first = config.read_text()
+        assert first.count("map_hash_bucket_size") == 1
+        assert first.count("server_names_hash_bucket_size") == 1
+        _run_python(script, config)
+        assert config.read_text() == first

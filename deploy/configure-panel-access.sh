@@ -91,11 +91,11 @@ b=p.read_text(encoding='utf-8')
 
 # Normalize server_names_hash_bucket_size to exactly one 128 directive in http{}.
 # This prevents long panel domains from failing Certbot's nginx -t.
-server_hash=re.compile(r'(?m)^\s*server_names_hash_bucket_size\s+\d+\s*;\s*$')
+server_hash=re.compile(r'(?m)^[ \t]*server_names_hash_bucket_size[ \t]+[^;\n]+[ \t]*;[ \t]*(?:#.*)?\n?')
 b=server_hash.sub('', b)
 if 'http {' in b:
  pos=b.index('http {')+len('http {')
- b=b[:pos]+'\n    server_names_hash_bucket_size 128;'+b[pos:]
+ b=b[:pos]+'\n    server_names_hash_bucket_size 128;\n'+b[pos:].lstrip('\n')
 
 direct='    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;'
 pattern=re.compile(r'(?m)^\s*include\s+/etc/nginx/stream-conf\.d/(?:\*\.conf|sg-gateway-443\.conf);\s*$')
@@ -124,9 +124,11 @@ def normalize_stream_map_hash(text: str) -> str:
  kept_lines=[]
  for line in block.splitlines():
   stripped=line.strip()
-  if re.fullmatch(r'map_hash_bucket_size\s+\d+\s*;\s*(?:#.*)?', stripped):
+  if re.match(r'^map_hash_bucket_size\s+[^;\n]+\s*;\s*(?:#.*)?$', stripped):
    continue
   kept_lines.append(line)
+ while kept_lines and not kept_lines[0].strip(): kept_lines.pop(0)
+ while kept_lines and not kept_lines[-1].strip(): kept_lines.pop()
  block='\n    map_hash_bucket_size 128;'
  if kept_lines:
   block+='\n'+'\n'.join(kept_lines)
