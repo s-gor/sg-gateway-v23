@@ -263,7 +263,7 @@ edit("tests/test_2303_run_temp_root.py",
      'RUN_TMP_ROOT="${SG_GATEWAY_RUN_TMPDIR:-$(dirname -- "$SELF")/.sg-gateway-tmp-${EUID}}"')
 edit("tests/test_2302_cascade_ui.py",'assert "/4 готовы" in js','assert "в файле · не проверены" in js')
 edit("tests/test_2302_cascade_awg_netns_install.py",'install -d -m 0777 /run/netns','install -d -m 0755 -o root -g root /run/netns /run/amneziawg')
-edit("tests/test_2302_cascade_awg_netns_install.py",'install -d -m 0777 /run/amneziawg /run/sg-gateway','install -d -m 0777 -o "$PANEL_USER" -g "$PANEL_GROUP" /run/sg-gateway')
+edit("tests/test_2302_cascade_awg_netns_install.py",'install -d -m 0777 /run/amneziawg /run/sg-gateway','install -d -m 0777 /run/sg-gateway')
 edit("tests/test_sg_gateway_v22_awg31_foreground_service.py",'assert "Type=simple" in unit','assert "Type=notify" in unit')
 edit("tests/test_sg_gateway_v22_awg31_foreground_service.py",'assert "Restart=always" in unit\n    assert "Restart=on-failure" not in unit','assert "Restart=always" not in unit\n    assert "Restart=on-failure" in unit\n    assert "systemd-notify --ready" in launcher')
 edit("tests/test_sg_gateway_v22_awg30_first_client_contract.py",'    for unit in (awg30, awg31):\n        assert "Type=simple" in unit','    assert "Type=simple" in awg30\n    assert "Type=notify" in awg31\n    for unit in (awg30, awg31):')
