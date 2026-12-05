@@ -109,3 +109,29 @@ def test_run32b_keeps_vless_reality_channels() -> None:
         assert channel_id in template
         assert channel_id in bundle
         assert channel_id in runtime
+
+
+def test_stream_hash_precedes_include_on_fresh_existing_and_retry(tmp_path: Path) -> None:
+    sources = (
+        (ROOT / "install.sh", "python3 - /etc/nginx/nginx.conf <<'PYNGINXMAIN'\n", "\nPYNGINXMAIN"),
+        (ROOT / "deploy/configure-panel-access.sh", "ensure_stream_include(){ python3 - \"$NGINX_MAIN\" <<'PY'\n", "\nPY\n}"),
+    )
+    direct = "include /etc/nginx/stream-conf.d/sg-gateway-443.conf;"
+    bucket = "map_hash_bucket_size 128;"
+    for source, start, end in sources:
+        script = _extract(source.read_text(encoding="utf-8"), start, end)
+        for initial in (
+            "events {}\nhttp {}\n#stream {\n#}\n",
+            "events {}\nhttp {}\nstream {\n    # existing stream\n}\n",
+            "events {}\nhttp {}\n#stream {\n#}\nstream {\n    " + direct + "\n    " + bucket + "\n}\n",
+            _duplicate_stream_config(),
+        ):
+            config = tmp_path / "nginx.conf"
+            config.write_text(initial, encoding="utf-8")
+            for _ in range(3):
+                _run_python(script, config)
+                body = config.read_text(encoding="utf-8")
+                assert body.count(bucket) == 1, body
+                assert body.count(direct) == 1, body
+                assert body.index(bucket) < body.index(direct), body
+                assert "\n#stream {\n    " not in body, body
