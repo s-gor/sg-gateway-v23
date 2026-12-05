@@ -298,3 +298,33 @@ jobs:
           sha256sum -c *SHA256.txt
           run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
           bash "$GITHUB_WORKSPACE/scripts/ci_2307_two_node.sh" "$run"
+
+  disposable-warp:
+    needs: source-candidate
+    if: needs.source-candidate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SG-Gateway-23.07-source-candidate
+          path: /home/runner/sg2307-warp-lab
+      - name: Install exact candidate and verify real WARP lifecycle
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/sg2307-warp-lab"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          sudo touch /etc/sg2307-ci-disposable
+          sudo /opt/sg-gateway/.venv/bin/python "$GITHUB_WORKSPACE/scripts/ci_2307_warp.py"
+          sudo systemctl is-active --quiet xray.service
