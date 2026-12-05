@@ -166,13 +166,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9944db9891b3581434668eb7a3b29cbf22ed2fe0
+          ref: f068c67f8c68eeee2074259d69b51bf0b364af95
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-dev.txt
-      - name: Legacy regression baseline with correct hostd module path
+      - name: Verify original 23.05 regression baseline (exact released sources)
         run: |
+          test "$(cat VERSION)" = "0.1.0-023.05"
           export PYTHONPATH="$PWD:$PWD/hostd"
           python -m pytest -q \
             tests/test_cascade_routing_sync.py \
