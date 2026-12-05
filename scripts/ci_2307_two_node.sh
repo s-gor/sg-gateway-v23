@@ -97,7 +97,7 @@ install_node() {
   remote "$ip" 'sudo cloud-init status --wait; test -f /etc/sg2307-ci-disposable'
   copy "$RUN" "$ip" /home/ubuntu/sg2307.run
   copy "$NODE" "$ip" /home/ubuntu/lab-node.py
-  remote "$ip" 'umask 077; openssl rand -hex 24 > /home/ubuntu/install.pw; sudo env SG_GATEWAY_ADMIN_PASSWORD_FILE=/home/ubuntu/install.pw bash /home/ubuntu/sg2307.run > /home/ubuntu/sg-install.log 2>&1; rm -f /home/ubuntu/install.pw'
+  remote "$ip" 'set -e; umask 077; openssl rand -hex 24 > /home/ubuntu/install.pw; sudo env SG_GATEWAY_ADMIN_PASSWORD_FILE=/home/ubuntu/install.pw bash /home/ubuntu/sg2307.run > /home/ubuntu/sg-install.log 2>&1 || { grep -E '\''\[ERROR\]|Traceback|FAILED|Error:'\'' /home/ubuntu/sg-install.log | tail -n 25 || true; rm -f /home/ubuntu/install.pw; exit 1; }; rm -f /home/ubuntu/install.pw'
   # Private laboratory addresses only, no protocol/runtime source modification.
   remote "$ip" "sudo sed -i -E 's/^SG_GATEWAY_PUBLIC_ADDRESS=.*/SG_GATEWAY_PUBLIC_ADDRESS=$ip/;s/^SG_GATEWAY_PUBLIC_IPV4=.*/SG_GATEWAY_PUBLIC_IPV4=$ip/' /etc/sg-gateway/sg-gateway.env /etc/sg-gateway/runtime.env; sudo systemctl restart sg-hostd sg-gateway; sudo nginx -t"
 }

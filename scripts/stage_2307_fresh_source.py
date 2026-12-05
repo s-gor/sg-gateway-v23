@@ -255,6 +255,39 @@ for a,b in {
 }.items(): s=s.replace(a,b)
 s+="\n# Standalone candidates embedded; legacy integrated Cascade adapters are unchanged.\nMIERU_STANDALONE_VERSION=3.40.0\nHYSTERIA_STANDALONE_VERSION=2.14.0\nNAIVE_CLIENT_VERSION=154.0.8037.49-5\n"
 version_env.write_text(s)
+
+# Migrate assertions tied to changed packaging, not runtime behavior.
+# Original legacy tests remain in the base commit and run separately.
+edit("tests/test_2303_run_temp_root.py",
+     'RUN_TMP_ROOT="${SG_GATEWAY_RUN_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"',
+     'RUN_TMP_ROOT="${SG_GATEWAY_RUN_TMPDIR:-$(dirname -- "$SELF")/.sg-gateway-tmp-${EUID}}"')
+edit("tests/test_2302_cascade_ui.py",'assert "/4 готовы" in js','assert "в файле · не проверены" in js')
+edit("tests/test_2302_cascade_awg_netns_install.py",'install -d -m 0777 /run/netns','install -d -m 0755 -o root -g root /run/netns /run/amneziawg')
+edit("tests/test_2302_cascade_awg_netns_install.py",'install -d -m 0777 /run/amneziawg /run/sg-gateway','install -d -m 0777 -o "$PANEL_USER" -g "$PANEL_GROUP" /run/sg-gateway')
+edit("tests/test_sg_gateway_v22_awg31_foreground_service.py",'assert "Type=simple" in unit','assert "Type=notify" in unit')
+edit("tests/test_sg_gateway_v22_awg31_foreground_service.py",'assert "Restart=always" in unit\n    assert "Restart=on-failure" not in unit','assert "Restart=always" not in unit\n    assert "Restart=on-failure" in unit\n    assert "systemd-notify --ready" in launcher')
+edit("tests/test_sg_gateway_v22_awg30_first_client_contract.py",'    for unit in (awg30, awg31):\n        assert "Type=simple" in unit','    assert "Type=simple" in awg30\n    assert "Type=notify" in awg31\n    for unit in (awg30, awg31):')
+edit("tests/test_update_02207_quiet_output.py",'assert "curl -fsSL --retry 3 --connect-timeout 15" in source','assert "caddy-forwardproxy-naive.tar.xz" in source\n    assert "curl -fsSL --retry 3 --connect-timeout 15" not in source')
+edit("tests/test_sg_gateway_02208_xmux_xray2699.py","d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0","b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82")
+edit("tests/test_sg_gateway_v22_xray_2699_contract.py",r"XRAY_VERSION=v26\.9\.30-sg1$",r"XRAY_VERSION=v26\.11\.9$")
+edit("tests/test_2301_repository_identity.py",'== "0.1.0-023.05"','== "0.1.0-023.07"')
+edit("tests/test_2301_repository_identity.py",'== "STABLE-02301"','== "SOURCE-2307-261205-CANDIDATE5"')
+edit("tests/test_2303_xray_26930_sg1_contract.py","d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0","b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82")
+edit("tests/test_2303_xray_26930_sg1_contract.py",'BUILD_MARKER = "v26.9.30-sg1-reality-compat"','BUILD_MARKER = "official-v26.11.9"\nBINARY_SHA256 = "e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d"')
+edit("tests/test_2303_xray_26930_sg1_contract.py",'assert "Xray 26.9.30" in result.stdout\n    assert BUILD_MARKER in result.stdout','assert "Xray 26.11.9" in result.stdout\n    assert hashlib.sha256(binary.read_bytes()).hexdigest() == BINARY_SHA256\n    assert "sg1-reality-compat" not in result.stdout')
+edit("tests/test_2303_xray_26930_sg1_contract.py",'XRAY_REQUIRED_VERSION="v26.9.30"','XRAY_REQUIRED_VERSION="v26.11.9"')
+edit("tests/test_2303_xray_26930_sg1_contract.py",'XRAY_MINIMUM_VERSION="v26.9.30"','XRAY_MINIMUM_VERSION="v26.11.9"')
+edit("tests/test_2303_xray_26930_sg1_contract.py",'assert f\'XRAY_SG_BUILD_MARKER="{BUILD_MARKER}"\' in installer','assert f\'XRAY_VENDOR_BINARY_SHA256="{BINARY_SHA256}"\' in installer')
+edit("tests/test_2303_xray_26930_sg1_contract.py","xray_is_sg_compat_build","xray_is_pinned_vendor_build",2)
+edit("tests/test_2303_xray_26930_sg1_contract.py",'assert xray["upstream_tag"] == "v26.9.30"','assert xray["upstream_tag"] == "v26.11.9"')
+edit("tests/test_2303_xray_26930_sg1_contract.py",'assert xray["reality_module"] == "v0.0.0-20260908045812-e1986a4d31ca"\n    assert xray["reality_x25519_legacy_compat"] is True','assert xray["vendor_binary_sha256"] == BINARY_SHA256\n    assert xray["reality_x25519_legacy_compat"] == "not yet verified"')
+edit("tests/test_preview31_xray_updates.py",'assert "SG1" in state["message"]\n    assert "REALITY X25519" in state["message"]','assert "26.11.9" in state["message"]\n    assert "временно отключено" in state["message"]')
+edit("tests/test_preview31_xray_updates.py",'XRAY_REQUIRED_VERSION="v26.9.30"','XRAY_REQUIRED_VERSION="v26.11.9"')
+edit("tests/test_preview31_xray_updates.py",'XRAY_MINIMUM_VERSION="v26.9.30"','XRAY_MINIMUM_VERSION="v26.11.9"')
+edit("tests/test_preview31_xray_updates.py",'== "v26.9.30"','== "v26.11.9"',2)
+edit("tests/test_preview31_xray_updates.py",'"reality-x25519-compat"','"validated-runtime-pin"',2)
+edit("tests/test_preview31_xray_updates.py","Закреплено SG1","Закреплено 26.11.9",2)
+
 # Accurate provenance, never claim the official Xray is the old custom SG1 fork.
 p=root/"release-manifest.json"
 j=json.loads(p.read_text())
@@ -263,7 +296,7 @@ j["build"]="SOURCE-2307-261205-CANDIDATE5"
 j["status"]="fresh source candidate; two-host runtime acceptance pending"
 j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","vendor_build":"official-v26.11.9","upstream_tag":"v26.11.9","reality_x25519_legacy_compat":"not yet verified"})
 j["xray"].pop("reality_module",None)
-j["xray"]["lock_reason"]="validated-runtime-pin"
+j["xray"]["updates"]["lock_reason"]="validated-runtime-pin"
 j["xray"]["vendor_binary_sha256"]="e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d"
 # Synchronize the exact AWG31 manifest with the rebuilt binary and source archive.
 # The historical AWG3.0 assets stay independently pinned.

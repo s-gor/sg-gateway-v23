@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import time
 from dataclasses import dataclass
@@ -43,7 +44,9 @@ from app.xray.settings_transactions import (
 
 
 REALITY_TCP_FLOW = "xtls-rprx-vision"
-XRAY_MINIMUM_VERSION = "26.9.30"
+# Legacy source-only tooling retains its compatibility floor; the installed
+# 23.07 environment sets the bundled runtime floor explicitly.
+XRAY_MINIMUM_VERSION = os.getenv("SG_GATEWAY_XRAY_MINIMUM_VERSION", "26.9.30").removeprefix("v")
 # Compatibility name used by older modules; the policy is minimum, not exact.
 XRAY_REQUIRED_VERSION = XRAY_MINIMUM_VERSION
 XHTTP_MODES = ("auto", "stream-one", "stream-up", "packet-up")
