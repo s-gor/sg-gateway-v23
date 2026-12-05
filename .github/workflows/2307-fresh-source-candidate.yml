@@ -229,6 +229,26 @@ jobs:
           print("Persistent client identity: PASS")
           PY
           sudo systemctl show sg-gateway.service sg-hostd.service xray.service sg-gateway-awg31.service -p ActiveState -p NRestarts
+      - name: Uninstall and reinstall exact RUN on same disposable machine
+        run: |
+          set -Eeuo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/sg2307-lab"
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          sudo cp /opt/sg-gateway/deploy/full-uninstall-ubuntu.sh "$PWD/uninstall-test.sh"
+          sudo env SG_GATEWAY_UNINSTALL_CONFIRM="DELETE SG-GATEWAY" bash "$PWD/uninstall-test.sh"
+          sudo nginx -t
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          sudo nginx -t
+          for svc in sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service; do sudo systemctl is-active "$svc"; done
+          curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          curl -fsS --max-time 10 http://127.0.0.1/ -o /dev/null
       - name: Check service states without exposing credentials
         if: always()
         run: |

@@ -241,7 +241,9 @@ had_sg_stream = bool(
 # Current direct include and the historical wildcard marker block.
 body = re.sub(
     r"(?ms)\n*# SG_GATEWAY_PLACEHOLDER_80_443_V3\s*\nstream\s*\{\s*"
-    r"include\s+/etc/nginx/stream-conf\.d/(?:sg-gateway-443\.conf|\*\.conf);\s*\}\s*",
+    r"(?:map_hash_bucket_size\s+128\s*;\s*)?"
+    r"include\s+/etc/nginx/stream-conf\.d/(?:sg-gateway-443\.conf|\*\.conf);\s*"
+    r"(?:map_hash_bucket_size\s+128\s*;\s*)?\}\s*",
     "\n",
     body,
     count=1,

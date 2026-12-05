@@ -2565,7 +2565,7 @@ def normalize_stream_map_hash(text: str) -> str:
     block = text[open_brace + 1:end]
     lines = [
         line for line in block.splitlines()
-        if not re.match(r"^\s*map_hash_bucket_size\s+\d+\s*;\s*$", line)
+        if not re.match(r"^\s*map_hash_bucket_size\s+\d+\s*;\s*(?:#.*)?$", line)
     ]
     block = "\n    map_hash_bucket_size 128;"
     if lines:

@@ -109,3 +109,37 @@ def test_run32b_keeps_vless_reality_channels() -> None:
         assert channel_id in template
         assert channel_id in bundle
         assert channel_id in runtime
+
+
+def test_install_uninstall_reinstall_legacy_inline_hash(tmp_path: Path) -> None:
+    installer = _extract((ROOT / "install.sh").read_text(encoding="utf-8"),
+        "python3 - /etc/nginx/nginx.conf <<'PYNGINXMAIN'\n", "\nPYNGINXMAIN")
+    panel = _extract((ROOT / "deploy/configure-panel-access.sh").read_text(encoding="utf-8"),
+        "ensure_stream_include(){ python3 - \"$NGINX_MAIN\" <<'PY'\n", "\nPY\n}")
+    uninstall = _extract((ROOT / "deploy/full-uninstall-ubuntu.sh").read_text(encoding="utf-8"),
+        "python3 - /etc/nginx/nginx.conf <<'PYNGINXCLEAN'\n", "\nPYNGINXCLEAN")
+    config = tmp_path / "nginx.conf"
+    for old_hash in ("map_hash_bucket_size 64;", "map_hash_bucket_size 64; # previous tuning",
+                     "map_hash_bucket_size\t64; # previous tuning", "map_hash_bucket_size 128; # previous tuning"):
+        config.write_text("events {}\nhttp {}\nstream {\n    " + old_hash
+            + "\n    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;\n}\n", encoding="utf-8")
+        _run_python(uninstall, config)
+        for script in (installer, panel, installer):
+            _run_python(script, config)
+            body = config.read_text(encoding="utf-8")
+            assert body.count("map_hash_bucket_size") == 1, body
+            assert "map_hash_bucket_size 128;" in body
+            assert body.count("include /etc/nginx/stream-conf.d/sg-gateway-443.conf;") == 1
+
+
+def test_uninstall_removes_owned_stream_block_with_hash(tmp_path: Path) -> None:
+    script = _extract((ROOT / "deploy/full-uninstall-ubuntu.sh").read_text(encoding="utf-8"),
+        "python3 - /etc/nginx/nginx.conf <<'PYNGINXCLEAN'\n", "\nPYNGINXCLEAN")
+    config = tmp_path / "nginx.conf"
+    for lines in (
+        "    map_hash_bucket_size 128;\n    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;\n",
+        "    include /etc/nginx/stream-conf.d/sg-gateway-443.conf;\n    map_hash_bucket_size 128;\n",
+    ):
+        config.write_text("events {}\nhttp {}\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n" + lines + "}\n", encoding="utf-8")
+        _run_python(script, config)
+        assert config.read_text(encoding="utf-8") == "events {}\nhttp {}\n"
