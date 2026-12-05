@@ -275,6 +275,17 @@ jobs:
     if: always() && !cancelled() && needs.disposable-clean-install.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - series: noble
+            memory: 1536
+          - series: resolute
+            memory: 1024
+    env:
+      SG_LAB_UBUNTU_SERIES: ${{ matrix.series }}
+      SG_LAB_VM_MEMORY_MB: ${{ matrix.memory }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

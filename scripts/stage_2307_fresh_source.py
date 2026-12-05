@@ -294,6 +294,8 @@ edit("tests/test_preview31_xray_updates.py","Закреплено SG1","Закр
 # Git history. 9944 changes: adapter validation, HTTPS-only peer control,
 # bounded heartbeat and clean disabled exit. Routing is unchanged.
 for old,new in (
+    # Probe-only change: bounded retry, genuine public IP/family verification and no NO_PROXY bypass.
+    ("f640142c902291ba9a07880b6e774ae863f85b87","90b3ebaa0c53531a6d21572d527a03874a234ffb"),
     ("dc0dc7358e2f7e02021b6c430493541370c9b612","a5f203eb0f9b25f1a47d2f7138bce640eb68c70a"),
     ("8868768d2a53391ad7ada18576fad2fdb959b91d","d774614436cbdefdd0ae26b2f51175cf3b2e43a8"),
     ("6a4251e57ec03c7d49921e5a82d90e43af220a39","1d09d991e3d83b0e48ca0380f89a3809f812a3ef"),

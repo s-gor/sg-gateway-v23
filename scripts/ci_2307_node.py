@@ -72,6 +72,13 @@ elif command == "import":
     state = cascade.import_bundle(bundle)
     assert not state["enabled"]
     state = cascade.test_all_channels(timeout=30)
+    # Log only non-secret probe metadata; never dump bundle payloads/keys.
+    for row in state["channels"]:
+        last = row.get("last_test") or {}
+        print("probe", row["id"], row["status"],
+              {f: {"ok": bool(last.get(f, {}).get("ok")),
+                   "attempts": last.get(f, {}).get("attempts", 0)}
+               for f in ("ipv4", "ipv6")})
     assert state["ready_count"] == 4, [(c["id"], c["status"]) for c in state["channels"]]
     assert state["ipv4_ready"]
     print("Four real Cascade channel probes: PASS")

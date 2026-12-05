@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import shutil
@@ -106,25 +107,47 @@ def _curl_through_socks(port: int, family: str, timeout: int) -> dict:
     if not curl:
         return {"ok": False, "ip": "", "message": "curl не найден"}
     url = "https://api4.ipify.org" if family == "ipv4" else "https://api6.ipify.org"
-    command = [
-        curl,
-        "-4" if family == "ipv4" else "-6",
-        "--silent", "--show-error", "--fail",
-        "--max-time", str(max(5, min(timeout, 20))),
-        "--socks5-hostname", f"127.0.0.1:{port}",
-        url,
-    ]
-    try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "ip": "", "message": "timeout"}
-    ip = (result.stdout or "").strip()
-    ok = result.returncode == 0 and bool(ip)
-    return {
-        "ok": ok,
-        "ip": ip if ok else "",
-        "message": "OK" if ok else (result.stderr or result.stdout or "Проверка не пройдена").strip(),
-    }
+    deadline = time.monotonic() + max(1, timeout)
+    failures = []
+    for attempt in range(2):
+        remaining = deadline - time.monotonic()
+        if remaining < 1:
+            break
+        budget = min(12.0, remaining)
+        command = [
+            curl,
+            "-4" if family == "ipv4" else "-6",
+            "--silent", "--show-error", "--fail",
+            # NO_PROXY from the service environment must never bypass the test.
+            "--noproxy", "",
+            "--max-time", str(budget),
+            "--socks5-hostname", f"127.0.0.1:{port}",
+            url,
+        ]
+        try:
+            result = subprocess.run(command, capture_output=True, text=True,
+                                    timeout=budget, check=False)
+        except subprocess.TimeoutExpired:
+            failures.append("timeout")
+        else:
+            body = (result.stdout or "").strip()
+            if result.returncode == 0:
+                try:
+                    address = ipaddress.ip_address(body)
+                    expected = 4 if family == "ipv4" else 6
+                    if address.version != expected or not address.is_global:
+                        raise ValueError("unexpected IP family or non-public IP")
+                except ValueError:
+                    # Invalid content is not a successful transport probe.
+                    return {"ok": False, "ip": "", "message": "Некорректный IP ответа",
+                            "attempts": attempt + 1}
+                return {"ok": True, "ip": str(address), "message": "OK",
+                        "attempts": attempt + 1}
+            failures.append(f"curl exit {result.returncode}")
+        if attempt == 0 and deadline - time.monotonic() > 1:
+            time.sleep(0.5)
+    return {"ok": False, "ip": "", "message": "; ".join(failures) or "timeout",
+            "attempts": len(failures)}
 
 
 def _wait_port(process: subprocess.Popen, port: int, seconds: float = 6.0) -> tuple[bool, str]:

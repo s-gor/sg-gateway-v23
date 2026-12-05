@@ -31,8 +31,13 @@ trap cleanup EXIT
 trap 'rc=$?; diagnostics; exit "$rc"' ERR
 sudo apt-get update -qq
 sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils tcpdump
-image=noble-server-cloudimg-amd64.img
-base=https://cloud-images.ubuntu.com/noble/current
+series="${SG_LAB_UBUNTU_SERIES:-noble}"
+case "$series" in noble|resolute) ;; *) echo "Unsupported lab series"; exit 1 ;; esac
+image="$series-server-cloudimg-amd64.img"
+base="https://cloud-images.ubuntu.com/$series/current"
+memory="${SG_LAB_VM_MEMORY_MB:-1536}"
+[[ "$memory" =~ ^[0-9]+$ ]]
+echo "Ubuntu $series: $memory MiB per guest"
 curl -fLS --retry 3 "$base/$image" -o "$image"
 curl -fLS --retry 3 "$base/SHA256SUMS" -o SHA256SUMS
 grep -E "[ *]$image$" SHA256SUMS | sha256sum -c -
@@ -87,7 +92,7 @@ EOF
   sudo ip tuntap add "sgtap$n" mode tap
   sudo ip link set "sgtap$n" master "$BR"
   sudo ip link set "sgtap$n" up
-  sudo qemu-system-x86_64 -daemonize -pidfile "$LAB/vm-$n.pid" -accel kvm -cpu host -m 1536 -smp 2 \
+  sudo qemu-system-x86_64 -daemonize -pidfile "$LAB/vm-$n.pid" -accel kvm -cpu host -m "$memory" -smp 2 \
     -drive "file=$LAB/disk-$n.qcow2,if=virtio" -drive "file=$LAB/seed-$n.img,format=raw,if=virtio" \
     -netdev "tap,id=net0,ifname=sgtap$n,script=no,downscript=no" -device "virtio-net-pci,netdev=net0,mac=$mac" \
     -display none -monitor none -serial "file:$LAB/serial-$n.log"

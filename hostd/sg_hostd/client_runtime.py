@@ -1833,6 +1833,11 @@ def apply_split_mihomo_singbox_runtime() -> dict[str, Any]:
         "ok": True,
         "message": "; ".join(messages),
         "engines": {"mihomo": True, **{item.engine: item.ok for item in singbox}},
+        # Whether a listener was actually configured, not a transient service state.
+        "expected_active": {
+            "mihomo.service": bool(mihomo.get("protocols")),
+            SINGBOX_SERVICE: any(item.clients > 0 for item in singbox),
+        },
     }
 
 

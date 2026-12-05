@@ -643,10 +643,18 @@ def _cascade_ingress_refresh() -> HostCommandResult:
             required.append("sg-gateway-cascade.service")
         if naive_refreshed:
             required.append("sg-gateway-naiveproxy.service")
-        # Disabled optional listeners are intentionally stopped by split apply.
-        for optional in ("mihomo.service", "sg-gateway-singbox.service"):
-            if _service_is_active(optional):
-                required.append(optional)
+        # Split apply knows which listeners were intentionally stopped.
+        # A required listener that subsequently crashed must never be skipped.
+        expected = split.get("expected_active")
+        if not isinstance(expected, dict) or set(expected) != {
+            "mihomo.service", "sg-gateway-singbox.service"
+        }:
+            return HostCommandResult(
+                command=command, status="error",
+                message="Не подтверждено ожидаемое состояние Mihomo / sing-box",
+                payload={"split": split},
+            )
+        required.extend(name for name, active in expected.items() if active)
         barrier = _verify_cascade_ingress_units(required)
         return HostCommandResult(
             command=command,
