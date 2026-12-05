@@ -261,31 +261,11 @@ def apply_candidate() -> dict:
     backup = _backup_current()
 
     try:
-        if not protocols:
-            subprocess.run(
-                ["systemctl", "stop", "mihomo.service"],
-                capture_output=True,
-                text=True,
-                timeout=60,
-                check=False,
-            )
-            subprocess.run(
-                ["systemctl", "disable", "mihomo.service"],
-                capture_output=True,
-                text=True,
-                timeout=60,
-                check=False,
-            )
-            MIHOMO_CONFIG.unlink(missing_ok=True)
-            _write_applied_meta(meta)
-            return _result(
-                True,
-                "Все Mihomo listener выключены; служба остановлена",
-                backup=backup.name,
-                protocols=[],
-            )
-
-        _sync_tls(meta)
+        # Even with all protocol listeners disabled, the generated candidate
+        # is a valid listener-free configuration. Keep the core ready, without
+        # opening Mieru/AnyTLS/TUIC listeners or changing selected protocols.
+        if protocols:
+            _sync_tls(meta)
         _test(MIHOMO_CANDIDATE)
         _copy_atomic(MIHOMO_CANDIDATE, MIHOMO_CONFIG, 0o600)
 
@@ -293,9 +273,17 @@ def apply_candidate() -> dict:
         _run(["systemctl", "enable", "mihomo.service"])
         _run(["systemctl", "restart", "mihomo.service"])
         _run(["systemctl", "is-active", "--quiet", "mihomo.service"])
-        _configure_local_firewall(meta)
+        if protocols:
+            _configure_local_firewall(meta)
         _write_applied_meta(meta)
 
+        if not protocols:
+            return _result(
+                True,
+                "Все Mihomo listener выключены; runtime готов",
+                backup=backup.name,
+                protocols=[],
+            )
         return _result(
             True,
             (
@@ -318,7 +306,7 @@ def test_candidate() -> dict:
     meta = _meta()
     protocols = [str(item) for item in (meta.get("protocols") or [])]
     if not protocols:
-        return _result(True, "Все Mihomo listener будут выключены")
+        return _result(True, _test(MIHOMO_CANDIDATE))
 
     backup = _backup_current()
     try:

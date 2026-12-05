@@ -3177,6 +3177,23 @@ restore_update_runtime_services() {
   done
 }
 
+# Mihomo is a permanent runtime; a previous inactive state is not a desired
+# update state. Preserve its existing configuration, validate and start it.
+ensure_mihomo_runtime_ready() {
+  local config="${1:-/etc/mihomo/config.yaml}"
+  local binary="${2:-/usr/local/bin/mihomo}"
+  [[ -f "$config" && ! -L "$config" ]] || {
+    echo "Mihomo runtime configuration missing or not a regular file: $config" >&2
+    return 1
+  }
+  "$binary" -t -f "$config" >/dev/null || return 1
+  systemctl_with_retry enable mihomo.service || return 1
+  systemctl_with_retry start mihomo.service || return 1
+  systemctl is-active --quiet mihomo.service || return 1
+  systemctl is-enabled --quiet mihomo.service || return 1
+  echo "Mihomo service state: active and enabled; config valid"
+}
+
 stage9_verify_nginx() {
   restore_update_runtime_services
   local https_domain=""
@@ -3222,18 +3239,7 @@ PYXRAYLISTENER
     socket_dump="$(ss -lntp 2>/dev/null)"
     grep -Eq "127\.0\.0\.1:${REALITY_INTERNAL_PORT}[[:space:]].*xray" <<<"$socket_dump"
   fi
-  if [[ -f /etc/mihomo/config.yaml ]]; then
-    /usr/local/bin/mihomo -t -f /etc/mihomo/config.yaml >/dev/null
-    # A valid idle Mihomo config is expected on a fresh/partially retried
-    # installation. The service itself is required to be active only when it
-    # was active before an in-place update.
-    if (( UPDATE_MODE == 1 )) && service_was_active_before_update mihomo.service; then
-      systemctl is-active --quiet mihomo.service
-      echo "Mihomo service state: restored active"
-    else
-      echo "Mihomo service state: inactive allowed; config valid"
-    fi
-  fi
+  ensure_mihomo_runtime_ready
   if [[ -f /etc/amnezia/amneziawg/awg0.conf ]]; then
     grep -Eq '^ListenPort[[:space:]]*=[[:space:]]*585[[:space:]]*$' /etc/amnezia/amneziawg/awg0.conf || {
       echo "AmneziaWG runtime does not listen on UDP 585" >&2

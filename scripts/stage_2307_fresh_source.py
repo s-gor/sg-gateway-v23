@@ -198,10 +198,10 @@ edit("install.sh",'  verify_xray_version\n  systemctl is-active --quiet sg-hostd
 '''  verify_xray_version
   sleep 3
   local service
-  for service in sg-hostd.service sg-gateway.service nginx.service xray.service sg-gateway-awg31.service; do
+  for service in sg-hostd.service sg-gateway.service nginx.service xray.service mihomo.service sg-gateway-awg31.service; do
     systemctl is-active --quiet "$service" || { echo "Final service check failed: $service" >&2; return 1; }
   done
-  /opt/sg-gateway/awg31/bin/awg show awg31 listen-port | grep -Fx 10451''')
+  systemctl is-enabled --quiet mihomo.service\n  /opt/sg-gateway/awg31/bin/awg show awg31 listen-port | grep -Fx 10451''')
 edit("install.sh","before-sg-gateway-02305","before-sg-gateway-02307",2)
 edit("deploy/full-uninstall-ubuntu.sh",'UNINSTALL_LOG="/var/log/sg-gateway-full-uninstall-02305.log"','UNINSTALL_LOG="/var/log/sg-gateway-full-uninstall-02307.log"')
 edit("deploy/full-uninstall-ubuntu.sh","SG-Gateway 0.1.0-023.05 · ПОЛНОЕ УДАЛЕНИЕ","SG-Gateway 0.1.0-023.07 · ПОЛНОЕ УДАЛЕНИЕ")
@@ -271,7 +271,7 @@ edit("tests/test_update_02207_quiet_output.py",'assert "curl -fsSL --retry 3 --c
 edit("tests/test_sg_gateway_02208_xmux_xray2699.py","d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0","b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82")
 edit("tests/test_sg_gateway_v22_xray_2699_contract.py",r"XRAY_VERSION=v26\.9\.30-sg1$",r"XRAY_VERSION=v26\.11\.9$")
 edit("tests/test_2301_repository_identity.py",'== "0.1.0-023.05"','== "0.1.0-023.07"')
-edit("tests/test_2301_repository_identity.py",'== "STABLE-02301"','== "SOURCE-2307-261205-CANDIDATE6"')
+edit("tests/test_2301_repository_identity.py",'== "STABLE-02301"','== "SOURCE-2307-261205-CANDIDATE7"')
 edit("tests/test_2303_xray_26930_sg1_contract.py","d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0","b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82")
 edit("tests/test_2303_xray_26930_sg1_contract.py",'BUILD_MARKER = "v26.9.30-sg1-reality-compat"','BUILD_MARKER = "official-v26.11.9"\nBINARY_SHA256 = "e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d"')
 edit("tests/test_2303_xray_26930_sg1_contract.py",'assert "Xray 26.9.30" in result.stdout\n    assert BUILD_MARKER in result.stdout','assert "Xray 26.11.9" in result.stdout\n    assert hashlib.sha256(binary.read_bytes()).hexdigest() == BINARY_SHA256\n    assert "sg1-reality-compat" not in result.stdout')
@@ -321,7 +321,7 @@ edit("tests/test_sg_gateway_021_xray_config_permission_fix.py",'''assert 'chmod 
 p=root/"release-manifest.json"
 j=json.loads(p.read_text())
 j["version"]="0.1.0-023.07"
-j["build"]="SOURCE-2307-261205-CANDIDATE6"
+j["build"]="SOURCE-2307-261205-CANDIDATE7"
 j["status"]="fresh source candidate; two-host runtime acceptance pending"
 j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","vendor_build":"official-v26.11.9","upstream_tag":"v26.11.9","reality_x25519_legacy_compat":"not yet verified"})
 j["xray"].pop("reality_module",None)
@@ -339,7 +339,7 @@ assert all((root/path).is_file() for path in awg["production_files"])
 
 j["2307_engine_candidates"]={"mieru":"3.40.0 (embedded standalone archive; legacy Mihomo adapter retained)","hysteria":"2.14.0 (embedded standalone binary; legacy Xray adapter retained)","naive":"154.0.8037.49-5 client; Caddy server retained","awg_go_sha256":go_sha,"awg_tools_sha256":tools_sha}
 p.write_text(json.dumps(j,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
-(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE6\n")
+(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE7\n")
 (root/"2307-BUILD-PROVENANCE.json").write_text(json.dumps({
     "base_commit":"9944db9891b3581434668eb7a3b29cbf22ed2fe0",
     "build_recipe_commit":os.environ["GITHUB_SHA"],
