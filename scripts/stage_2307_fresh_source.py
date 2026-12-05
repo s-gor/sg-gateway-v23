@@ -288,6 +288,33 @@ edit("tests/test_preview31_xray_updates.py",'== "v26.9.30"','== "v26.11.9"',2)
 edit("tests/test_preview31_xray_updates.py",'"reality-x25519-compat"','"validated-runtime-pin"',2)
 edit("tests/test_preview31_xray_updates.py","Закреплено SG1","Закреплено 26.11.9",2)
 
+
+# Freeze reviewed changes against explicit hashes, never regenerate the
+# expected digest from the candidate itself. Historical originals remain in
+# Git history. 9944 changes: adapter validation, HTTPS-only peer control,
+# bounded heartbeat and clean disabled exit. Routing is unchanged.
+for old,new in (
+    ("dc0dc7358e2f7e02021b6c430493541370c9b612","a5f203eb0f9b25f1a47d2f7138bce640eb68c70a"),
+    ("8868768d2a53391ad7ada18576fad2fdb959b91d","d774614436cbdefdd0ae26b2f51175cf3b2e43a8"),
+    ("6a4251e57ec03c7d49921e5a82d90e43af220a39","1d09d991e3d83b0e48ca0380f89a3809f812a3ef"),
+    ("ddbe3ab24db3f73b7b91c9de188703242609e685","544babd8c81398d8f0fe6067eecbcffe2bc82c81"),
+):
+    edit("tests/test_2303_run25_cascade_freeze_guard.py",old,new)
+# main.py diff is limited to cheap CPU polling and confirmed activation logging.
+edit("tests/test_run32a_cascade_freeze_guard.py","f62e30ac3a3e6e8027e3b4c512562873a7103c41","83ffb7151a850d5348fe7bf1866ee32c19308ede")
+# Explicitly reviewed runtime diagnostics and readiness UI changes.
+for old,new in (
+    ("a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1","625952b75d2434ddf47878ce1b8a76b5465b6bca03c3a1d6c59faecb88569d77"),
+    ("e1062135c6169240fda93e7692cc51c2b1ed0ffb069cc2df60ca1882df5499e4","97989d001f2563b6d3509e4be23533fc8553eac5b54f103db5a10d57bf91d087"),
+    ("ca46c8e08e715d215d8ece1628ce4fcf1d7496db70aeaf653cc6e56d598ec310","658999c5731234754d8304c32abbb84b763baf161e9e43ffa0ee0c1e6fe7e443"),
+):
+    edit("tests/test_run32c_cascade_freeze_guard.py",old,new)
+# Do not demand the old world-writable mode after the installer has removed it.
+edit("tests/test_sg_gateway_02111_backup_domain_release.py",'''assert 'chmod -R 0777 "$root"' in install''','''assert 'chown -R root:"$PANEL_GROUP" "$root"' in install
+    assert "SupplementaryGroups=sg-gateway" in install''')
+edit("tests/test_sg_gateway_021_xray_config_permission_fix.py",'''assert 'chmod -R 0777 "$root"' in permission_helper''','''assert "chmod 0770" in permission_helper
+    assert "chmod 0660" in permission_helper''')
+
 # Accurate provenance, never claim the official Xray is the old custom SG1 fork.
 p=root/"release-manifest.json"
 j=json.loads(p.read_text())
