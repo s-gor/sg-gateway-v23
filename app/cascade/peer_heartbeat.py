@@ -7,7 +7,7 @@ from app.cascade.peer_state import push_peer_state
 from app.cascade.runtime import overview
 
 
-HEARTBEAT_INTERVAL_SECONDS = 5.0
+HEARTBEAT_INTERVAL_SECONDS = 15.0
 
 
 def _parent_alive(parent_pid: int) -> bool:

@@ -679,3 +679,16 @@ def test_gateway_a_b_a18_setup_cards_do_not_clip_actions():
     assert "height:auto!important" in css
     assert "min-height:0!important" in css
     assert "align-self:stretch" in css
+
+
+def test_2307_import_preview_reports_persisted_state_not_file_selection():
+    template = Path("app/web/templates/cascade.html").read_text(encoding="utf-8")
+    script = Path("app/web/static/sg-cascade-v23-02.js").read_text(encoding="utf-8")
+    assert "'Config импортирован' if cascade.configured else 'Config не выбран'" in template
+    assert "{{ cascade.ready_count }}/{{ cascade.required_count }} готовы" in template
+    assert "cascade.peer_address or cascade.endpoint" in template
+    assert "Проверка каналов ещё не выполнена" in template
+    assert "Проверка не подтвердила доступность каналов" in template
+    assert "${channelCount} в файле · не проверены" in script
+    assert '"exit_name", "name"' in script
+    assert '"exit_address", "public_host"' in script

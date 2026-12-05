@@ -557,7 +557,19 @@
         if (!manualPreview || !jsonInput) return;
         const raw = jsonInput.value.trim() || '{}';
         try {
-          manualPreview.textContent = JSON.stringify(JSON.parse(raw), null, 2);
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Client Extra должен быть объектом');
+          }
+          const values = {};
+          for (const field of dialog.querySelectorAll('input[name^="xhttp_xmux_"]')) {
+            const key = field.name.slice('xhttp_xmux_'.length);
+            const value = field.value.trim();
+            values[key] = /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value))
+              ? Number(value) : value;
+          }
+          parsed.xmux = values;
+          manualPreview.textContent = JSON.stringify(parsed, null, 2);
         } catch (_error) {
           manualPreview.textContent = raw;
         }
@@ -595,6 +607,9 @@
         if (event.target === dialog) closeDialog();
       });
       jsonInput?.addEventListener('input', syncManualPreview);
+      dialog?.querySelectorAll('input[name^="xhttp_xmux_"]').forEach((input) => {
+        input.addEventListener('input', syncManualPreview);
+      });
     }
 
     // Reality XHTTP mode is rendered by the main form as a hidden stream-one

@@ -11,6 +11,7 @@ XMUX_MODE_STANDARD = "auto"
 XMUX_MODE_REDUCED = "reduced"
 XMUX_MODE_EXPERT = "expert"
 XMUX_MODES = (XMUX_MODE_STANDARD, XMUX_MODE_REDUCED, XMUX_MODE_EXPERT)
+XMUX_PRESET_REVISION = "xray-26.11.9"
 
 # Keep the internal mode names identical to SG-Panel for compatibility:
 #   auto    -> fixed current Xray preset
@@ -46,7 +47,7 @@ XMUX_MODE_OPTIONS = (
     {
         "value": XMUX_MODE_STANDARD,
         "title": "Стандартный",
-        "note": "Фиксированный актуальный пресет Xray-core 26.7.28.",
+        "note": "Стандартные параметры Xray-core 26.11.9.",
     },
     {
         "value": XMUX_MODE_REDUCED,
@@ -125,19 +126,48 @@ def validate_xmux_conflicts(extra: Mapping[str, Any], *, label: str = "Client Ex
 
 def _manual_value(name: str, value: Any) -> int | str:
     text = str(value if value is not None else "").strip()
+    if name == "hKeepAlivePeriod":
+        # Xray accepts signed seconds; a negative value disables keep-alive.
+        # Bound seconds to Go's duration range before conversion.
+        if not re.fullmatch(r"-?\d+", text):
+            raise XmuxError("hKeepAlivePeriod: допустимо только целое число")
+        if len(text.lstrip("-")) > 19:
+            raise XmuxError("hKeepAlivePeriod: слишком большое число секунд")
+        seconds = int(text)
+        if abs(seconds) > 9_223_372_036:
+            raise XmuxError("hKeepAlivePeriod: слишком большое число секунд")
+        return seconds
     match = _XMUX_RANGE_RE.fullmatch(text)
     if not match:
         raise XmuxError(f"{name}: укажите 0 или неотрицательное число/диапазон A-B")
-    start = int(match.group(1))
     end_raw = match.group(2)
+    if len(match.group(1)) > 10 or (end_raw is not None and len(end_raw) > 10):
+        raise XmuxError(f"{name}: значение превышает int32")
+    start = int(match.group(1))
+    if start > 2_147_483_647:
+        raise XmuxError(f"{name}: значение превышает int32")
     if end_raw is None:
         return start
-    if name == "hKeepAlivePeriod":
-        raise XmuxError("hKeepAlivePeriod: допустимо только целое число")
     end = int(end_raw)
+    if end > 2_147_483_647:
+        raise XmuxError(f"{name}: значение превышает int32")
     if start > end:
         raise XmuxError(f"{name}: начало диапазона не может быть больше конца")
     return f"{start}-{end}"
+
+
+def validate_manual_json(extra: Mapping[str, Any]) -> None:
+    """Check all known values in new manual settings, including raw JSON saves."""
+    validate_xmux_conflicts(extra)
+    xmux = extra.get("xmux")
+    if not isinstance(xmux, Mapping):
+        raise XmuxError("Для ручного режима нужен объект xmux в Client Extra JSON")
+    for name in XMUX_FIELD_NAMES:
+        if name in xmux:
+            value = xmux[name]
+            if isinstance(value, bool) or not isinstance(value, (int, str)):
+                raise XmuxError(f"{name}: ожидается целое число или диапазон")
+            _manual_value(name, value)
 
 
 def manual_xmux_from_form(form: Any) -> dict[str, int | str]:
@@ -238,7 +268,10 @@ def update_from_form(form: Any) -> dict[str, Any]:
         form.get(f"xhttp_xmux_{name}") is not None for name in XMUX_FIELD_NAMES
     ):
         extra = dict(extra)
-        extra["xmux"] = manual_xmux_from_form(form)
+        raw_xmux = extra.get("xmux", {})
+        if not isinstance(raw_xmux, Mapping):
+            raise XmuxError("Client Extra: xmux должен быть объектом")
+        extra["xmux"] = dict(raw_xmux, **manual_xmux_from_form(form))
 
     candidate = dict(config)
     candidate["xhttp_xmux_mode"] = mode
@@ -251,9 +284,10 @@ def update_from_form(form: Any) -> dict[str, Any]:
     # application updates keep the concrete values already saved by the user.
     candidate["xhttp_extra_client_json"] = effective_client_extra(candidate)
     if mode == XMUX_MODE_EXPERT:
+        validate_manual_json(candidate["xhttp_extra_client_json"])
         candidate.pop("xhttp_xmux_preset_revision", None)
     else:
-        candidate["xhttp_xmux_preset_revision"] = "xray-26.7.28"
+        candidate["xhttp_xmux_preset_revision"] = XMUX_PRESET_REVISION
 
     if not update_connection_settings("xray", settings.host, settings.port, candidate):
         raise XmuxError("Не удалось сохранить настройки XMUX")

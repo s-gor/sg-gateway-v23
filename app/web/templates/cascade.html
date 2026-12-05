@@ -178,19 +178,19 @@
               <form class="cs-import-form cs-a-work-module cs-b-work-module" data-config-import-form method="post" enctype="multipart/form-data" action="{{ url_for('cascade_import') }}">
                 <input type="hidden" name="name" value="{{ cascade.name or 'Gateway B' }}" data-config-name-input>
                 <input type="hidden" name="ipv4_ready" value="1">
-                <div class="cs-config-preview cs-b-export-preview" data-config-preview>
+                <div class="cs-config-preview cs-b-export-preview {{ 'is-selected' if cascade.configured else '' }}" data-config-preview>
                   <div class="cs-config-preview-status">
                     <i></i>
                     <div>
-                      <strong data-config-preview-title>Config не выбран</strong>
-                      <small data-config-preview-subtitle>Выберите config, созданный на Gateway B</small>
+                      <strong data-config-preview-title>{{ 'Config импортирован' if cascade.configured else 'Config не выбран' }}</strong>
+                      <small data-config-preview-subtitle>{{ ('Проверка каналов ещё не выполнена' if not ctest else ('Результаты проверки сохранены' if cascade.ready_count else 'Проверка не подтвердила доступность каналов')) if cascade.configured else 'Выберите config, созданный на Gateway B' }}</small>
                     </div>
                   </div>
                   <div class="cs-config-preview-meta cs-a-import-meta cs-b-export-meta" data-config-preview-meta>
-                    <div><span>Каналы</span><b data-config-preview-channels>0/4 готовы</b></div>
-                    <div><span>Выход</span><b data-config-preview-host>—</b></div>
-                    <b class="cs-config-preview-hidden-value" data-config-preview-name>Gateway B</b>
-                    <b class="cs-config-preview-hidden-value" data-config-preview-family>IPv4</b>
+                    <div><span>Каналы</span><b data-config-preview-channels>{{ cascade.ready_count }}/{{ cascade.required_count }} готовы</b></div>
+                    <div><span>Выход</span><b data-config-preview-host>{{ cascade.peer_address or cascade.endpoint or '—' }}</b></div>
+                    <b class="cs-config-preview-hidden-value" data-config-preview-name>{{ cascade.peer_name or cascade.name or 'Gateway B' }}</b>
+                    <b class="cs-config-preview-hidden-value" data-config-preview-family>{{ 'IPv4 + IPv6' if cascade.ipv4_ready and cascade.ipv6_ready else ('IPv4' if cascade.ipv4_ready else ('IPv6' if cascade.ipv6_ready else 'Не проверено')) }}</b>
                   </div>
                 </div>
                 <div class="cs-a-twin-actions">
@@ -201,6 +201,9 @@
                   <button class="button cs-cascade-action cs-a-twin-button" type="submit">Применить config</button>
                 </div>
               </form>
+              {% if cascade.configured and not cascade.enabled %}
+              <p class="cs-commandbar-copy"><small>{{ 'Нажмите «Проверить все каналы» выше. Импорт config сам по себе не подтверждает доступность.' if not cascade.ready_count else 'Проверка завершена. Для использования в Routing нажмите «Включить каскад» выше.' }}</small></p>
+              {% endif %}
             </article>
 
             <aside class="cs-exit-visual cs-client-readiness-visual cs-readiness-shell cs-readiness-shell-a" aria-label="Готовность Gateway A" data-cascade-readiness-card="a">
@@ -214,7 +217,7 @@
                     Обновить
                   </button>
                   <span class="cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
-                    {{ 'Включён' if cascade.enabled else ('Config готов' if cascade.configured else 'Ожидание') }}
+                    {{ 'Включён' if cascade.enabled else ('Config импортирован' if cascade.configured else 'Ожидание') }}
                   </span>
                 </div>
               </div>
@@ -243,7 +246,7 @@
                   <strong>Клиенты → Gateway A → 4 канала → Gateway B</strong>
                 </div>
                 <span class="cs-story-head-pill cs-route-state {{ 'is-ok' if cascade.enabled else ('is-warn' if cascade.configured else '') }}">
-                  {{ 'Cascade включён' if cascade.enabled else ('Config готов' if cascade.configured else 'Ожидание') }}
+                  {{ 'Cascade включён' if cascade.enabled else ('Config импортирован' if cascade.configured else 'Ожидание') }}
                 </span>
               </div>
 

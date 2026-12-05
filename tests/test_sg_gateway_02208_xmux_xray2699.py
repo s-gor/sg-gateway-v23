@@ -95,7 +95,7 @@ def test_02208_ui_has_two_locked_presets_manual_fields_and_raw_json() -> None:
     assert "Ручной" in partial
     assert "Client Extra JSON" in partial
     assert "Для РФ — уменьшенный" not in partial
-    assert "Xray-core 26.9.30 SG1 · закреплено" in partial
+    assert "XMUX · Xray 26.11.9" in partial
     assert "Xray-core 26.7.28" not in partial
     for key in (
         "maxConcurrency",
@@ -121,3 +121,50 @@ def test_02208_xray_runtime_is_pinned_to_official_2699_asset() -> None:
         "d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0  "
         "Xray-linux-64.zip"
     ) in sums
+
+
+def test_2307_manual_xmux_keepalive_signed_and_bounded() -> None:
+    fields = {f"xhttp_xmux_{key}": str(value) for key, value in STANDARD.items()}
+    fields["xhttp_xmux_hKeepAlivePeriod"] = "-1"
+    assert xmux.manual_xmux_from_form(fields)["hKeepAlivePeriod"] == -1
+    fields["xhttp_xmux_hKeepAlivePeriod"] = "1-5"
+    with pytest.raises(xmux.XmuxError, match="hKeepAlivePeriod"):
+        xmux.manual_xmux_from_form(fields)
+    fields["xhttp_xmux_hKeepAlivePeriod"] = "0"
+    fields["xhttp_xmux_maxConnections"] = "2147483648"
+    with pytest.raises(xmux.XmuxError, match="maxConnections"):
+        xmux.manual_xmux_from_form(fields)
+
+
+@pytest.mark.parametrize("key,value", [
+    ("maxConnections", True),
+    ("maxConcurrency", 1.5),
+    ("hMaxRequestTimes", "20-10"),
+    ("hMaxReusableSecs", "9" * 5000),
+    ("hKeepAlivePeriod", "9" * 5000),
+    ("hKeepAlivePeriod", "1-5"),
+    ("maxConnections", {"from": 1}),
+])
+def test_2307_raw_manual_json_rejects_bad_known_values(key, value):
+    with pytest.raises(xmux.XmuxError, match=key):
+        xmux.validate_manual_json({"xmux": {key: value}})
+
+
+def test_2307_manual_form_preserves_future_xmux_fields(monkeypatch):
+    from types import SimpleNamespace
+    captured = {}
+    monkeypatch.setattr(xmux, "get_connection_settings", lambda _: SimpleNamespace(
+        host="203.0.113.10", port=443, config={"xhttp_xmux_mode": "expert",
+        "xhttp_extra_client_json": {"xmux": {"futureField": 123}, "h2Params": {"x": 1}}}))
+    monkeypatch.setattr(xmux, "update_connection_settings",
+        lambda _engine, _host, _port, config: captured.update(config) or True)
+    form = {f"xhttp_xmux_{key}": str(value) for key, value in STANDARD.items()}
+    form["xhttp_xmux_mode"] = "expert"
+    xmux.update_from_form(form)
+    assert captured["xhttp_extra_client_json"]["xmux"] == dict(STANDARD, futureField=123)
+    assert captured["xhttp_extra_client_json"]["h2Params"] == {"x": 1}
+
+
+def test_2307_existing_manual_export_is_not_rewritten():
+    saved = {"xmux": {"maxConnections": 2, "hKeepAlivePeriod": -1, "futureField": 123}}
+    assert xmux.effective_client_extra({"xhttp_xmux_mode": "expert", "xhttp_extra_client_json": saved}) == saved

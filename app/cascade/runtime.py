@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import socket
@@ -592,12 +593,19 @@ def enable() -> dict:
     payload["enabled"] = True
     payload["updated_at"] = _utc_now()
     _atomic_write_json(state_path(), payload, 0o600)
+    phase = "service-start"
     try:
         if channels:
             _service_action("restart", required=True)
+        phase = "xray-refresh"
         _refresh_xray_runtime()
+        phase = "ingress-refresh"
         _refresh_ingress_runtime()
     except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "Cascade activation failed at %s (%s); restoring previous state",
+            phase, type(exc).__name__,
+        )
         _atomic_write_json(state_path(), previous, 0o600)
         if channels:
             _service_action("stop", required=False)

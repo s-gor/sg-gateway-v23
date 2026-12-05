@@ -26,17 +26,17 @@
       preview.classList.add("is-selected");
       if (title) title.textContent = "Config выбран";
       if (subtitle) subtitle.textContent = file.name;
-      const name = firstValue(data, ["name", "gateway_b.name", "gateway.name", "server.name", "metadata.name"]) || "Gateway B";
-      const host = firstValue(data, ["public_host", "host", "gateway_b.host", "gateway.host", "server.host", "endpoint.host", "metadata.host"]) || "—";
+      const name = firstValue(data, ["exit_name", "name", "gateway_b.name", "gateway.name", "server.name", "metadata.name"]) || "Gateway B";
+      const host = firstValue(data, ["exit_address", "public_host", "host", "gateway_b.host", "gateway.host", "server.host", "endpoint.host", "metadata.host"]) || "—";
       const rawChannels = data && typeof data === "object" ? (data.channels ?? data.gateway_b?.channels ?? data.cascade?.channels) : null;
-      const channelCount = Array.isArray(rawChannels) ? rawChannels.length : (rawChannels && typeof rawChannels === "object" ? Object.keys(rawChannels).length : 4);
+      const channelCount = Array.isArray(rawChannels) ? rawChannels.length : (rawChannels && typeof rawChannels === "object" ? Object.keys(rawChannels).length : 0);
       const ipv4 = Boolean(data?.ipv4 || data?.ipv4_ready || data?.gateway_b?.ipv4 || data?.families?.ipv4);
       const ipv6 = Boolean(data?.ipv6 || data?.ipv6_ready || data?.gateway_b?.ipv6 || data?.families?.ipv6);
       const family = ipv4 && ipv6 ? "IPv4 + IPv6" : (ipv6 ? "IPv6" : "IPv4");
 
       if (nameOut) nameOut.textContent = name;
       if (hostOut) hostOut.textContent = host;
-      if (channelsOut) channelsOut.textContent = `${channelCount || 4}/4 готовы`;
+      if (channelsOut) channelsOut.textContent = `${channelCount} в файле · не проверены`;
       if (familyOut) familyOut.textContent = family;
       if (nameInput instanceof HTMLInputElement) nameInput.value = name;
     };
@@ -490,21 +490,31 @@
     });
   };
 
+  let peerBusy = false;
   const refresh = async () => {
+    if (peerBusy || document.hidden) return;
+    peerBusy = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
       const response = await fetch("/cascade/peer-live", {
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
-        headers: {"Accept": "application/json"}
+        headers: {"Accept": "application/json"},
+        signal: controller.signal,
       });
       if (!response.ok) return;
       render(await response.json());
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      window.clearTimeout(timeout);
+      peerBusy = false;
+    }
   };
 
   refresh();
-  window.setInterval(refresh, 5000);
+  window.setInterval(refresh, 15000);
 })();
 
 
@@ -705,7 +715,7 @@
     refreshReadiness(true);
   });
 
-  window.setInterval(() => refreshReadiness(false), 15000);
+  // Full-page readiness refresh is manual only; live JSON status remains automatic.
 })();
 
 /* SG_GATEWAY_RUN32_OPTIMIZED:BEGIN */
@@ -885,7 +895,7 @@
   }
 
   async function refreshLiveState() {
-    if (liveBusy || document.hidden || !(currentForm() instanceof HTMLFormElement)) return;
+    if (liveBusy || submitBusy || document.hidden || !(currentForm() instanceof HTMLFormElement)) return;
 
     liveBusy = true;
     try {
@@ -903,7 +913,7 @@
 
   currentForm().addEventListener("submit", handleSubmit);
   refreshLiveState();
-  window.setInterval(refreshLiveState, 5000);
+  window.setInterval(refreshLiveState, 15000);
 })();
 /* SG_GATEWAY_RUN32_OPTIMIZED:END */
 

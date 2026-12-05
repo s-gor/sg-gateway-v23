@@ -292,7 +292,8 @@
                   <strong>Client Fingerprint</strong>
                   <div class="xps2-primary-control">
                     <select name="fingerprint" required aria-label="Client Fingerprint">
-                      <option value="chrome" {% if xray_profiles.fingerprint == 'chrome' %}selected{% endif %}>Google Chrome</option>
+                      <option value="chrome" {% if xray_profiles.fingerprint == 'chrome' %}selected{% endif %}>Google Chrome — Auto</option>
+                      <option value="hellochrome_155" {% if xray_profiles.fingerprint == 'hellochrome_155' %}selected{% endif %}>Chrome 155 — Xray 26.11.9+ на клиенте</option>
                       <option value="firefox" {% if xray_profiles.fingerprint == 'firefox' %}selected{% endif %}>Mozilla Firefox</option>
                       <option value="safari" {% if xray_profiles.fingerprint == 'safari' %}selected{% endif %}>Apple Safari</option>
                       <option value="ios" {% if xray_profiles.fingerprint == 'ios' %}selected{% endif %}>iPhone / iPad (iOS)</option>

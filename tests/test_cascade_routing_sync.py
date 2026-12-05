@@ -295,3 +295,24 @@ def test_cascade_family_pause_is_independent(tmp_path, monkeypatch):
         "cascade4",
         "block",
     ]
+
+
+def test_cascade_activation_failure_logs_phase_without_secret(tmp_path, monkeypatch, caplog):
+    import pytest
+    state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(state))
+    original = {
+        "enabled": False,
+        "outbound": _valid_cascade_outbound(),
+        "families": {"ipv4": True, "ipv6": False},
+    }
+    state.write_text(json.dumps(original), encoding="utf-8")
+    monkeypatch.setattr(cascade_runtime, "_refresh_xray_runtime", lambda: None)
+    def fail():
+        raise cascade_runtime.CascadeError("synthetic-secret-marker")
+    monkeypatch.setattr(cascade_runtime, "_refresh_ingress_runtime", fail)
+    with pytest.raises(cascade_runtime.CascadeError):
+        cascade_runtime.enable()
+    assert json.loads(state.read_text(encoding="utf-8")) == original
+    assert "Cascade activation failed at ingress-refresh" in caplog.text
+    assert "synthetic-secret-marker" not in caplog.text

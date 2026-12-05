@@ -32,6 +32,10 @@ class SidecarError(RuntimeError):
     pass
 
 
+class SidecarDisabled(SidecarError):
+    """An intentionally disabled service is not a process failure."""
+
+
 def _state_path() -> Path:
     explicit = os.getenv("SG_GATEWAY_CASCADE_STATE_PATH", "").strip()
     if explicit:
@@ -45,8 +49,10 @@ def _state() -> dict:
         payload = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         raise SidecarError(f"Не удалось прочитать Cascade state: {exc}") from exc
-    if not isinstance(payload, dict) or not payload.get("enabled"):
-        raise SidecarError("Каскад выключен")
+    if not isinstance(payload, dict):
+        raise SidecarError("Некорректный Cascade state")
+    if not payload.get("enabled"):
+        raise SidecarDisabled("Каскад выключен")
     return payload
 
 
@@ -345,6 +351,9 @@ def main() -> int:
             _run_awg(channel)
         else:
             raise SidecarError(f"Неизвестный Cascade channel: {channel_id}")
+    except SidecarDisabled as exc:
+        print(f"SG Cascade sidecar: {exc}", flush=True)
+        return 0
     except Exception as exc:
         print(f"SG Cascade sidecar: {exc}", file=sys.stderr, flush=True)
         return 1

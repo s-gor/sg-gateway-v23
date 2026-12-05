@@ -9,6 +9,7 @@ from app.xray import profiles
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = (
     "chrome",
+    "hellochrome_155",
     "firefox",
     "safari",
     "ios",
@@ -115,3 +116,20 @@ def test_xray_exports_use_saved_fingerprint_with_chrome_fallback() -> None:
     assert 'server_config.get("fingerprint") or "chrome"' in exports
     assert 'config.get("fingerprint", "chrome")' in exports
     assert '"fp": fingerprint' in exports
+
+
+def test_explicit_chrome_155_is_opt_in(monkeypatch) -> None:
+    _patch_config(monkeypatch)
+    assert profiles._prepare(_form("hellochrome_155")).config["fingerprint"] == "hellochrome_155"
+    assert profiles.FINGERPRINT_DEFAULT == "chrome"
+
+
+def test_explicit_chrome_155_roundtrips_in_vless_link() -> None:
+    from urllib.parse import parse_qs, urlsplit
+    from app.xray.sg_panel_vless import reality_tcp_link
+
+    link = reality_tcp_link(uuid="11111111-1111-4111-8111-111111111111",
+        host="203.0.113.10", port=443, title="Chrome 155",
+        fingerprint="HelloChrome_155", server_name="example.com",
+        public_key="public-key", short_id="0123456789abcdef")
+    assert parse_qs(urlsplit(link).query)["fp"] == ["hellochrome_155"]

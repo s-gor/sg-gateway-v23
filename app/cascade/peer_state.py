@@ -6,6 +6,7 @@ import os
 import secrets
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -62,31 +63,55 @@ def ensure_peer_token() -> str:
     return token
 
 
+class _NoPeerRedirect(urllib.request.HTTPRedirectHandler):
+    """Do not forward bearer tokens to an unverified redirect destination."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url, code, "Cascade peer redirects are forbidden", headers, fp
+        )
+
+
+def _https_peer_url(value: str) -> str:
+    url = str(value or "").strip()
+    parts = urlsplit(url)
+    if (
+        parts.scheme != "https"
+        or not parts.hostname
+        or parts.username is not None
+        or parts.password is not None
+        or parts.fragment
+    ):
+        raise ValueError("Cascade management requires HTTPS; HTTP token transfer is forbidden")
+    return url
+
+
+def _peer_open(request: urllib.request.Request, *, timeout: float):
+    opener = urllib.request.build_opener(_NoPeerRedirect)
+    return opener.open(request, timeout=timeout)
+
+
 def peer_control_descriptor() -> dict:
+    # Do not advertise a bearer-token endpoint until HTTPS and its
+    # certificate-bound domain are configured. The data plane is separate.
     config = load_config()
     address = str(config.public_address or config.host or "").strip()
     if not address:
-        return {"url": "", "token": ensure_peer_token()}
-    port = int(config.public_port)
-    suffix = "" if port in {80, 443} else f":{port}"
-    scheme = "http"
-    endpoint_host = address
+        return {"url": "", "token": ""}
     try:
         from app.security.tls import overview as tls_overview
-
         tls = tls_overview()
-        if bool(tls.get("https_ready")):
-            scheme = "https"
-            # HTTPS must use the certificate name, never the raw public IP.
-            # The IP is still carried separately as Gateway-B identity.
-            endpoint_host = str(tls.get("domain") or "").strip() or address
     except Exception:
-        scheme = "https" if port == 443 else "http"
-    return {
-        "url": f"{scheme}://{endpoint_host}{suffix}/cascade/peer-state",
-        "token": ensure_peer_token(),
-    }
-
+        return {"url": "", "token": ""}
+    if not bool(tls.get("https_ready")):
+        return {"url": "", "token": ""}
+    domain = str(tls.get("domain") or "").strip()
+    if not domain:
+        return {"url": "", "token": ""}
+    port = int(config.public_port)
+    suffix = "" if port == 443 else f":{port}"
+    url = _https_peer_url(f"https://{domain}{suffix}/cascade/peer-state")
+    return {"url": url, "token": ensure_peer_token()}
 
 def _clean_channel_list(value: object, *, limit: int | None = None) -> list[str]:
     result: list[str] = []
@@ -141,7 +166,7 @@ def accept_peer_state(document: object, bearer_token: str, *, remote_address: st
     return payload
 
 
-def peer_state_overview(*, live_ttl_seconds: int = 20) -> dict:
+def peer_state_overview(*, live_ttl_seconds: int = 45) -> dict:
     try:
         payload = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError, json.JSONDecodeError):
@@ -203,6 +228,10 @@ def push_peer_state(cascade_state: dict, *, timeout: float = 3.0) -> dict:
     token = str(control.get("token") or "").strip()
     if not url or not token:
         return {"ok": False, "skipped": True, "message": "peer control is incomplete"}
+    try:
+        url = _https_peer_url(url)
+    except ValueError as exc:
+        return {"ok": False, "message": str(exc)}
     selected = _clean_channel_list(cascade_state.get("selected_channels"), limit=4)
     channels = cascade_state.get("channels") if isinstance(cascade_state.get("channels"), list) else []
     ready = [str(item.get("id")) for item in channels if isinstance(item, dict) and item.get("ready")]
@@ -218,42 +247,20 @@ def push_peer_state(cascade_state: dict, *, timeout: float = 3.0) -> dict:
         "reported_at": _utc_now(),
     }, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
-        url,
-        data=body,
-        method="POST",
+        url, data=body, method="POST",
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
-            "User-Agent": "SG-Gateway-Cascade/23.03",
+            "User-Agent": "SG-Gateway-Cascade/23.07",
         },
     )
-    candidates = [url]
-    if url.startswith("http://"):
-        candidates.append("https://" + url[len("http://"):])
-    elif url.startswith("https://"):
-        candidates.append("http://" + url[len("https://"):])
-
-    last_error: Exception | None = None
-    for candidate in candidates:
-        request = urllib.request.Request(
-            candidate,
-            data=body,
-            method="POST",
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Content-Type": "application/json",
-                "User-Agent": "SG-Gateway-Cascade/23.03",
-            },
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                if int(getattr(response, "status", 200)) in range(200, 300):
-                    return {"ok": True, "message": "Gateway B state updated", "url": candidate}
-                last_error = RuntimeError(f"HTTP {getattr(response, 'status', '?')}")
-        except (OSError, urllib.error.URLError, urllib.error.HTTPError) as exc:
-            last_error = exc
-    return {"ok": False, "message": str(last_error or "Gateway B state update failed")}
-
+    try:
+        with _peer_open(request, timeout=timeout) as response:
+            if 200 <= int(getattr(response, "status", 200)) < 300:
+                return {"ok": True, "message": "Gateway B state updated", "url": url}
+            return {"ok": False, "message": "Gateway B rejected peer state"}
+    except (OSError, urllib.error.URLError, urllib.error.HTTPError) as exc:
+        return {"ok": False, "message": str(exc)}
 
 def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
     if not isinstance(control, dict):
@@ -262,6 +269,7 @@ def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
     token = str(control.get("token") or "").strip()
     if not url or not token:
         raise ValueError("peer control is incomplete")
+    url = _https_peer_url(url)
     if url.endswith("/cascade/peer-state"):
         url = url[:-len("/cascade/peer-state")] + "/cascade/peer-bundle"
     else:
@@ -274,11 +282,11 @@ def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
             headers={
                 "Authorization": f"Bearer {token}",
                 "Accept": "application/json",
-                "User-Agent": "SG-Gateway-Cascade/23.03",
+                "User-Agent": "SG-Gateway-Cascade/23.07",
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            with _peer_open(request, timeout=timeout) as response:
                 status = int(getattr(response, "status", 200))
                 raw = response.read().decode("utf-8")
                 if status not in range(200, 300):
@@ -299,30 +307,12 @@ def fetch_peer_bundle(control: dict, *, timeout: float = 5.0) -> dict:
             suffix = f": {detail}" if detail else ""
             raise ValueError(f"Gateway B returned HTTP {exc.code}{suffix}") from exc
 
-    raw = ""
     try:
         raw = request_once(url)
     except ValueError:
-        # An HTTP response is authoritative. Never hide a real 4xx/5xx from
-        # Gateway B behind a second request using the wrong scheme.
         raise
-    except (OSError, UnicodeDecodeError, urllib.error.URLError) as first_error:
-        # Scheme fallback is reserved for transport/scheme mismatches only.
-        alternate = ""
-        if url.startswith("http://"):
-            alternate = "https://" + url[len("http://"):]
-        elif url.startswith("https://"):
-            alternate = "http://" + url[len("https://"):]
-        if not alternate:
-            raise ValueError(f"Gateway B channel refresh failed: {first_error}") from first_error
-        try:
-            raw = request_once(alternate)
-        except ValueError:
-            raise
-        except (OSError, UnicodeDecodeError, urllib.error.URLError) as second_error:
-            raise ValueError(
-                f"Gateway B channel refresh failed: {second_error}"
-            ) from second_error
+    except (OSError, UnicodeDecodeError, urllib.error.URLError) as exc:
+        raise ValueError(f"Gateway B channel refresh failed: {exc}") from exc
 
     if not raw:
         raise ValueError("Gateway B channel refresh failed: empty response")
