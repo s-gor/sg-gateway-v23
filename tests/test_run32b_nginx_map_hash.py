@@ -159,3 +159,68 @@ def test_hash_normalization_is_idempotent_with_inline_comments(tmp_path: Path) -
         assert first.count("server_names_hash_bucket_size") == 1
         _run_python(script, config)
         assert config.read_text() == first
+
+
+def _order_generators():
+    for source, start, end in (
+        (ROOT / "install.sh", "python3 - /etc/nginx/nginx.conf <<'PYNGINXMAIN'\n", "\nPYNGINXMAIN"),
+        (ROOT / "deploy/configure-panel-access.sh", "ensure_stream_include(){ python3 - \"$NGINX_MAIN\" <<'PY'\n", "\nPY\n}"),
+    ):
+        yield _extract(source.read_text(encoding="utf-8"), start, end)
+
+
+def test_stream_hash_precedes_include_on_fresh_existing_and_retry(tmp_path: Path) -> None:
+    direct = "include /etc/nginx/stream-conf.d/sg-gateway-443.conf;"
+    bucket = "map_hash_bucket_size 128;"
+    for script in _order_generators():
+        for initial in (
+            "events {}\nhttp {}\n#stream {\n#}\n",
+            "events {}\nhttp {}\nstream {}\n",
+            "events {}\nhttp {}\nstream {\n    # existing stream\n}\n",
+            "events {}\nhttp {}\n#stream {\n#}\nstream {\n    " + direct + "\n    " + bucket + "\n}\n",
+            _duplicate_stream_config(),
+        ):
+            config = tmp_path / "nginx.conf"
+            config.write_text(initial, encoding="utf-8")
+            for _ in range(3):
+                _run_python(script, config)
+                body = config.read_text(encoding="utf-8")
+                assert body.count(bucket) == 1, body
+                assert body.count(direct) == 1, body
+                assert body.index(bucket) < body.index(direct), body
+                assert "\n#stream {\n    " not in body, body
+                assert body.count("server_names_hash_bucket_size 128;") == 1, body
+
+
+def test_real_nginx_parser_with_map_include(tmp_path: Path) -> None:
+    """Only the disposable CI runner invokes Docker; no host Nginx is modified."""
+    import os
+    import pytest
+    image = os.environ.get("SG_NGINX_TEST_IMAGE")
+    if not image:
+        pytest.skip("isolated Nginx image not requested")
+    direct = "include /etc/nginx/stream-conf.d/sg-gateway-443.conf;"
+    bucket = "map_hash_bucket_size 128;"
+    fixture = tmp_path / "map.conf"
+    fixture.write_text(
+        "map $ssl_preread_server_name $sg_gateway_backend {\n"
+        "    default 127.0.0.1:10443;\n}\n"
+        "server { listen 14443; proxy_pass $sg_gateway_backend; ssl_preread on; }\n",
+        encoding="utf-8",
+    )
+    config = tmp_path / "nginx.conf"
+    command = [
+        "docker", "run", "--rm", "--network=none",
+        "-v", str(tmp_path) + ":/cases:ro", "--entrypoint", "nginx",
+        image, "-t", "-c", "/cases/nginx.conf",
+    ]
+    broken = "error_log stderr;\npid /tmp/nginx.pid;\nevents {}\nhttp {}\n#stream {\n#}\nstream {\n    " + direct + "\n    " + bucket + "\n}\n"
+    config.write_text(broken.replace(direct, "include /cases/map.conf;"))
+    result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+    assert result.returncode != 0 and "directive is duplicate" in result.stderr, result.stderr
+    for script in _order_generators():
+        config.write_text(broken)
+        _run_python(script, config)
+        config.write_text(config.read_text().replace(direct, "include /cases/map.conf;"))
+        result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+        assert result.returncode == 0, result.stderr

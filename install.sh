@@ -2553,11 +2553,10 @@ include_pattern = re.compile(
 # Normalize it exactly like server_names_hash_bucket_size: stale installs may
 # leave more than one directive in stream{}, which makes nginx -t fail.
 def normalize_stream_map_hash(text: str) -> str:
-    marker = "stream {"
-    if marker not in text:
+    marker = re.search(r"(?m)^[ \t]*stream[ \t]*\{", text)
+    if marker is None:
         return text
-    start = text.index(marker)
-    open_brace = text.index("{", start)
+    open_brace = marker.end() - 1
     depth = 0
     end = None
     for index in range(open_brace, len(text)):
@@ -2586,8 +2585,6 @@ def normalize_stream_map_hash(text: str) -> str:
     block += "\n"
     return text[:open_brace + 1] + block + text[end:]
 
-body = normalize_stream_map_hash(body)
-
 existing = include_pattern.findall(body)
 if len(existing) > 1:
     kept = False
@@ -2601,12 +2598,15 @@ if len(existing) > 1:
         lines.append(line)
     body = "\n".join(lines) + ("\n" if body.endswith("\n") else "")
 elif not existing:
-    if "stream {" in body:
-        pos = body.index("stream {") + len("stream {")
-        body = body[:pos] + "\n" + direct + body[pos:]
+    marker = re.search(r"(?m)^[ \t]*stream[ \t]*\{", body)
+    if marker is not None:
+        pos = marker.end()
+        body = body[:pos] + "\n" + direct + "\n" + body[pos:].lstrip("\n")
     else:
         body = body.rstrip() + "\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n    map_hash_bucket_size 128;\n" + direct + "\n}\n"
 
+# Hash sizing must precede all maps, including those parsed through include.
+body = normalize_stream_map_hash(body)
 path.write_text(body, encoding="utf-8", newline="\n")
 PYNGINXMAIN
 

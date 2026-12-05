@@ -102,11 +102,10 @@ pattern=re.compile(r'(?m)^\s*include\s+/etc/nginx/stream-conf\.d/(?:\*\.conf|sg-
 existing=pattern.findall(b)
 
 def normalize_stream_map_hash(text: str) -> str:
- marker='stream {'
- if marker not in text:
+ marker=re.search(r'(?m)^[ \t]*stream[ \t]*\{',text)
+ if marker is None:
   return text
- start=text.index(marker)
- open_brace=text.index('{',start)
+ open_brace=marker.end()-1
  depth=0
  end=None
  for index in range(open_brace,len(text)):
@@ -135,7 +134,6 @@ def normalize_stream_map_hash(text: str) -> str:
  block+='\n'
  return text[:open_brace+1]+block+text[end:]
 
-b=normalize_stream_map_hash(b)
 if len(existing)>1:
  kept=False; lines=[]
  for line in b.splitlines():
@@ -145,9 +143,12 @@ if len(existing)>1:
   lines.append(line)
  b='\n'.join(lines)+('\n' if b.endswith('\n') else '')
 elif not existing:
- if 'stream {' in b:
-  pos=b.index('stream {')+len('stream {'); b=b[:pos]+'\n'+direct+b[pos:]
+ marker=re.search(r'(?m)^[ \t]*stream[ \t]*\{',b)
+ if marker is not None:
+  pos=marker.end(); b=b[:pos]+'\n'+direct+'\n'+b[pos:].lstrip('\n')
  else: b=b.rstrip()+'\n\n# SG_GATEWAY_PLACEHOLDER_80_443_V3\nstream {\n    map_hash_bucket_size 128;\n'+direct+'\n}\n'
+# Normalize last: Nginx initializes map hashes when parsing the first map.
+b=normalize_stream_map_hash(b)
 p.write_text(b,encoding='utf-8',newline='\n')
 PY
 }
