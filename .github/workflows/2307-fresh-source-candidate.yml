@@ -265,7 +265,7 @@ jobs:
         if: always()
         run: |
           sudo systemctl show sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service -p Id -p ActiveState -p SubState -p Result -p NRestarts || true
-          sudo journalctl -u sg-gateway-awg31.service --no-pager -n 80 | sed -E 's/[A-Za-z0-9+/_-]{43,}={0,2}/[REDACTED]/g' || true
+          sudo journalctl -u xray.service -u sg-gateway-awg31.service --no-pager -n 100 | sed -E 's/[A-Za-z0-9+/_-]{43,}={0,2}/[REDACTED]/g' || true
           if sudo test -f /var/log/sg-gateway-installer-02307.log; then
             sudo grep -E '^\[SG-Gateway\] \[ERROR\]|^Traceback|^ModuleNotFoundError|^FileNotFoundError' /var/log/sg-gateway-installer-02307.log | cut -c1-300 || true
           fi

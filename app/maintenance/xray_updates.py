@@ -15,10 +15,10 @@ from app.xray.profiles import XRAY_MINIMUM_VERSION
 
 GITHUB_API = "https://api.github.com/repos/XTLS/Xray-core"
 CACHE_TTL_SECONDS = 300
-XRAY_SG_COMPAT_BUILD = "v26.9.30-sg1-reality-compat"
+XRAY_SG_COMPAT_BUILD = "official-v26.11.9"
 XRAY_OFFICIAL_UPDATES_LOCKED = True
 XRAY_OFFICIAL_UPDATE_LOCK_REASON = (
-    "Официальное обновление Xray временно отключено: SG-Gateway закреплён на "    "26.9.30 SG1 с совместимостью REALITY X25519."
+    "Официальное обновление Xray временно отключено: SG-Gateway закреплён на "    "официальной версии 26.11.9; новые ядра требуют отдельной проверки."
 )
 _VERSION_RE = re.compile(r"^(?:v)?(\d+(?:\.\d+){1,3})")
 _CACHE: tuple[float, dict[str, Any]] | None = None

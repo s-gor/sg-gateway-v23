@@ -114,7 +114,7 @@
       <div>
         <div class="mtv2-card-kicker">XRAY CORE</div>
         <h2>Обновление серверного Xray</h2>
-        <p>Xray закреплён на 26.9.30 SG1 с совместимостью REALITY X25519. Официальные обновления временно заблокированы, чтобы не вернуть несовместимый REALITY.</p>
+        <p>Xray закреплён на официальной версии 26.11.9. Обновления ядра временно заблокированы до проверки совместимости.</p>
       </div>
       <span class="mtv31-update-badge">БЕЗОПАСНОЕ ОБНОВЛЕНИЕ</span>
     </header>
@@ -148,7 +148,7 @@
             <button class="button primary" type="submit">Обновить до v{{ stable.release.version }}</button>
           </form>
           {% else %}
-          <button class="button" type="button" disabled>{{ 'Закреплено SG1' if stable and stable.state == 'pinned' else 'Обновлять нечего' if stable and stable.state == 'current' else 'Понижение запрещено' if stable and stable.state == 'blocked' else 'Недоступно' }}</button>
+          <button class="button" type="button" disabled>{{ 'Закреплено 26.11.9' if stable and stable.state == 'pinned' else 'Обновлять нечего' if stable and stable.state == 'current' else 'Понижение запрещено' if stable and stable.state == 'blocked' else 'Недоступно' }}</button>
           {% endif %}
         </div>
       </section>
@@ -173,7 +173,7 @@
             <button class="button mtv31-prerelease-action" type="submit">Установить для теста</button>
           </form>
           {% else %}
-          <button class="button" type="button" disabled>{{ 'Закреплено SG1' if prerelease and prerelease.state == 'pinned' else 'Установлена' if prerelease and prerelease.state == 'current' else 'Понижение запрещено' if prerelease and prerelease.state == 'blocked' else 'Недоступно' }}</button>
+          <button class="button" type="button" disabled>{{ 'Закреплено 26.11.9' if prerelease and prerelease.state == 'pinned' else 'Установлена' if prerelease and prerelease.state == 'current' else 'Понижение запрещено' if prerelease and prerelease.state == 'blocked' else 'Недоступно' }}</button>
           {% endif %}
         </div>
       </section>

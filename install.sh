@@ -24,7 +24,7 @@ PANEL_USER="sg-gateway"
 PANEL_GROUP="sg-gateway"
 XRAY_REQUIRED_VERSION="v26.11.9"
 XRAY_MINIMUM_VERSION="v26.11.9"
-XRAY_SG_BUILD_MARKER="OFFICIAL-NO-SG1-EXTENSION"
+XRAY_VENDOR_BINARY_SHA256="e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d"
 
 # SG-Gateway V22 vendor bundle. Clean installation does not download these
 # runtimes from upstream projects. The files are committed with the source.
@@ -1363,6 +1363,7 @@ After=network.target nss-lookup.target
 
 [Service]
 User=nobody
+SupplementaryGroups=sg-gateway
 CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
 AmbientCapabilities=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
 NoNewPrivileges=true
@@ -1582,11 +1583,9 @@ xray_installed_version() {
   printf '%s' "$value"
 }
 
-xray_is_sg_compat_build() {
-  local output=""
+xray_is_pinned_vendor_build() {
   [[ -x /usr/local/bin/xray ]] || return 1
-  output="$(/usr/local/bin/xray version 2>/dev/null || true)"
-  [[ "$output" == *"$XRAY_SG_BUILD_MARKER"* ]]
+  printf '%s  %s\n' "$XRAY_VENDOR_BINARY_SHA256" /usr/local/bin/xray | sha256sum --check --status
 }
 
 # SG_GATEWAY_02111_XRAY_FULL_ACCESS_POLICY
@@ -1632,7 +1631,7 @@ stage_engine_runtimes() {
   fi
   if (( UPDATE_MODE == 1 )) && [[ -n "$installed_xray" && "$installed_xray" != "v" ]] \
     && dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}" \
-    && xray_is_sg_compat_build; then
+    && xray_is_pinned_vendor_build; then
     echo "[SG-Gateway] Сохраняю установленный Xray $installed_xray при обновлении; чистая установка использует vendor ${XRAY_REQUIRED_VERSION}."
   else
     install_xray_from_vendor
@@ -3516,7 +3515,7 @@ stage_xray_runtime() {
   fi
   if (( UPDATE_MODE == 1 )) && [[ -n "$installed_xray" && "$installed_xray" != "v" ]] \
     && dpkg --compare-versions "${installed_xray#v}" ge "${XRAY_MINIMUM_VERSION#v}" \
-    && xray_is_sg_compat_build; then
+    && xray_is_pinned_vendor_build; then
     echo "[SG-Gateway] Xray $installed_xray сохранён при обновлении."
   else
     install_xray_from_vendor
