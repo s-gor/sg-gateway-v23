@@ -143,6 +143,32 @@ PYIPV6
   escaped_password="$(escape_env "$ADMIN_PASSWORD")"''')
 edit("install.sh",'SG_GATEWAY_PUBLIC_ADDRESS=$'+'{PUBLIC_ADDRESS}\nSG_GATEWAY_SERVER_NAME=',
      'SG_GATEWAY_PUBLIC_ADDRESS=$'+'{PUBLIC_ADDRESS}\nSG_GATEWAY_PUBLIC_IPV4=$'+'{PUBLIC_ADDRESS}\nSG_GATEWAY_PUBLIC_IPV6=$'+'{public_ipv6}\nSG_GATEWAY_SERVER_NAME=',2)
+
+# Make the release identity internally consistent and keep legacy AWG3.0
+# compatibility separate from active AWG31. No downgrade of active AWG31.
+for old,new in (
+    ('AWG3_TOOLS_VERSION="3.1.20260812"','AWG3_TOOLS_VERSION="3.0.20260805"'),
+    ('AWG3_GO_VERSION="v3.1.20261116"','AWG3_GO_VERSION="v3.0.0"'),
+    ('AWG3_TOOLS_VENDOR_FILE="amneziawg-tools-3.1.20260812.tar.gz"','AWG3_TOOLS_VENDOR_FILE="amneziawg-tools-3.0.20260805.tar.gz"'),
+    ('AWG3_GO_VENDOR_FILE="amneziawg-go-linux-amd64-v3.1.20261116"','AWG3_GO_VENDOR_FILE="amneziawg-go-linux-amd64-v3.0.0"\nAWG31_TOOLS_VENDOR_FILE="amneziawg-tools-3.1.20260812.tar.gz"\nAWG31_GO_VENDOR_FILE="amneziawg-go-linux-amd64-v3.1.20261116"'),
+):
+    edit("install.sh",old,new)
+edit("install.sh",'    "$AWG3_GO_VENDOR_FILE"; do','    "$AWG3_GO_VENDOR_FILE" \\\n    "$AWG31_TOOLS_VENDOR_FILE" \\\n    "$AWG31_GO_VENDOR_FILE" \\\n    "caddy-forwardproxy-naive.tar.xz"; do')
+edit("install.sh",'  test -s "$VENDOR_CORES_DIR/$AWG3_GO_VENDOR_FILE"','  test -s "$VENDOR_CORES_DIR/$AWG3_GO_VENDOR_FILE"\n  tar -tzf "$VENDOR_CORES_DIR/$AWG31_TOOLS_VENDOR_FILE" >/dev/null\n  test -s "$VENDOR_CORES_DIR/$AWG31_GO_VENDOR_FILE"')
+edit("install.sh",'INSTALLER_BUILD="02307-lab-cascade-modern"','INSTALLER_BUILD="02307-full-clean-dual-stack"')
+# The outer RUN must retain its EXIT trap rather than exec away the shell.
+edit("build-run.sh",'exec bash "$TEMP_DIR/$SOURCE_FOLDER/install.sh" "$@"','bash "$TEMP_DIR/$SOURCE_FOLDER/install.sh" "$@"')
+# Pin a wheelhouse for the supported Python versions, no PyPI fetch at install.
+edit("install.sh",'  "$PREFIX/.venv/bin/python" -m pip install --quiet --disable-pip-version-check --no-input --upgrade pip setuptools wheel\n  "$PREFIX/.venv/bin/python" -m pip install --quiet --disable-pip-version-check --no-input -r "$PREFIX/requirements.txt" -r "$PREFIX/hostd/requirements.txt"',
+'''  local python_minor wheelhouse
+  python_minor="$("$PREFIX/.venv/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+  wheelhouse="$SOURCE_DIR/vendor/wheels/$python_minor"
+  [[ -d "$wheelhouse" && -f "$wheelhouse/SHA256SUMS" ]] || { echo "Missing offline wheelhouse for Python $python_minor" >&2; return 1; }
+  (cd "$wheelhouse" && sha256sum -c --quiet SHA256SUMS)
+  "$PREFIX/.venv/bin/python" -m pip install --quiet --disable-pip-version-check --no-input --no-index --find-links "$wheelhouse" -r "$PREFIX/requirements.txt" -r "$PREFIX/hostd/requirements.txt"''')
+# Wheels are installation media, not part of the installed runtime.
+edit("install.sh",'  rm -rf "$PREFIX.new/vendor/cores"','  rm -rf "$PREFIX.new/vendor/cores" "$PREFIX.new/vendor/wheels"',2)
+
 # Vendor manifest covers every file; preserve legacy AWG2 media because existing
 # compatibility paths still refer to it.
 for n in ("mihomo-linux-amd64-compatible-v1.19.29.gz","sing-box-1.13.14-linux-amd64.tar.gz"):
@@ -155,8 +181,6 @@ for a,b in {
     "XRAY_VERSION=v26.9.30-sg1":"XRAY_VERSION=v26.11.9",
     "MIHOMO_VERSION=v1.19.29":"MIHOMO_VERSION=v1.19.34",
     "SING_BOX_VERSION=1.13.14":"SING_BOX_VERSION=1.14.7",
-    "AMNEZIAWG3_TOOLS_VERSION=3.0.20260805":"AMNEZIAWG3_TOOLS_VERSION=3.1.20260812",
-    "AMNEZIAWG3_GO_VERSION=3.0.0":"AMNEZIAWG3_GO_VERSION=3.1.20261116",
     "AMNEZIAWG31_GO_VERSION=3.1.20260814":"AMNEZIAWG31_GO_VERSION=3.1.20261116",
 }.items(): s=s.replace(a,b)
 s+="\n# Standalone candidates embedded; legacy integrated Cascade adapters are unchanged.\nMIERU_STANDALONE_VERSION=3.40.0\nHYSTERIA_STANDALONE_VERSION=2.14.0\nNAIVE_CLIENT_VERSION=154.0.8037.49-5\n"
@@ -165,12 +189,13 @@ version_env.write_text(s)
 p=root/"release-manifest.json"
 j=json.loads(p.read_text())
 j["version"]="0.1.0-023.07"
+j["build"]="SOURCE-2307-261205-CANDIDATE3"
 j["status"]="fresh source candidate; two-host runtime acceptance pending"
 j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","vendor_build":"official-v26.11.9","upstream_tag":"v26.11.9","reality_x25519_legacy_compat":"not yet verified"})
 j["xray"].pop("reality_module",None)
 j["2307_engine_candidates"]={"mieru":"3.40.0 (embedded standalone archive; legacy Mihomo adapter retained)","hysteria":"2.14.0 (embedded standalone binary; legacy Xray adapter retained)","naive":"154.0.8037.49-5 client; Caddy server retained","awg_go_sha256":go_sha,"awg_tools_sha256":tools_sha}
 p.write_text(json.dumps(j,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
-(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE2\n")
+(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE3\n")
 (root/"2307-BUILD-PROVENANCE.json").write_text(json.dumps({
     "base_commit":"9944db9891b3581434668eb7a3b29cbf22ed2fe0",
     "build_recipe_commit":os.environ["GITHUB_SHA"],

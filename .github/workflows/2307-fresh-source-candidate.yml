@@ -29,6 +29,7 @@ jobs:
       - name: Export exact source tree and stage verified publisher bytes
         env:
           PY312: ${{ steps.py312.outputs.python-path }}
+          PY314: ${{ steps.py314.outputs.python-path }}
         run: |
           set -Eeuo pipefail
           mkdir -p "$RUNNER_TEMP/sg2307-src" "$RUNNER_TEMP/sg2307-assets" "$RUNNER_TEMP/sg2307-out"
@@ -59,6 +60,12 @@ jobs:
             GOTOOLCHAIN=local CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -trimpath -o "$RUNNER_TEMP/sg2307-src/vendor/cores/amneziawg-go-linux-amd64-v3.1.20261116" .
           )
           vendor/cores/amneziawg-go-linux-amd64-v3.1.20261116 --version | grep -F 3.1.20261116
+          for minor in 3.12 3.14; do
+            case "$minor" in 3.12) py="$PY312";; 3.14) py="$PY314";; esac
+            mkdir -p "vendor/wheels/$minor"
+            "$py" -m pip download --only-binary=:all: --dest "vendor/wheels/$minor" -r requirements.txt -r hostd/requirements.txt
+            (cd "vendor/wheels/$minor" && sha256sum *.whl > SHA256SUMS)
+          done
           find . -type d -name __pycache__ -prune -exec rm -rf {} +
           PYTHONDONTWRITEBYTECODE=1 "$PY312" scripts/stage_2307_fresh_source.py "$PWD"
           sha256sum -c --quiet SOURCE-SHA256SUMS
@@ -75,7 +82,7 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE2.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE3.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4
@@ -92,8 +99,10 @@ jobs:
           PY312: ${{ steps.py312.outputs.python-path }}
         run: |
           "$PY312" -m pip install -r requirements-dev.txt
+          "$PY312" -m playwright install --with-deps chromium
       - name: Create local test-only Git snapshot of exact staged sources
         run: |
+          cp -a .github "$RUNNER_TEMP/sg2307-src/"
           cd "$RUNNER_TEMP/sg2307-src"
           git init -b candidate-test
           git config user.name "SG Gateway CI"
