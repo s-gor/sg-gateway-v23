@@ -157,7 +157,7 @@ edit("install.sh",'    "$AWG3_GO_VENDOR_FILE"; do','    "$AWG3_GO_VENDOR_FILE" \
 edit("install.sh",'  test -s "$VENDOR_CORES_DIR/$AWG3_GO_VENDOR_FILE"','  test -s "$VENDOR_CORES_DIR/$AWG3_GO_VENDOR_FILE"\n  tar -tzf "$VENDOR_CORES_DIR/$AWG31_TOOLS_VENDOR_FILE" >/dev/null\n  test -s "$VENDOR_CORES_DIR/$AWG31_GO_VENDOR_FILE"')
 edit("install.sh",'INSTALLER_BUILD="02307-lab-cascade-modern"','INSTALLER_BUILD="02307-full-clean-dual-stack"')
 # The outer RUN must retain its EXIT trap rather than exec away the shell.
-edit("build-run.sh",'exec bash "$TEMP_DIR/$SOURCE_FOLDER/install.sh" "$@"','bash "$TEMP_DIR/$SOURCE_FOLDER/install.sh" "$@"')
+edit("build-run.sh",'exec bash "$TEMP_DIR/$SOURCE_FOLDER/install.sh" "$@"','bash "$TEMP_DIR/$SOURCE_FOLDER/install.sh" "$@"\nexit 0')
 # Pin a wheelhouse for the supported Python versions, no PyPI fetch at install.
 edit("install.sh",'  "$PREFIX/.venv/bin/python" -m pip install --quiet --disable-pip-version-check --no-input --upgrade pip setuptools wheel\n  "$PREFIX/.venv/bin/python" -m pip install --quiet --disable-pip-version-check --no-input -r "$PREFIX/requirements.txt" -r "$PREFIX/hostd/requirements.txt"',
 '''  local python_minor wheelhouse
@@ -168,6 +168,76 @@ edit("install.sh",'  "$PREFIX/.venv/bin/python" -m pip install --quiet --disable
   "$PREFIX/.venv/bin/python" -m pip install --quiet --disable-pip-version-check --no-input --no-index --find-links "$wheelhouse" -r "$PREFIX/requirements.txt" -r "$PREFIX/hostd/requirements.txt"''')
 # Wheels are installation media, not part of the installed runtime.
 edit("install.sh",'  rm -rf "$PREFIX.new/vendor/cores"','  rm -rf "$PREFIX.new/vendor/cores" "$PREFIX.new/vendor/wheels"',2)
+
+
+# Wait for the AWG interface and UAPI, not just systemd's Type=simple fork.
+# A crashing child must never be treated as a successful stage 17.
+edit("deploy/sg-gateway-awg31.service","Type=simple","Type=notify\nNotifyAccess=all\nTimeoutStartSec=45")
+edit("deploy/sg-gateway-awg31.service","Restart=always","Restart=on-failure")
+edit("deploy/sg-gateway-awg31-userspace.sh",'ip netns exec "$NETNS" ip link show "$IFACE" >/dev/null 2>&1 || { echo "AWG31 interface did not appear" >&2; exit 1; }',
+'''ip netns exec "$NETNS" ip link show "$IFACE" >/dev/null 2>&1 || { echo "AWG31 interface did not appear" >&2; exit 1; }
+for _ in $(seq 1 100); do
+  [[ -S "/run/amneziawg/$IFACE.sock" ]] && break
+  kill -0 "$PID" >/dev/null 2>&1 || { echo "AWG31 userspace exited before UAPI was ready" >&2; exit 1; }
+  sleep 0.1
+done
+[[ -S "/run/amneziawg/$IFACE.sock" ]] || { echo "AWG31 UAPI socket did not appear" >&2; exit 1; }''')
+edit("deploy/sg-gateway-awg31-userspace.sh",'wait "$PID"\nstatus=$?\nPID=""\nexit "$status"',
+'''kill -0 "$PID" || { echo "AWG31 userspace exited during setup" >&2; exit 1; }
+"$AWG" show "$IFACE" listen-port >/dev/null
+systemd-notify --ready --status="AWG31 interface and UAPI ready"
+# A normal service stop uses the TERM trap. Any other daemon exit is a failure.
+set +e
+wait "$PID"
+status=$?
+set -e
+PID=""
+echo "AWG31 userspace exited unexpectedly (status=$status)" >&2
+exit 1''')
+edit("install.sh",'  verify_xray_version\n  systemctl is-active --quiet sg-hostd.service\n  systemctl is-active --quiet sg-gateway.service\n  systemctl is-active --quiet nginx.service',
+'''  verify_xray_version
+  sleep 3
+  local service
+  for service in sg-hostd.service sg-gateway.service nginx.service xray.service sg-gateway-awg31.service; do
+    systemctl is-active --quiet "$service" || { echo "Final service check failed: $service" >&2; return 1; }
+  done
+  /opt/sg-gateway/awg31/bin/awg show awg31 listen-port | grep -Fx 10451''')
+edit("install.sh","before-sg-gateway-02305","before-sg-gateway-02307",2)
+edit("deploy/full-uninstall-ubuntu.sh",'UNINSTALL_LOG="/var/log/sg-gateway-full-uninstall-02305.log"','UNINSTALL_LOG="/var/log/sg-gateway-full-uninstall-02307.log"')
+edit("deploy/full-uninstall-ubuntu.sh","SG-Gateway 0.1.0-023.05 · ПОЛНОЕ УДАЛЕНИЕ","SG-Gateway 0.1.0-023.07 · ПОЛНОЕ УДАЛЕНИЕ")
+edit("build-run.sh","  --verify-only)","  --verify-only|--verify)")
+# Adapt old AWG fixtures to the new exact upstream input and freshly compiled
+# binary. Preserve all tamper, missing-file, parser and transaction assertions.
+for test in (root/"tests").glob("test_*awg31*.py"):
+    body=test.read_text()
+    for old,new in replacements.items(): body=body.replace(old,new)
+    body=body.replace("AMNEZIAWG31_GO_VERSION=3.1.20260814","AMNEZIAWG31_GO_VERSION=3.1.20261116")
+    test.write_text(body)
+# Update obsolete source-shape assertions without changing their behavioral intent.
+edit("tests/test_2307_lightweight_cpu_cascade.py",'window.setInterval(refresh, 15000);','window.setInterval(() => { if (!document.hidden) refresh(); }, 20000);')
+edit("tests/test_2307_lightweight_cpu_cascade.py",'window.setInterval(refreshLiveState, 15000);','window.setInterval(() => { if (!document.hidden) refreshLiveState(); }, 20000);')
+edit("tests/test_2302_cascade_ui.py",'assert version == "0.1.0-023.05"','assert version == "0.1.0-023.07"')
+edit("tests/test_2302_cascade_ui.py",'assert "0/4 готовы" in client_part','assert "{{ cascade.ready_count }}/{{ cascade.required_count }} готовы" in client_part')
+edit("tests/test_2303_run17_finalmask_cascade_peer.py",'monkeypatch.setattr(peer_state.urllib.request, "urlopen", fake_urlopen)','monkeypatch.setattr(peer_state, "_peer_open", fake_urlopen)')
+edit("tests/test_2303_cascade_live_gateway_b.py","HEARTBEAT_INTERVAL_SECONDS = 5.0","HEARTBEAT_INTERVAL_SECONDS = 15.0")
+edit("tests/test_2303_cascade_live_gateway_b.py","window.setInterval(refresh, 5000)","window.setInterval(() => { if (!document.hidden) refresh(); }, 20000)")
+edit("tests/test_2303_cascade_peer_refresh.py",'''assert 'candidates.append("https://"' in peer''','''assert "_https_peer_url(url)" in peer
+    assert "class _NoPeerRedirect" in peer''')
+edit("tests/test_run30_cascade_selection_ui.py",'''assert 'window.setInterval(() => refreshReadiness(false), 15000);' in JS''','''assert 'window.setInterval(() => refreshReadiness(' not in JS
+    assert 'LIVE_URL = "/cascade/live-state"' in JS''')
+edit("tests/test_run32_optimized_ajax.py",'if (liveBusy || document.hidden','if (liveBusy || submitBusy || document.hidden')
+# Preserve the SG1 historical freeze tests as-is: official 26.11.9 is not SG1.
+# Only version/asset assertions that describe the current package are migrated.
+for test in ("tests/test_2301_mihomo_compatible_vendor.py","tests/test_sg_gateway_021_vendored_five_engines.py"):
+    f=root/test
+    body=f.read_text()
+    body=body.replace("mihomo-linux-amd64-compatible-v1.19.29.gz","mihomo-linux-amd64-compatible-v1.19.34.gz").replace("mihomo-linux-amd64-v1.19.29.gz","mihomo-linux-amd64-v1.19.34.gz").replace("sing-box-1.13.14-linux-amd64.tar.gz","sing-box-1.14.7-linux-amd64.tar.gz")
+    if "EXPECTED_SHA256" in body:
+        body=re.sub(r'EXPECTED_SHA256 = "[a-f0-9]{64}"','EXPECTED_SHA256 = "2763f5b414527f7baf6dc57e3f82f3ab561eedf34bfd7c2f2cde1f7e592efe06"',body)
+    f.write_text(body)
+edit("tests/test_sg_gateway_02208_xmux_xray2699.py","XRAY_VERSION=v26.9.30-sg1","XRAY_VERSION=v26.11.9")
+edit("tests/test_sg_gateway_02208_xmux_xray2699.py",'XRAY_REQUIRED_VERSION="v26.9.30"','XRAY_REQUIRED_VERSION="v26.11.9"')
+edit("tests/test_sg_gateway_02208_xmux_xray2699.py",'XRAY_MINIMUM_VERSION="v26.9.30"','XRAY_MINIMUM_VERSION="v26.11.9"')
 
 # Vendor manifest covers every file; preserve legacy AWG2 media because existing
 # compatibility paths still refer to it.
@@ -189,13 +259,13 @@ version_env.write_text(s)
 p=root/"release-manifest.json"
 j=json.loads(p.read_text())
 j["version"]="0.1.0-023.07"
-j["build"]="SOURCE-2307-261205-CANDIDATE3"
+j["build"]="SOURCE-2307-261205-CANDIDATE4"
 j["status"]="fresh source candidate; two-host runtime acceptance pending"
 j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","vendor_build":"official-v26.11.9","upstream_tag":"v26.11.9","reality_x25519_legacy_compat":"not yet verified"})
 j["xray"].pop("reality_module",None)
 j["2307_engine_candidates"]={"mieru":"3.40.0 (embedded standalone archive; legacy Mihomo adapter retained)","hysteria":"2.14.0 (embedded standalone binary; legacy Xray adapter retained)","naive":"154.0.8037.49-5 client; Caddy server retained","awg_go_sha256":go_sha,"awg_tools_sha256":tools_sha}
 p.write_text(json.dumps(j,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
-(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE3\n")
+(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE4\n")
 (root/"2307-BUILD-PROVENANCE.json").write_text(json.dumps({
     "base_commit":"9944db9891b3581434668eb7a3b29cbf22ed2fe0",
     "build_recipe_commit":os.environ["GITHUB_SHA"],

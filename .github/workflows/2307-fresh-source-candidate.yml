@@ -82,7 +82,7 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE3.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE4.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4
@@ -198,7 +198,7 @@ jobs:
           echo "::add-mask::$(cat "$pw")"
           sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
           rm -f "$pw"
-          sudo systemctl is-active sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service
+          for svc in sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service; do sudo systemctl is-active "$svc"; done
           sudo nginx -t
           sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
           sudo /usr/local/bin/mihomo -t -f /etc/mihomo/config.yaml
@@ -218,7 +218,7 @@ jobs:
           PY
           sudo systemctl restart sg-gateway-awg31.service xray.service sg-hostd.service sg-gateway.service nginx.service
           sleep 10
-          sudo systemctl is-active sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service
+          for svc in sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service; do sudo systemctl is-active "$svc"; done
           curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
           curl -fsS --max-time 10 http://127.0.0.1/ -o /dev/null
           sudo python3 - <<'PY'
@@ -233,6 +233,7 @@ jobs:
         if: always()
         run: |
           sudo systemctl show sg-gateway.service sg-hostd.service nginx.service xray.service sg-gateway-awg31.service -p Id -p ActiveState -p SubState -p Result -p NRestarts || true
+          sudo journalctl -u sg-gateway-awg31.service --no-pager -n 80 | sed -E 's/[A-Za-z0-9+/_-]{43,}={0,2}/[REDACTED]/g' || true
           if sudo test -f /var/log/sg-gateway-installer-02307.log; then
             sudo grep -E '^\[SG-Gateway\] \[ERROR\]|^Traceback|^ModuleNotFoundError|^FileNotFoundError' /var/log/sg-gateway-installer-02307.log | cut -c1-300 || true
           fi
