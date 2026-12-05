@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import time
 from typing import Callable
 
 from sg_hostd.operation_jobs import (
@@ -531,12 +532,38 @@ def _runtime_restart_cascade_ingress() -> HostCommandResult:
     )
 
 
+def _verify_cascade_ingress_units(units: list[str], *, timeout: float = 12.0) -> dict:
+    """Observe required services without restarting an already-applied runtime.
+
+    Type=simple can be briefly active before its process binds listeners.
+    Require two consecutive active samples and report systemd state on failure.
+    A failure is never turned into success by skipping an inactive unit.
+    """
+    deadline = time.monotonic() + timeout
+    consecutive = 0
+    failed = list(units)
+    while True:
+        failed = [unit for unit in units if not _service_is_active(unit)]
+        consecutive = 0 if failed else consecutive + 1
+        if consecutive >= 2:
+            return {"ok": True, "verified": units, "failed": []}
+        if time.monotonic() >= deadline:
+            return {"ok": False, "verified": [], "failed": failed or units}
+        time.sleep(0.5)
+
+
 def _cascade_ingress_refresh() -> HostCommandResult:
     command = "cascade.ingress.refresh"
     try:
         from app.mihomo.service import build_candidate
         build_candidate()
         split = apply_split_mihomo_singbox_runtime()
+        if not split.get("ok"):
+            return HostCommandResult(
+                command=command, status="error",
+                message="Mihomo / sing-box runtime не применён",
+                payload={"split": split},
+            )
 
         naive_state = Path("/var/lib/sg-gateway/naiveproxy/state.json")
         naive_refreshed = False
@@ -606,30 +633,28 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                 payload={"split": split},
             )
 
-        barrier = _restart_active_protocol_runtimes()
-        if barrier.status != "ok":
-            return HostCommandResult(
-                command=command,
-                status="error",
-                message="Cascade применён, но full runtime restart не завершён: " + barrier.message,
-                payload={
-                    "split": split,
-                    "awg_bridge": True,
-                    "naiveproxy": naive_refreshed,
-                    "restart_barrier": barrier.payload,
-                },
-            )
-
+        # The transport was applied by Cascade before this command, Xray by
+        # refresh-xray, Mihomo/sing-box by split apply, and Caddy/bridge above.
+        # Restarting all of them a second time races systemd and disrupts AWG
+        # sessions. The separate runtime.restart.all command is unchanged.
+        from app.cascade.runtime import enabled as cascade_enabled
+        required = ["xray.service", unit]
+        if cascade_enabled():
+            required.append("sg-gateway-cascade.service")
+        if naive_refreshed:
+            required.append("sg-gateway-naiveproxy.service")
+        # Disabled optional listeners are intentionally stopped by split apply.
+        for optional in ("mihomo.service", "sg-gateway-singbox.service"):
+            if _service_is_active(optional):
+                required.append(optional)
+        barrier = _verify_cascade_ingress_units(required)
         return HostCommandResult(
             command=command,
-            status="ok",
-            message="Cascade ingress runtimes refreshed; protocol runtimes restarted",
-            payload={
-                "split": split,
-                "awg_bridge": True,
-                "naiveproxy": naive_refreshed,
-                "restart_barrier": barrier.payload,
-            },
+            status="ok" if barrier["ok"] else "error",
+            message=("Cascade ingress runtimes applied and verified" if barrier["ok"]
+                     else "Cascade runtime не активен: " + ", ".join(barrier["failed"])),
+            payload={"split": split, "awg_bridge": unit not in barrier["failed"],
+                     "naiveproxy": naive_refreshed, "restart_barrier": barrier},
         )
     except Exception as exc:
         return HostCommandResult(

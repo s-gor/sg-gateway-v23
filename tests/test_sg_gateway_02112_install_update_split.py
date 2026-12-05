@@ -16,7 +16,7 @@ def test_public_clean_install_refuses_existing_server() -> None:
 
 def test_clean_install_rejects_non_ubuntu_before_mutation() -> None:
     wrapper = source("deploy/install-from-github.sh")
-    installer = source("deploy/install-core.sh")
+    installer = source("install.sh")
     for body in (wrapper, installer):
         assert "require_supported_ubuntu()" in body
         assert '${ID:-}' in body

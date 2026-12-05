@@ -12,7 +12,7 @@ BR=sglab2307
 WAN="$(ip -4 route show default | awk 'NR==1 {print $5}')"
 cleanup() {
   set +e
-  for f in "$LAB"/vm-*.pid; do [[ -f "$f" ]] && sudo kill "$(cat "$f")" 2>/dev/null; done
+  for f in "$LAB"/vm-*.pid; do [[ -f "$f" ]] && sudo kill "$(sudo cat "$f")" 2>/dev/null; done
   if [[ -f "$LAB/client.pid" ]]; then kill "$(cat "$LAB/client.pid")" 2>/dev/null; fi
   sudo iptables -t nat -D POSTROUTING -s 10.77.31.0/24 -o "$WAN" -j MASQUERADE
   sudo iptables -D FORWARD -i "$BR" -o "$WAN" -j ACCEPT
@@ -20,7 +20,15 @@ cleanup() {
   sudo ip link delete "$BR"
   rm -f "$LAB"/client-config.json "$LAB"/bundle.json "$LAB"/key "$LAB"/key.pub
 }
+diagnostics() {
+  set +e
+  for ip in "$A" "$B"; do
+    remote "$ip" 'sudo systemctl show xray mihomo sg-gateway-cascade sg-gateway-cascade-awg-ingress sg-gateway-awg31 -p Id -p ActiveState -p SubState -p Result -p NRestarts -p ExecMainStatus' 2>/dev/null || true
+    remote "$ip" 'sudo journalctl -u xray -u mihomo -u sg-gateway-cascade -u sg-gateway-cascade-awg-ingress -n 150 --no-pager --output=cat | grep -Ei "start request repeated|start-limit|failed|exit-code|address already in use|permission denied|timed out|restart counter" | cut -c1-240' 2>/dev/null || true
+  done
+}
 trap cleanup EXIT
+trap 'rc=$?; diagnostics; exit "$rc"' ERR
 sudo apt-get update -qq
 sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils tcpdump
 image=noble-server-cloudimg-amd64.img
@@ -145,6 +153,11 @@ if curl --noproxy '' --proxy socks5://127.0.0.1:19090 --resolve "$origin:443:$or
 fi
 node "$A" enable
 node "$A" mode reality_tcp
+# Exercise repeated rapid switches without hiding a failed operation with retries.
+for channel in mieru reality_tcp xhttp_reality awg31 reality_tcp; do
+  node "$A" mode "$channel"
+done
+probe "$B" "$A" repeated_switches
 before_a="$(remote "$A" cat /proc/sys/kernel/random/boot_id)"
 before_b="$(remote "$B" cat /proc/sys/kernel/random/boot_id)"
 remote "$A" 'sudo systemctl reboot --no-block' || true

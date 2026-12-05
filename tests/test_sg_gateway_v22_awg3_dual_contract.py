@@ -49,7 +49,7 @@ def test_awg3_only_new_client_request_is_rejected(tmp_path, monkeypatch):
 
 
 def test_awg3_installer_media_remains_pinned_for_migration_compatibility():
-    text = Path("deploy/install-core.sh").read_text(encoding="utf-8")
+    text = Path("install.sh").read_text(encoding="utf-8")
     assert 'AMNEZIAWG_TOOLS_VERSION="1.0.20260618-2"' in text
     assert 'AWG3_TOOLS_VERSION="3.0.20260805"' in text
     assert 'amneziawg-go-linux-amd64-v3.0.0' in text
