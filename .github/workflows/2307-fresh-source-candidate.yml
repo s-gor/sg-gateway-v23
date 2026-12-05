@@ -1,0 +1,155 @@
+name: SG-Gateway 23.07 fresh source candidate (no publication)
+
+on:
+  push:
+    branches: [build/2307-autonomous-20261205]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: py312
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-python@v5
+        id: py314
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Export exact source tree and stage verified publisher bytes
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/sg2307-src" "$RUNNER_TEMP/sg2307-assets" "$RUNNER_TEMP/sg2307-out"
+          git archive --format=tar HEAD -- . ':(exclude).github' | tar -xf - -C "$RUNNER_TEMP/sg2307-src"
+          cd "$RUNNER_TEMP/sg2307-src"
+          "$PY312" scripts/stage_2307_engine_assets.py --out "$RUNNER_TEMP/sg2307-assets" --include-optional
+          cp "$RUNNER_TEMP/sg2307-assets/"* vendor/cores/
+          fetch() {
+            local url="$1" out="$2" digest="$3"
+            curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 --output "$out" "$url"
+            printf '%s  %s\n' "$digest" "$out" | sha256sum -c -
+          }
+          fetch 'https://codeload.github.com/amnezia-vpn/amneziawg-tools/tar.gz/refs/tags/v3.1.20260812' vendor/cores/amneziawg-tools-3.1.20260812.tar.gz dbd8ce0748d835d18f30bb76720246b7bfc80bd09cd17c379b1c59f683a18493
+          fetch 'https://codeload.github.com/amnezia-vpn/amneziawg-go/tar.gz/refs/tags/v3.1.20261116' vendor/cores/amneziawg-go-3.1.20261116.tar.gz 5390f79949b9972669d006de95778ea9883fc16f7712a8b9ebfe63f96b52cf57
+          fetch 'https://github.com/klzgrad/forwardproxy/releases/download/v2.11.2-naive/caddy-forwardproxy-naive.tar.xz' vendor/cores/caddy-forwardproxy-naive.tar.xz 19eccb7321dd877a5fb4a3dba6ef1b745185188b616c96cc6201f1a1fc0380a8
+          mkdir "$RUNNER_TEMP/awg-go" "$RUNNER_TEMP/awg-tools" "$RUNNER_TEMP/caddy"
+          tar -xzf vendor/cores/amneziawg-go-3.1.20261116.tar.gz -C "$RUNNER_TEMP/awg-go" --strip-components=1
+          tar -xzf vendor/cores/amneziawg-tools-3.1.20260812.tar.gz -C "$RUNNER_TEMP/awg-tools" --strip-components=1
+          tar -xJf vendor/cores/caddy-forwardproxy-naive.tar.xz -C "$RUNNER_TEMP/caddy"
+          "$RUNNER_TEMP/caddy/caddy-forwardproxy-naive/caddy" list-modules | grep -Fx http.handlers.forward_proxy
+          make -C "$RUNNER_TEMP/awg-tools/src" PLATFORM=linux -j2
+          "$RUNNER_TEMP/awg-tools/src/wg" --version | grep -F 3.1.20260812
+          (
+            cd "$RUNNER_TEMP/awg-go"
+            # Match the upstream Makefile's git-describe version generation;
+            # source tar archives do not include git metadata.
+            printf 'package main\n\nconst Version = "v3.1.20261116"\n' > version.go
+            GOTOOLCHAIN=local CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -trimpath -o "$RUNNER_TEMP/sg2307-src/vendor/cores/amneziawg-go-linux-amd64-v3.1.20261116" .
+          )
+          vendor/cores/amneziawg-go-linux-amd64-v3.1.20261116 --version | grep -F 3.1.20261116
+          find . -type d -name __pycache__ -prune -exec rm -rf {} +
+          PYTHONDONTWRITEBYTECODE=1 "$PY312" scripts/stage_2307_fresh_source.py "$PWD"
+          sha256sum -c --quiet SOURCE-SHA256SUMS
+          (cd vendor/cores && sha256sum -c SHA256SUMS)
+      - name: Compile fresh protected payload for both supported Python versions
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.py312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.py314.outputs.python-path }}
+        run: |
+          set -Eeuo pipefail
+          export SG_GATEWAY_SOURCE_SHA="$(git rev-parse HEAD)"
+          export SG_GATEWAY_SOURCE_TREE="$(git rev-parse HEAD^{tree})"
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
+          export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
+          cd "$RUNNER_TEMP/sg2307-src"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE.run"
+          cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
+      - name: Upload source-built candidate (not a production release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SG-Gateway-23.07-source-candidate
+          path: |
+            ${{ runner.temp }}/sg2307-out/*.run
+            ${{ runner.temp }}/sg2307-out/*SHA256.txt
+            ${{ runner.temp }}/sg2307-out/2307-BUILD-PROVENANCE.json
+          if-no-files-found: error
+          compression-level: 0
+      - name: Install source regression dependencies
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+        run: |
+          "$PY312" -m pip install -r requirements-dev.txt
+      - name: Test newly built source and live config parsers
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP/sg2307-src"
+          export PYTHONPATH="$PWD:$PWD/hostd"
+          "$PY312" -m scripts.check_2307_xray_candidate
+          "$PY312" -m pytest -q \
+            tests/test_2307_cascade_https_security.py \
+            tests/test_2307_engine_bundle.py \
+            tests/test_2307_engine_staging.py \
+            tests/test_2307_lightweight_cpu_cascade.py \
+            tests/test_cascade_routing_sync.py \
+            tests/test_2302_cascade_ui.py \
+            tests/test_2303_cascade_role_change.py \
+            tests/test_2303_run17_finalmask_cascade_peer.py \
+            tests/test_2305_sgnet_run14.py \
+            tests/test_sg_gateway_v22_awg31_stage3a_install_update.py \
+            tests/test_sg_gateway_02208_xmux_xray2699.py \
+            tests/test_sg_gateway_02204_xmux_sgpanel_contract.py \
+            tests/test_client_exports.py \
+            tests/test_xray_profile_flow_v23.py \
+            tests/test_2303_cascade_runtime21.py
+      - name: Run complete regression suite on candidate
+        if: always() && !cancelled()
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP/sg2307-src"
+          export PYTHONPATH="$PWD:$PWD/hostd"
+          "$PY312" -m pytest -q tests 2>&1 | tee "$RUNNER_TEMP/sg2307-full-tests.txt"
+      - name: Upload actual regression log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SG-Gateway-23.07-regressions
+          path: ${{ runner.temp }}/sg2307-full-tests.txt
+          if-no-files-found: ignore
+  base-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9944db9891b3581434668eb7a3b29cbf22ed2fe0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Legacy regression baseline with correct hostd module path
+        run: |
+          export PYTHONPATH="$PWD:$PWD/hostd"
+          python -m pytest -q \
+            tests/test_cascade_routing_sync.py \
+            tests/test_2302_cascade_ui.py \
+            tests/test_2303_cascade_role_change.py \
+            tests/test_2303_run17_finalmask_cascade_peer.py \
+            tests/test_2305_sgnet_run14.py \
+            tests/test_2303_cascade_runtime21.py
