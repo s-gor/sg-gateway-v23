@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+export LC_ALL=C LANG=C
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
@@ -154,7 +155,7 @@ PAYLOAD_SHA="$(sha256sum "$PAYLOAD" | awk '{print $1}')"
 PACKAGE="SG-Gateway ${VERSION} (${BUILD_ID})"
 
 {
-  printf '%s\n' '#!/usr/bin/env bash' 'set -Eeuo pipefail'
+  printf '%s\n' '#!/usr/bin/env bash' 'set -Eeuo pipefail' 'export LC_ALL=C LANG=C'
   printf 'PACKAGE=%q\n' "$PACKAGE"
   printf 'EXPECTED_VERSION=%q\n' "$VERSION"
   printf 'EXPECTED_BUILD_ID=%q\n' "$BUILD_ID"
