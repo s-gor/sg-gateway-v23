@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Stage a fresh 23.07 source export for the isolated build runner.
+No installed system paths are accessed. All runtime edits happen before bytecode compilation.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+root=Path(sys.argv[1]).resolve()
+v=root/"vendor/cores"
+def sha(p):
+    return hashlib.file_digest(p.open("rb"),"sha256").hexdigest()
+def edit(rel, old, new, n=1):
+    p=root/rel
+    s=p.read_text()
+    if s.count(old)!=n:
+        raise SystemExit(f"unexpected source anchor: {rel}: {s.count(old)} != {n}")
+    p.write_text(s.replace(old,new),encoding="utf-8")
+go="amneziawg-go-linux-amd64-v3.1.20261116"
+tools="amneziawg-tools-3.1.20260812.tar.gz"
+go_sha=sha(v/go)
+tools_sha=sha(v/tools)
+assert tools_sha=="dbd8ce0748d835d18f30bb76720246b7bfc80bd09cd17c379b1c59f683a18493"
+replacements={
+    "amneziawg-go-linux-amd64-v3.1.20260814":go,
+    "375bc2645df09498aa30215e3b3a09a97626a8e929f409e0edef6564fb8e3110":go_sha,
+    "f18592c499c893b1b87b15de9e707ce265585cf2536698975b6ede8156d14ada":tools_sha,
+}
+for folder in ("app","hostd","deploy","engines","scripts"):
+    for p in (root/folder).rglob("*"):
+        if not p.is_file(): continue
+        try: s=p.read_text(encoding="utf-8")
+        except UnicodeDecodeError: continue
+        old=s
+        for a,b in replacements.items(): s=s.replace(a,b)
+        if s!=old: p.write_text(s,encoding="utf-8")
+# Preserve current branch's serialized polling; additionally stop hidden-tab polling and
+# use 20-second cadence from the field hotfix.
+js=root/"app/web/static/sg-cascade-v23-02.js"
+s=js.read_text()
+for old,new in (
+    ("window.setInterval(refresh, 15000);","window.setInterval(() => { if (!document.hidden) refresh(); }, 20000);"),
+    ("window.setInterval(refreshLiveState, 15000);","window.setInterval(() => { if (!document.hidden) refreshLiveState(); }, 20000);"),
+):
+    if s.count(old)!=1: raise SystemExit("polling source anchor missing: "+old)
+    s=s.replace(old,new)
+js.write_text(s)
+# Disabled Cascade is not a crashing/restarting service.
+edit("deploy/sg-gateway-cascade.service","ExecStart=/opt/sg-gateway/.venv/bin/python -m app.cascade.sidecar",
+     "ExecCondition=/usr/bin/python3 /opt/sg-gateway/deploy/cascade-enabled-check.py\nExecStart=/opt/sg-gateway/.venv/bin/python -m app.cascade.sidecar")
+(root/"deploy/cascade-enabled-check.py").write_text('''"""Fail closed for disabled or invalid persisted Cascade state."""
+import json
+from pathlib import Path
+import sys
+
+def main(path=Path("/var/lib/sg-gateway/cascade.json")):
+    try:
+        data=json.loads(path.read_text(encoding="utf-8"))
+        return 0 if isinstance(data,dict) and data.get("enabled") is True else 1
+    except (OSError,ValueError):
+        return 1
+
+if __name__=="__main__":
+    raise SystemExit(main())
+''')
+# The installer and the maintenance entry point must use the same local Caddy
+# archive; the supplied naive client is not a replacement for the Caddy server.
+edit("install.sh",'curl -fsSL --retry 3 --connect-timeout 15 -o "$archive" "$NAIVEPROXY_URL"',
+     'cp -- "$VENDOR_CORES_DIR/caddy-forwardproxy-naive.tar.xz" "$archive"')
+edit("deploy/install-naiveproxy.sh",'curl -fsSL --retry 3 --connect-timeout 15 -o "$archive" "$RUNTIME_URL"',
+     'cp -- "$SOURCE_ROOT/vendor/cores/caddy-forwardproxy-naive.tar.xz" "$archive"')
+edit("install.sh",'  rm -rf "$PREFIX.new/vendor/cores"',
+     '  rm -rf "$PREFIX.new/vendor/cores"\n  install -d -m 0755 "$PREFIX.new/vendor/cores"\n  install -m 0644 "$VENDOR_CORES_DIR/caddy-forwardproxy-naive.tar.xz" "$PREFIX.new/vendor/cores/caddy-forwardproxy-naive.tar.xz"',2)
+# Preserve IPv6 in the initial env creation; do not make a lack of IPv6 fatal.
+edit("install.sh",'  local escaped_password\n  escaped_password="$(escape_env "$ADMIN_PASSWORD")"',
+     '''  local escaped_password public_ipv6=""
+  public_ipv6="$(python3 - <<'PYIPV6'
+import ipaddress, json, subprocess
+try:
+    routes=json.loads(subprocess.check_output(["ip","-j","-6","route","get","2606:4700:4700::1111"],text=True,stderr=subprocess.DEVNULL))
+    addresses=json.loads(subprocess.check_output(["ip","-j","-6","address","show","scope","global"],text=True,stderr=subprocess.DEVNULL))
+    assigned={x["local"] for a in addresses for x in a.get("addr_info",[]) if x.get("family")=="inet6" and not x.get("tentative") and not x.get("deprecated")}
+    for route in routes:
+        value=route.get("prefsrc") or route.get("src")
+        if value in assigned and ipaddress.IPv6Address(value).is_global:
+            print(value)
+            break
+except (OSError,ValueError,KeyError,subprocess.CalledProcessError):
+    pass
+PYIPV6
+)"
+  escaped_password="$(escape_env "$ADMIN_PASSWORD")"''')
+edit("install.sh",'SG_GATEWAY_PUBLIC_ADDRESS=$'+'{PUBLIC_ADDRESS}\nSG_GATEWAY_SERVER_NAME=',
+     'SG_GATEWAY_PUBLIC_ADDRESS=$'+'{PUBLIC_ADDRESS}\nSG_GATEWAY_PUBLIC_IPV4=$'+'{PUBLIC_ADDRESS}\nSG_GATEWAY_PUBLIC_IPV6=$'+'{public_ipv6}\nSG_GATEWAY_SERVER_NAME=',2)
+# Vendor manifest covers every file; preserve legacy AWG2 media because existing
+# compatibility paths still refer to it.
+for n in ("mihomo-linux-amd64-compatible-v1.19.29.gz","sing-box-1.13.14-linux-amd64.tar.gz"):
+    (v/n).unlink(missing_ok=True)
+# Keep legacy AWG3.0 assets as explicitly separate compatibility media.
+(v/"amneziawg-go-linux-amd64-v3.1.20260814").unlink(missing_ok=True)
+version_env=v/"VERSIONS.env"
+s=version_env.read_text()
+for a,b in {
+    "XRAY_VERSION=v26.9.30-sg1":"XRAY_VERSION=v26.11.9",
+    "MIHOMO_VERSION=v1.19.29":"MIHOMO_VERSION=v1.19.34",
+    "SING_BOX_VERSION=1.13.14":"SING_BOX_VERSION=1.14.7",
+    "AMNEZIAWG3_TOOLS_VERSION=3.0.20260805":"AMNEZIAWG3_TOOLS_VERSION=3.1.20260812",
+    "AMNEZIAWG3_GO_VERSION=3.0.0":"AMNEZIAWG3_GO_VERSION=3.1.20261116",
+    "AMNEZIAWG31_GO_VERSION=3.1.20260814":"AMNEZIAWG31_GO_VERSION=3.1.20261116",
+}.items(): s=s.replace(a,b)
+s+="\n# Standalone candidates embedded; legacy integrated Cascade adapters are unchanged.\nMIERU_STANDALONE_VERSION=3.40.0\nHYSTERIA_STANDALONE_VERSION=2.14.0\nNAIVE_CLIENT_VERSION=154.0.8037.49-5\n"
+version_env.write_text(s)
+# Accurate provenance, never claim the official Xray is the old custom SG1 fork.
+p=root/"release-manifest.json"
+j=json.loads(p.read_text())
+j["version"]="0.1.0-023.07"
+j["status"]="fresh source candidate; two-host runtime acceptance pending"
+j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","vendor_build":"official-v26.11.9","upstream_tag":"v26.11.9","reality_x25519_legacy_compat":"not yet verified"})
+j["xray"].pop("reality_module",None)
+j["2307_engine_candidates"]={"mieru":"3.40.0 (embedded standalone archive; legacy Mihomo adapter retained)","hysteria":"2.14.0 (embedded standalone binary; legacy Xray adapter retained)","naive":"154.0.8037.49-5 client; Caddy server retained","awg_go_sha256":go_sha,"awg_tools_sha256":tools_sha}
+p.write_text(json.dumps(j,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
+(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE\n")
+(root/"2307-BUILD-PROVENANCE.json").write_text(json.dumps({
+    "base_commit":"9944db9891b3581434668eb7a3b29cbf22ed2fe0",
+    "build_recipe_commit":os.environ["GITHUB_SHA"],
+    "assets":{p.name:sha(p) for p in v.iterdir() if p.is_file() and p.name!="SHA256SUMS"},
+    "standalone_status":"embedded candidates, not activated replacements",
+    "acceptance":"no live two-server acceptance"
+},indent=2,sort_keys=True)+"\n")
+(v/"SHA256SUMS").write_text("".join(f"{sha(p)}  {p.name}\n" for p in sorted(v.iterdir()) if p.is_file() and p.name!="SHA256SUMS"))
+(root/"SOURCE-SHA256SUMS").write_text("".join(f"{sha(p)}  {p.relative_to(root).as_posix()}\n" for p in sorted(root.rglob("*")) if p.is_file() and p!=root/"SOURCE-SHA256SUMS" and "__pycache__" not in p.parts))
+print("Fresh source staging complete; AWG31 binary",go_sha)
