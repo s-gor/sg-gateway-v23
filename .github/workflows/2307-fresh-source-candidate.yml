@@ -75,7 +75,7 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE2.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4
@@ -92,6 +92,14 @@ jobs:
           PY312: ${{ steps.py312.outputs.python-path }}
         run: |
           "$PY312" -m pip install -r requirements-dev.txt
+      - name: Create local test-only Git snapshot of exact staged sources
+        run: |
+          cd "$RUNNER_TEMP/sg2307-src"
+          git init -b candidate-test
+          git config user.name "SG Gateway CI"
+          git config user.email "ci@example.invalid"
+          git add -f .
+          git commit -qm "Test snapshot of staged candidate"
       - name: Test newly built source and live config parsers
         env:
           PY312: ${{ steps.py312.outputs.python-path }}

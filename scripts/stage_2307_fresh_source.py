@@ -48,6 +48,54 @@ for old,new in (
     if s.count(old)!=1: raise SystemExit("polling source anchor missing: "+old)
     s=s.replace(old,new)
 js.write_text(s)
+# Restore FIX2's home-adjacent extraction root and reject symlink temp roots.
+edit("build-run.sh",'RUN_TMP_ROOT="${SG_GATEWAY_RUN_TMPDIR:-/opt/sg-gateway-bootstrap-tmp}"',
+     'RUN_TMP_ROOT="${SG_GATEWAY_RUN_TMPDIR:-$(dirname -- "$SELF")/.sg-gateway-tmp-${EUID}}"')
+edit("build-run.sh",'  install -d -m 0700 "$RUN_TMP_ROOT" || fail',
+     '  [[ ! -L "$RUN_TMP_ROOT" ]] || fail "Refusing symlink temporary root: $RUN_TMP_ROOT"\n  install -d -m 0700 "$RUN_TMP_ROOT" || fail')
+# Keep readiness card synchronized with live state without a page reload.
+edit("app/web/static/sg-cascade-v23-02.js", '''    const form = currentForm();
+    if (!(form instanceof HTMLFormElement) || !state || typeof state !== "object") return;
+
+    const available = new Set(''', '''    const form = currentForm();
+    if (!(form instanceof HTMLFormElement) || !state || typeof state !== "object") return;
+
+    const readiness = document.querySelector('[data-cascade-readiness-card="a"]');
+    if (readiness instanceof HTMLElement) {
+      const ready = Number(state.ready_count) || 0;
+      const required = Number(state.required_count) || 0;
+      const ring = readiness.querySelector(".cs-readiness-ring");
+      if (ring instanceof HTMLElement) {
+        ring.style.setProperty("--cs-ready", (required > 0 ? Math.floor(100 * ready / required) : 0) + "%");
+        const count = ring.querySelector("strong");
+        if (count) count.textContent = ready + "/" + required;
+      }
+      const pill = readiness.querySelector(".cs-route-state");
+      if (pill) {
+        pill.textContent = state.enabled ? "Включён" : (state.configured ? "Config импортирован" : "Ожидание");
+        pill.classList.toggle("is-ok", Boolean(state.enabled));
+        pill.classList.toggle("is-warn", !state.enabled && Boolean(state.configured));
+      }
+      const updateRow = (selector, ok, yes, no) => {
+        const row = readiness.querySelector(selector);
+        if (!row) return;
+        row.querySelector("i")?.classList.toggle("ok", Boolean(ok));
+        const value = row.querySelector("b");
+        if (value) value.textContent = ok ? yes : no;
+      };
+      updateRow("[data-cascade-health-config]", state.configured, "Импортирован", "Не импортирован");
+      updateRow("[data-cascade-health-routing]", state.enabled, "Включена", "Выключена");
+      updateRow("[data-cascade-health-availability]", ready > 0, "Есть канал", "Нет канала");
+    }
+    const available = new Set(''')
+for expression, attr in (("cascade.configured","config"),("cascade.enabled","routing"),("cascade.ready_count > 0","availability")):
+    anchor="<div><span><i class=\"{{ 'ok' if "+expression+" else '' }}\"></i>"
+    p=root/"app/web/templates/cascade.html"
+    content=p.read_text()
+    if anchor not in content:
+        raise SystemExit("missing readiness anchor: "+expression)
+    p.write_text(content.replace(anchor,"<div data-cascade-health-"+attr+"><span><i class=\"{{ 'ok' if "+expression+" else '' }}\"></i>",1))
+
 # Disabled Cascade is not a crashing/restarting service.
 edit("deploy/sg-gateway-cascade.service","ExecStart=/opt/sg-gateway/.venv/bin/python -m app.cascade.sidecar",
      "ExecCondition=/usr/bin/python3 /opt/sg-gateway/deploy/cascade-enabled-check.py\nExecStart=/opt/sg-gateway/.venv/bin/python -m app.cascade.sidecar")
@@ -122,7 +170,7 @@ j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","ve
 j["xray"].pop("reality_module",None)
 j["2307_engine_candidates"]={"mieru":"3.40.0 (embedded standalone archive; legacy Mihomo adapter retained)","hysteria":"2.14.0 (embedded standalone binary; legacy Xray adapter retained)","naive":"154.0.8037.49-5 client; Caddy server retained","awg_go_sha256":go_sha,"awg_tools_sha256":tools_sha}
 p.write_text(json.dumps(j,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
-(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE\n")
+(root/"BUILD-ID").write_text("SOURCE-2307-261205-CANDIDATE2\n")
 (root/"2307-BUILD-PROVENANCE.json").write_text(json.dumps({
     "base_commit":"9944db9891b3581434668eb7a3b29cbf22ed2fe0",
     "build_recipe_commit":os.environ["GITHUB_SHA"],
