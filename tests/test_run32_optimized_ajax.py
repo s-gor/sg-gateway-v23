@@ -39,9 +39,14 @@ def test_run32_does_not_silently_replace_user_selection_during_polling() -> None
 def test_run32_has_request_timeout_and_busy_guards() -> None:
     optimized = JS.split("/* SG_GATEWAY_RUN32_OPTIMIZED:BEGIN */", 1)[1]
     assert "new AbortController()" in optimized
-    assert "window.setTimeout(() => controller.abort(), 8000)" in optimized
+    assert "timeoutMs = 8000" in optimized
+    assert "window.setTimeout(() => controller.abort(), timeoutMs)" in optimized
+    assert "}, 600000);" in optimized
     assert "if (submitBusy) return;" in optimized
-    assert "if (liveBusy || document.hidden" in optimized
+    assert "if (liveBusy || submitBusy || document.hidden" in optimized
+    assert "if (!submitBusy && epoch === mutationEpoch)" in optimized
+    assert "form.inert = true" in optimized and "form.inert = false" in optimized
+    assert "Сервер не подтвердил операцию вовремя" in optimized
 
 
 def test_run32_active_only_visual_contract() -> None:

@@ -92,6 +92,28 @@ elif command == "import":
 elif command == "mode":
     selected = sys.argv[2]
     check(cascade.set_mode("manual", manual_channel=selected), active=selected)
+elif command == "save-transaction":
+    import subprocess
+    def pid(unit):
+        value = subprocess.check_output(["systemctl", "show", unit, "-p", "MainPID", "--value"], text=True).strip()
+        assert int(value) > 0, unit
+        return value
+    units = ["sg-gateway-cascade.service", "xray.service", "mihomo.service"]
+    before = {unit: pid(unit) for unit in units}
+    for _ in range(5):
+        check(cascade.set_mode("priority", channel_ids=channels, priority=channels), active="reality_tcp")
+    reordered = [channels[0], channels[2], channels[1], channels[3]]
+    check(cascade.set_mode("priority", channel_ids=reordered, priority=reordered), active="reality_tcp")
+    assert {unit: pid(unit) for unit in units} == before, "unchanged active route restarted service"
+    print("Repeated save and reserve reordering: zero service restarts PASS")
+    switched = [channels[1], channels[0], channels[2], channels[3]]
+    check(cascade.set_mode("priority", channel_ids=switched, priority=switched), active="xhttp_reality")
+    new_pid = pid("sg-gateway-cascade.service")
+    assert new_pid != before["sg-gateway-cascade.service"]
+    for _ in range(3):
+        check(cascade.set_mode("priority", channel_ids=switched, priority=switched), active="xhttp_reality")
+    assert pid("sg-gateway-cascade.service") == new_pid
+    print("Combined selection/priority switch and repeated saves: PASS")
 elif command == "check":
     check(cascade.overview(), active=sys.argv[2])
     assert any(r.get("outboundTag") == "cascade4" for r in routing.load_managed_fragment()["routing"]["rules"])

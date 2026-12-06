@@ -147,6 +147,8 @@ probe(){
 }
 probe "$A" "$B" direct
 node "$A" import
+node "$A" save-transaction
+probe "$B" "$A" save_transaction
 for channel in reality_tcp xhttp_reality awg31 mieru; do
   node "$A" mode "$channel"
   sleep 8
