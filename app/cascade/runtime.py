@@ -7,6 +7,8 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import threading
+from functools import wraps
 import time
 import uuid
 from datetime import datetime, timezone
@@ -17,6 +19,23 @@ from app.cascade.bundle import CHANNEL_SPECS, CascadeBundleError, validate_bundl
 
 class CascadeError(RuntimeError):
     pass
+
+
+# Serialize state mutations in the single Waitress panel process. Hostd reads
+# the published state while applying runtime changes; it must not take this lock.
+_mutation_lock = threading.RLock()
+
+
+def _serialized_mutation(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        if not _mutation_lock.acquire(blocking=False):
+            raise CascadeError("Другая операция Cascade выполняется. Дождитесь её завершения.")
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _mutation_lock.release()
+    return wrapped
 
 
 CASCADE_CORE_TAG = "cascade-core"
@@ -150,11 +169,11 @@ def _choose_active_channel(state: dict) -> str:
     if not ready:
         return ""
     mode = str(state.get("mode") or "auto")
+    selected = _selected_channel_ids(state)
     if mode == "manual":
         manual = str(state.get("manual_channel") or "")
-        return manual if manual in ready else ""
+        return manual if manual in ready and manual in selected else ""
     priority = state.get("priority")
-    selected = _selected_channel_ids(state)
     order = [item for item in priority if item in selected] if isinstance(priority, list) else selected
     return next((str(item) for item in order if str(item) in ready), "")
 
@@ -266,6 +285,7 @@ def _routing_uses_cascade() -> bool:
     )
 
 
+@_serialized_mutation
 def set_role(role: str) -> dict:
     selected = str(role or "").strip().lower()
     if selected not in VALID_ROLES:
@@ -282,6 +302,7 @@ def set_role(role: str) -> dict:
     return overview()
 
 
+@_serialized_mutation
 def clear_role() -> dict:
     payload = _read_state()
     if bool(_channel_map(payload)) or bool(payload.get("outbound")):
@@ -294,6 +315,7 @@ def clear_role() -> dict:
     return overview()
 
 
+@_serialized_mutation
 def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool = True, ipv6_ready: bool = False) -> dict:
     try:
         parsed = validate_bundle(document)
@@ -344,6 +366,7 @@ def import_bundle(document: object, *, name: str = "Gateway B", ipv4_ready: bool
     return overview()
 
 
+@_serialized_mutation
 def refresh_from_bundle(document: object) -> dict:
     try:
         parsed = validate_bundle(document)
@@ -414,39 +437,72 @@ def refresh_from_bundle(document: object) -> dict:
     return overview()
 
 
-def set_selected_channels(channel_ids: list[str]) -> dict:
-    payload = _read_state()
-    channels = _channel_map(payload)
-    cleaned: list[str] = []
-    for item in channel_ids or []:
-        token = str(item or "").strip()
-        if token in channels and token not in cleaned:
-            cleaned.append(token)
-    if len(cleaned) != 4:
-        raise CascadeError("Выберите ровно 4 разных доступных канала Cascade")
-    payload["selected_channels"] = cleaned
-    payload["priority"] = list(cleaned)
-    manual = str(payload.get("manual_channel") or "")
-    if manual not in cleaned:
-        payload["manual_channel"] = ""
-        if str(payload.get("mode") or "auto") == "manual":
-            payload["mode"] = "priority"
-    payload["active_channel"] = _choose_active_channel(payload)
+def _apply_selection_state(previous: dict, payload: dict) -> dict:
+    """Commit once, apply only necessary changes, roll back on failure."""
+    if payload == previous:
+        return overview()
+    was_enabled = bool(previous.get("enabled"))
+    if was_enabled and not payload.get("active_channel"):
+        # An untested selection is saved, but never fall back to an old channel.
+        payload["enabled"] = False
+    is_enabled = bool(payload.get("enabled"))
+    restart = was_enabled != is_enabled or (
+        is_enabled and previous.get("active_channel") != payload.get("active_channel")
+    )
+    refresh = restart or (is_enabled and previous.get("families") != payload.get("families"))
     payload["updated_at"] = _utc_now()
     _atomic_write_json(state_path(), payload, 0o600)
-    if bool(payload.get("enabled")):
-        _service_action("restart", required=True)
-        _refresh_xray_runtime()
-        _refresh_ingress_runtime()
+    try:
+        if restart:
+            _service_action("restart" if is_enabled else "stop", required=True)
+        if refresh:
+            _refresh_xray_runtime()
+            _refresh_ingress_runtime()
+    except Exception as exc:
+        _atomic_write_json(state_path(), previous, 0o600)
+        try:
+            if restart:
+                _service_action("restart" if was_enabled else "stop", required=False)
+            if refresh:
+                _refresh_xray_runtime()
+                _refresh_ingress_runtime()
+        except Exception:
+            logging.getLogger(__name__).exception("Cascade rollback runtime failed")
+        if isinstance(exc, CascadeError):
+            raise
+        raise CascadeError(str(exc)) from exc
     return overview()
 
 
-def set_mode(mode: str, *, manual_channel: str = "", priority: list[str] | None = None) -> dict:
+@_serialized_mutation
+def set_selected_channels(channel_ids: list[str]) -> dict:
+    previous = _read_state()
+    mode = str(previous.get("mode") or "priority")
+    manual = str(previous.get("manual_channel") or "")
+    if mode == "manual" and manual not in channel_ids:
+        mode = "priority"
+    return set_mode(mode, manual_channel=manual, channel_ids=channel_ids)
+
+
+@_serialized_mutation
+def set_mode(mode: str, *, manual_channel: str = "", priority: list[str] | None = None,
+             channel_ids: list[str] | None = None) -> dict:
     previous = _read_state()
     payload = _clone(previous)
     selected = str(mode or "").strip().lower()
     if selected not in VALID_MODES:
         raise CascadeError("Неизвестный режим Каскада")
+    if channel_ids is not None:
+        channels = _channel_map(payload)
+        cleaned = []
+        for item in channel_ids:
+            token = str(item or "").strip()
+            if token in channels and token not in cleaned:
+                cleaned.append(token)
+        if len(cleaned) != 4:
+            raise CascadeError("Выберите ровно 4 разных доступных канала Cascade")
+        payload["selected_channels"] = cleaned
+        payload["priority"] = list(cleaned)
     selected_ids = _selected_channel_ids(payload)
     if priority is not None:
         cleaned = []
@@ -464,30 +520,17 @@ def set_mode(mode: str, *, manual_channel: str = "", priority: list[str] | None 
         if not isinstance(channel, dict) or not channel.get("ready"):
             raise CascadeError("Выбранный ручной канал сейчас не готов")
         payload["manual_channel"] = manual
+    elif payload.get("manual_channel") not in selected_ids:
+        payload["manual_channel"] = ""
     payload["mode"] = selected
     payload["active_channel"] = _choose_active_channel(payload)
-    payload["updated_at"] = _utc_now()
-    _atomic_write_json(state_path(), payload, 0o600)
-    if bool(payload.get("enabled")):
-        try:
-            _service_action("restart", required=True)
-            _refresh_xray_runtime()
-            _refresh_ingress_runtime()
-        except Exception as exc:
-            _atomic_write_json(state_path(), previous, 0o600)
-            _service_action("restart", required=False)
-            try:
-                _refresh_xray_runtime()
-                _refresh_ingress_runtime()
-            except Exception:
-                pass
-            if isinstance(exc, CascadeError):
-                raise
-            raise CascadeError(str(exc)) from exc
-    return overview()
+    return _apply_selection_state(previous, payload)
 
+
+@_serialized_mutation
 def test_all_channels(*, timeout: int = 25) -> dict:
-    payload = _read_state()
+    previous = _read_state()
+    payload = _clone(previous)
     channels = _channel_map(payload)
     if not channels:
         raise CascadeError("Сначала импортируйте Cascade bundle второго сервера")
@@ -502,7 +545,6 @@ def test_all_channels(*, timeout: int = 25) -> dict:
             continue
         item["status"] = "checking"
         item["ready"] = False
-        _atomic_write_json(state_path(), payload, 0o600)
         try:
             result = test_channel(item, timeout=timeout)
             ipv4 = result.get("ipv4") if isinstance(result, dict) else {}
@@ -523,7 +565,8 @@ def test_all_channels(*, timeout: int = 25) -> dict:
             item["last_test"] = {"ok": False, "message": str(exc), "checked_at": _utc_now()}
             item["ready"] = False
             item["status"] = "error"
-    ready_items = [item for item in channels.values() if isinstance(item, dict) and item.get("ready")]
+    ready_items = [channels[key] for key in selected_ids
+                   if isinstance(channels.get(key), dict) and channels[key].get("ready")]
     requested = payload.get("requested_families")
     requested = requested if isinstance(requested, dict) else {"ipv4": True, "ipv6": False}
     payload["families"] = {
@@ -537,9 +580,7 @@ def test_all_channels(*, timeout: int = 25) -> dict:
         "required_count": len(selected_ids),
         "checked_at": _utc_now(),
     }
-    payload["updated_at"] = _utc_now()
-    _atomic_write_json(state_path(), payload, 0o600)
-    return overview()
+    return _apply_selection_state(previous, payload)
 
 
 def _multi_channel_enabled(state: dict) -> bool:
@@ -552,6 +593,7 @@ def _multi_channel_enabled(state: dict) -> bool:
         for channel_id in selected
     ) and bool(_choose_active_channel(state))
 
+@_serialized_mutation
 def configure(
     document: object,
     *,
@@ -578,6 +620,7 @@ def configure(
     return overview()
 
 
+@_serialized_mutation
 def enable() -> dict:
     payload = _read_state()
     previous = _clone(payload)
@@ -626,6 +669,7 @@ def enable() -> dict:
         raise CascadeError(str(exc)) from exc
     return overview()
 
+@_serialized_mutation
 def disable() -> dict:
     payload = _read_state()
     if not payload:
@@ -651,6 +695,7 @@ def disable() -> dict:
         raise CascadeError(str(exc)) from exc
     return overview()
 
+@_serialized_mutation
 def remove() -> dict:
     payload = _read_state()
     path = state_path()
@@ -718,6 +763,8 @@ def outbound(*, require_enabled: bool = True) -> dict | None:
     channels = _channel_map(state)
     if channels:
         active_id = str(state.get("active_channel") or _choose_active_channel(state))
+        if active_id not in _selected_channel_ids(state):
+            return None
         channel = channels.get(active_id)
         if not isinstance(channel, dict) or not channel.get("ready"):
             return None
@@ -747,6 +794,7 @@ def _free_local_port() -> int:
         return int(sock.getsockname()[1])
 
 
+@_serialized_mutation
 def test_connection(*, timeout: int = 25) -> dict:
     """Send real HTTP traffic through Gateway B using an ephemeral local SOCKS inbound."""
     state = _read_state()

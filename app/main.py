@@ -1142,9 +1142,6 @@ def create_app() -> Flask:
                 for item in raw_channels.replace("\n", ",").split(",")
                 if item.strip()
             ]
-            if selected:
-                set_cascade_selected_channels(selected)
-
             raw_priority = str(request.form.get("priority") or raw_channels)
             priority = [
                 item.strip()
@@ -1155,9 +1152,12 @@ def create_app() -> Flask:
                 str(request.form.get("mode") or "auto"),
                 manual_channel=str(request.form.get("manual_channel") or ""),
                 priority=priority or None,
+                channel_ids=selected or None,
             )
             push_cascade_peer_state(result)
             message = "Настройки Cascade сохранены."
+            if not result.get("enabled") and not result.get("ready_count"):
+                message += " Проверьте выбранные каналы, затем включите Cascade."
             if ajax:
                 return jsonify(
                     {

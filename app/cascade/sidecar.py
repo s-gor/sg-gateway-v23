@@ -61,6 +61,9 @@ def _active_channel(state: dict) -> dict:
     if not isinstance(channels, dict):
         raise SidecarError("Cascade bundle отсутствует")
     active_id = str(state.get("active_channel") or "").strip()
+    from app.cascade.runtime import _selected_channel_ids
+    if active_id not in _selected_channel_ids(state):
+        raise SidecarError("Активный Cascade channel не входит в выбранные четыре")
     item = channels.get(active_id)
     if not active_id or not isinstance(item, dict) or not item.get("ready"):
         raise SidecarError("Активный Cascade channel не готов")

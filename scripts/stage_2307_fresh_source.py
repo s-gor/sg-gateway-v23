@@ -271,7 +271,7 @@ edit("tests/test_update_02207_quiet_output.py",'assert "curl -fsSL --retry 3 --c
 edit("tests/test_sg_gateway_02208_xmux_xray2699.py","d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0","b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82")
 edit("tests/test_sg_gateway_v22_xray_2699_contract.py",r"XRAY_VERSION=v26\.9\.30-sg1$",r"XRAY_VERSION=v26\.11\.9$")
 edit("tests/test_2301_repository_identity.py",'== "0.1.0-023.05"','== "0.1.0-023.07"')
-edit("tests/test_2301_repository_identity.py",'== "STABLE-02301"','== "SOURCE-2307-261206-CANDIDATE11"')
+edit("tests/test_2301_repository_identity.py",'== "STABLE-02301"','== "SOURCE-2307-261206-CANDIDATE12"')
 edit("tests/test_2303_xray_26930_sg1_contract.py","d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0","b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82")
 edit("tests/test_2303_xray_26930_sg1_contract.py",'BUILD_MARKER = "v26.9.30-sg1-reality-compat"','BUILD_MARKER = "official-v26.11.9"\nBINARY_SHA256 = "e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d"')
 edit("tests/test_2303_xray_26930_sg1_contract.py",'assert "Xray 26.9.30" in result.stdout\n    assert BUILD_MARKER in result.stdout','assert "Xray 26.11.9" in result.stdout\n    assert hashlib.sha256(binary.read_bytes()).hexdigest() == BINARY_SHA256\n    assert "sg1-reality-compat" not in result.stdout')
@@ -299,16 +299,16 @@ for old,new in (
     ("dc0dc7358e2f7e02021b6c430493541370c9b612","a5f203eb0f9b25f1a47d2f7138bce640eb68c70a"),
     ("8868768d2a53391ad7ada18576fad2fdb959b91d","d774614436cbdefdd0ae26b2f51175cf3b2e43a8"),
     ("6a4251e57ec03c7d49921e5a82d90e43af220a39","1d09d991e3d83b0e48ca0380f89a3809f812a3ef"),
-    ("ddbe3ab24db3f73b7b91c9de188703242609e685","544babd8c81398d8f0fe6067eecbcffe2bc82c81"),
+    ("ddbe3ab24db3f73b7b91c9de188703242609e685","ac7172992c7d4790fc78cdb1e5c533ece8161564"),
 ):
     edit("tests/test_2303_run25_cascade_freeze_guard.py",old,new)
 # main.py diff is limited to cheap CPU polling and confirmed activation logging.
-edit("tests/test_run32a_cascade_freeze_guard.py","f62e30ac3a3e6e8027e3b4c512562873a7103c41","83ffb7151a850d5348fe7bf1866ee32c19308ede")
+edit("tests/test_run32a_cascade_freeze_guard.py","f62e30ac3a3e6e8027e3b4c512562873a7103c41","323dedace55133826d75df424cb20c7aaaf39ca9")
 # Explicitly reviewed runtime diagnostics and readiness UI changes.
 for old,new in (
-    ("a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1","8fc1ea840c96f76253ca9b8d0213c93ba0f99eddcca6f7c50eef9247fa0d2a2d"),
+    ("a2c0587a83a4b579de587a2d2e34ec1e33b7410f15930e44ea4c7e91f8cec2d1","c949a069e037e72b0f7d1fa78019749a27c33f412140a3e6351b3937700a5aee"),
     ("e1062135c6169240fda93e7692cc51c2b1ed0ffb069cc2df60ca1882df5499e4","97989d001f2563b6d3509e4be23533fc8553eac5b54f103db5a10d57bf91d087"),
-    ("ca46c8e08e715d215d8ece1628ce4fcf1d7496db70aeaf653cc6e56d598ec310","658999c5731234754d8304c32abbb84b763baf161e9e43ffa0ee0c1e6fe7e443"),
+    ("ca46c8e08e715d215d8ece1628ce4fcf1d7496db70aeaf653cc6e56d598ec310","a5aaf96200f60ba267f554e2ed2eab5e113594f7c0993f50f1e472f2d116122f"),
 ):
     edit("tests/test_run32c_cascade_freeze_guard.py",old,new)
 # Do not demand the old world-writable mode after the installer has removed it.
@@ -321,7 +321,7 @@ edit("tests/test_sg_gateway_021_xray_config_permission_fix.py",'''assert 'chmod 
 p=root/"release-manifest.json"
 j=json.loads(p.read_text())
 j["version"]="0.1.0-023.07"
-j["build"]="SOURCE-2307-261206-CANDIDATE11"
+j["build"]="SOURCE-2307-261206-CANDIDATE12"
 j["status"]="fresh source candidate; two-host runtime acceptance pending"
 j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","vendor_build":"official-v26.11.9","upstream_tag":"v26.11.9","reality_x25519_legacy_compat":"not yet verified"})
 j["xray"].pop("reality_module",None)
@@ -339,7 +339,7 @@ assert all((root/path).is_file() for path in awg["production_files"])
 
 j["2307_engine_candidates"]={"mieru":"3.40.0 (embedded standalone archive; legacy Mihomo adapter retained)","hysteria":"2.14.0 (embedded standalone binary; legacy Xray adapter retained)","naive":"154.0.8037.49-5 client; Caddy server retained","awg_go_sha256":go_sha,"awg_tools_sha256":tools_sha}
 p.write_text(json.dumps(j,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
-(root/"BUILD-ID").write_text("SOURCE-2307-261206-CANDIDATE11\n")
+(root/"BUILD-ID").write_text("SOURCE-2307-261206-CANDIDATE12\n")
 (root/"2307-BUILD-PROVENANCE.json").write_text(json.dumps({
     "base_commit":"9944db9891b3581434668eb7a3b29cbf22ed2fe0",
     "build_recipe_commit":os.environ["GITHUB_SHA"],

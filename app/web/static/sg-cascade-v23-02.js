@@ -733,6 +733,7 @@
 
   let submitBusy = false;
   let liveBusy = false;
+  let mutationEpoch = 0;
 
   const channelId = card =>
     card instanceof HTMLElement ? String(card.dataset.channelId || "") : "";
@@ -764,7 +765,7 @@
     const timer = window.setTimeout(() => {
       output.textContent = "";
       output.classList.remove("is-error");
-    }, 3200);
+    }, kind === "error" ? 15000 : 3200);
     output.dataset.timer = String(timer);
   }
 
@@ -812,9 +813,9 @@
     });
   }
 
-  async function fetchJson(url, options = {}) {
+  async function fetchJson(url, options = {}, timeoutMs = 8000) {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 8000);
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, {
         credentials: "same-origin",
@@ -834,6 +835,11 @@
         throw new Error(String(payload?.error || ("HTTP " + response.status)));
       }
       return payload;
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error("Сервер не подтвердил операцию вовремя. Обновите состояние перед повторной попыткой.");
+      }
+      throw error;
     } finally {
       window.clearTimeout(timer);
     }
@@ -858,6 +864,7 @@
     if (submitBusy) return;
 
     submitBusy = true;
+    mutationEpoch += 1;
     const oldText = submitter?.textContent || "";
 
     if (submitter) {
@@ -866,15 +873,17 @@
       submitter.textContent = isRefresh ? "Обновляю…" : "Сохраняю…";
     }
 
+    const body = new FormData(form);
+    form.inert = true;
     try {
       const payload = await fetchJson(action, {
         method: "POST",
-        body: new FormData(form),
+        body,
         headers: {
           "Accept": "application/json",
           "X-Requested-With": "SG-Cascade-Ajax",
         },
-      });
+      }, 600000);
 
       applyState(payload.state);
       showStatus(payload.message || (isRefresh ? "Gateway B обновлён" : "Сохранено"));
@@ -890,6 +899,7 @@
         submitter.classList.remove("is-loading");
         submitter.textContent = oldText;
       }
+      form.inert = false;
       submitBusy = false;
     }
   }
@@ -898,12 +908,13 @@
     if (liveBusy || submitBusy || document.hidden || !(currentForm() instanceof HTMLFormElement)) return;
 
     liveBusy = true;
+    const epoch = mutationEpoch;
     try {
       const payload = await fetchJson(LIVE_URL, {
         method: "GET",
         headers: {"Accept": "application/json"},
       });
-      applyState(payload.state);
+      if (!submitBusy && epoch === mutationEpoch) applyState(payload.state);
     } catch (error) {
       console.warn("SG-Gateway Cascade live state:", error);
     } finally {
