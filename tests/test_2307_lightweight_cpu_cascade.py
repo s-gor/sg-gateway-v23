@@ -41,5 +41,7 @@ def test_cascade_status_not_overpolled():
     assert "if (liveBusy || submitBusy || document.hidden" in js
     heartbeat = source("app/cascade/peer_heartbeat.py")
     peer = source("app/cascade/peer_state.py")
-    assert "HEARTBEAT_INTERVAL_SECONDS = 15.0" in heartbeat
+    assert "while " not in heartbeat
+    assert "_start_peer_heartbeat" not in source("app/cascade/sidecar.py")
     assert "live_ttl_seconds: int = 45" in peer
+    assert "refresh_peer_view()" in peer

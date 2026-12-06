@@ -179,6 +179,7 @@ done
 node "$A" check reality_tcp
 sleep 8
 probe "$B" "$A" rebooted
+node "$A" no-heartbeat
 node "$A" cpu & pida=$!
 node "$B" cpu & pidb=$!
 wait "$pida"; wait "$pidb"

@@ -12,6 +12,8 @@ WorkingDirectory=/opt/sg-gateway
 Environment=PYTHONPATH=/opt/sg-gateway:/opt/sg-gateway/hostd
 Environment=SG_GATEWAY_DATA_DIR=/var/lib/sg-gateway
 ExecStart=/opt/sg-gateway/.venv/bin/python -m app.cascade.sidecar
+# One bounded startup event; failure does not interrupt the data plane.
+ExecStartPost=-/usr/bin/timeout 8s /opt/sg-gateway/.venv/bin/python -m app.cascade.peer_notify
 Restart=on-failure
 RestartSec=2
 TimeoutStopSec=15

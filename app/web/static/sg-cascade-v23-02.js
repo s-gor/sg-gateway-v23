@@ -428,6 +428,10 @@
   const ipOut = document.querySelector("[data-cascade-live-ip]");
   const activeOut = document.querySelector("[data-cascade-live-active-title]");
   const ageOut = document.querySelector("[data-cascade-live-age]");
+  const ageLabel = document.querySelector("[data-cascade-age-label]");
+  const grid = document.querySelector("[data-cascade-peer-grid]");
+  const peerMeta = document.querySelector("[data-cascade-peer-meta]");
+  const peerEmpty = document.querySelector("[data-cascade-peer-empty]");
   const nodeName = document.querySelector("[data-cascade-live-node-name]");
   const nodeDetail = document.querySelector("[data-cascade-live-node-detail]");
 
@@ -438,41 +442,62 @@
     const activeTitle = connected ? String(data?.active_title || "") : "";
     const name = String(data?.gateway_a || "Gateway A");
     const ip = String(data?.gateway_a_address || "");
-    const age = Number.isFinite(Number(data?.age_seconds)) ? Number(data.age_seconds) : null;
+    const age = data?.age_seconds == null ? null : Number(data.age_seconds);
+    const statusLabel = String(data?.status_label || (connected ? "подключён" : (stateReceived ? "нет связи" : "ожидание")));
+    const activeLabel = String(data?.active_label || "Активный");
 
     if (statePill) {
-      statePill.textContent = "Gateway A · " + (connected ? "подключён" : (stateReceived ? "нет связи" : "ожидание"));
+      statePill.textContent = "Gateway A · " + statusLabel;
       statePill.classList.toggle("is-on", connected);
     }
     if (activePill) {
-      activePill.textContent = "Активный · " + (activeTitle || "—");
+      activePill.textContent = activeLabel + " · " + (activeTitle || "—");
       activePill.classList.toggle("is-on", Boolean(activeTitle));
     }
     if (nameOut) nameOut.textContent = name;
     if (ipOut) ipOut.textContent = ip || "—";
     if (activeOut) activeOut.textContent = activeTitle || "—";
-    if (ageOut) ageOut.textContent = age === null ? "—" : age + " сек назад";
+    if (ageOut) ageOut.textContent = age === null || !Number.isFinite(age) ? "—" : age + " сек назад";
+    if (ageLabel) ageLabel.textContent = String(data?.age_label || "Последнее сообщение");
     if (nodeName) nodeName.textContent = name;
     if (nodeDetail) {
       nodeDetail.textContent = connected
-        ? "подключён · IP " + (ip || "—") + " · " + (activeTitle || "канал не определён")
-        : (stateReceived ? "нет связи · IP " + (ip || "—") : "входной сервер · ожидание");
+        ? statusLabel + " · IP " + (ip || "—") + " · " + (activeTitle || "канал не определён")
+        : (stateReceived ? statusLabel + " · IP " + (ip || "—") : "входной сервер · ожидание");
     }
 
-    document.querySelectorAll("[data-cascade-peer-card]").forEach(card => {
-      if (!(card instanceof HTMLElement)) return;
-      const id = card.dataset.cascadePeerCard || "";
-      const ready = card.dataset.cascadePeerReady === "1";
-      const isActive = connected && id === activeId;
-      card.classList.toggle("state-active", isActive);
-      card.classList.toggle("state-ready", !isActive && ready);
-      card.classList.toggle("state-unchecked", !isActive && !ready);
-      const status = card.querySelector("[data-cascade-peer-card-status]");
-      if (status) {
-        status.textContent = isActive ? "Активный" : (ready ? "Готов" : "Выбран");
-        status.classList.toggle("active", isActive || ready);
+    const rows = Array.isArray(data?.channels) ? data.channels : [];
+    if (grid instanceof HTMLElement) {
+      const signature = JSON.stringify(rows.map(row => [row.id, row.title, row.ready, row.active]));
+      if (grid.dataset.signature !== signature) {
+        const cards = rows.map(row => {
+          const card = document.createElement("article");
+          const active = connected && row.id === activeId;
+          const ready = Boolean(row.ready);
+          card.className = "xps2-choice cs-channel " + (active ? "state-active" : ready ? "state-ready" : "state-unchecked");
+          card.dataset.cascadePeerCard = String(row.id);
+          card.dataset.cascadePeerReady = ready ? "1" : "0";
+          const line = document.createElement("span");
+          line.className = "xps2-choice-topline";
+          line.textContent = "ПРИОРИТЕТ";
+          const title = document.createElement("strong");
+          title.textContent = String(row.title || row.id);
+          const desc = document.createElement("p");
+          desc.textContent = active ? "Последний активный канал, сообщённый Gateway A." : ready ? "Gateway A сообщил: канал готов как резервный." : "Выбран Gateway A; ожидается подтверждение готовности.";
+          const status = document.createElement("span");
+          status.className = "xps2-choice-status" + (active || ready ? " active" : "");
+          status.setAttribute("data-cascade-peer-card-status", "");
+          status.textContent = active ? "Активный" : ready ? "Готов" : "Выбран";
+          card.append(line, title, desc, status);
+          return card;
+        });
+        grid.replaceChildren(...cards);
+        grid.dataset.signature = signature;
       }
-    });
+      grid.hidden = rows.length === 0;
+      if (peerMeta) peerMeta.hidden = rows.length === 0;
+      if (peerEmpty) peerEmpty.hidden = rows.length !== 0;
+    }
 
     document.querySelectorAll("[data-cascade-live-channel]").forEach(row => {
       if (!(row instanceof HTMLElement)) return;
@@ -514,6 +539,7 @@
   };
 
   refresh();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   window.setInterval(refresh, 15000);
 })();
 

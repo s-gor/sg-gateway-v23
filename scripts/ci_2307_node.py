@@ -124,6 +124,26 @@ elif command == "disable":
 elif command == "enable":
     check(cascade.enable())
     assert any(r.get("outboundTag") == "cascade4" for r in routing.load_managed_fragment()["routing"]["rules"])
+elif command == "no-heartbeat":
+    import subprocess
+    # Real installed cgroup: one transport, no persistent peer Python process.
+    assert subprocess.run(["systemctl", "is-active", "--quiet", "sg-gateway-cascade.service"]).returncode == 0
+    def resident_sync_processes():
+        matches = []
+        for proc in Path("/proc").iterdir():
+            if not proc.name.isdigit():
+                continue
+            try:
+                cmd = (proc / "cmdline").read_bytes().split(b"\0")
+            except OSError:
+                continue
+            if b"app.cascade.peer_heartbeat" in cmd or b"app.cascade.peer_notify" in cmd:
+                matches.append(proc.name)
+        return matches
+    for _ in range(4):
+        assert not resident_sync_processes(), "persistent Cascade sync process"
+        time.sleep(5)
+    print("No persistent Cascade heartbeat/notify process during active data plane: PASS")
 elif command == "cpu":
     def cpu():
         return list(map(int, Path("/proc/stat").read_text().splitlines()[0].split()[1:]))

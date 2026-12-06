@@ -72,17 +72,19 @@ def test_live_gateway_b_ui_contract():
     main = open("app/main.py", encoding="utf-8").read()
     javascript = open("app/web/static/sg-cascade-v23-02.js", encoding="utf-8").read()
 
-    assert "Gateway A · {{ 'подключён'" in template
+    assert "Gateway A · {{ cascade_peer.status_label }}" in template
     assert "<b>IP A</b>" in template
     assert "<b>Активный канал</b>" in template
     assert "АКТИВЕН" in template
     assert "cs-story-channel.is-active" in css
-    assert "_start_peer_heartbeat()" in sidecar
-    assert "app.cascade.peer_heartbeat" in sidecar
-    assert "HEARTBEAT_INTERVAL_SECONDS = 5.0" in heartbeat
+    assert "_start_peer_heartbeat" not in sidecar
+    assert "app.cascade.peer_heartbeat" not in sidecar
+    assert "while " not in heartbeat
+    assert "peer_notify" in heartbeat
     assert 'request.headers.get("X-Real-IP")' in main
     assert 'request.headers.get("X-Forwarded-For")' in main
     assert '@app.get("/cascade/peer-live")' in main
+    assert '@app.get("/cascade/peer-status")' in main
     assert 'fetch("/cascade/peer-live"' in javascript
     assert 'window.setInterval(refresh, 5000)' in javascript
 

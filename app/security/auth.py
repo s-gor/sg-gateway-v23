@@ -25,6 +25,7 @@ PUBLIC_ENDPOINTS = {
     "sg_device_subscription_v1",
     "cascade_peer_state",
     "cascade_peer_bundle",
+    "cascade_peer_status",
 }
 
 

@@ -73,6 +73,8 @@ from app.cascade.runtime import (
 )
 from app.cascade.peer_state import (
     accept_peer_state as accept_cascade_peer_state,
+    authorized_local_status as authorized_cascade_local_status,
+    refresh_peer_view as refresh_cascade_peer_view,
     fetch_peer_bundle as fetch_cascade_peer_bundle,
     peer_state_overview as cascade_peer_state_overview,
     peer_token_valid as cascade_peer_token_valid,
@@ -890,7 +892,26 @@ def create_app() -> Flask:
 
     @app.get("/cascade/peer-live")
     def cascade_peer_live():
-        return jsonify(cascade_peer_state_overview())
+        # This authenticated panel endpoint is only polled by a visible B page.
+        if cascade_overview().get("role") != "exit":
+            return jsonify(cascade_peer_state_overview())
+        response = jsonify(refresh_cascade_peer_view())
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/cascade/peer-status")
+    def cascade_peer_status():
+        authorization = str(request.headers.get("Authorization") or "")
+        token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+        if not token:
+            return jsonify({"ok": False, "error": "unauthorized"}), 401
+        try:
+            result = authorized_cascade_local_status(cascade_overview(), token)
+        except PermissionError:
+            return jsonify({"ok": False, "error": "unauthorized"}), 401
+        response = jsonify(result)
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     # RUN32_OPTIMIZED: lightweight Gateway A state for UI polling.
     # Keep this endpoint free of template rendering, GeoIP lookup and peer/service
@@ -1046,6 +1067,7 @@ def create_app() -> Flask:
             current = cascade_overview()
             document = fetch_cascade_peer_bundle(current.get("peer_control") or {})
             result = refresh_cascade_from_bundle(document)
+            push_cascade_peer_state(result)
             message = (
                 "Gateway A: список каналов обновлён с Gateway B. "
                 f"Доступно: {len(result.get('available_channels') or [])}/9."
@@ -1125,6 +1147,7 @@ def create_app() -> Flask:
             cascade_state = cascade_overview()
             if cascade_state.get("configured"):
                 remove_cascade()
+                push_cascade_peer_state({**cascade_state, "enabled": False, "active_channel": ""})
             else:
                 clear_cascade_role()
             flash("Роль Cascade сброшена. Выберите роль сервера заново.", "success")
@@ -1148,13 +1171,15 @@ def create_app() -> Flask:
                 for item in raw_priority.replace("\n", ",").split(",")
                 if item.strip()
             ]
+            before = cascade_overview()
             result = set_cascade_mode(
                 str(request.form.get("mode") or "auto"),
                 manual_channel=str(request.form.get("manual_channel") or ""),
                 priority=priority or None,
                 channel_ids=selected or None,
             )
-            push_cascade_peer_state(result)
+            if before.get("updated_at") != result.get("updated_at"):
+                push_cascade_peer_state(result)
             message = "Настройки Cascade сохранены."
             if not result.get("enabled") and not result.get("ready_count"):
                 message += " Проверьте выбранные каналы, затем включите Cascade."
@@ -1229,7 +1254,9 @@ def create_app() -> Flask:
     @app.post("/cascade/remove")
     def cascade_remove():
         try:
+            previous = cascade_overview()
             remove_cascade()
+            push_cascade_peer_state({**previous, "enabled": False, "active_channel": ""})
             flash(
                 "Каскад удалён. Gateway B, bundle и результаты проверок очищены; обычные клиенты не изменены.",
                 "success",

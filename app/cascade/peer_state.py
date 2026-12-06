@@ -1,8 +1,13 @@
 from __future__ import annotations
 
 import hmac
+import http.client
+import ipaddress
 import json
 import os
+import socket
+import ssl
+import threading
 import secrets
 import urllib.error
 import urllib.request
@@ -26,6 +31,8 @@ CHANNEL_TITLES = {
     "naiveproxy": "NaiveProxy",
 }
 SUPPORTED_CHANNEL_IDS = tuple(CHANNEL_TITLES)
+STATUS_PATH = "/cascade/peer-status"
+_STATUS_LOCK = threading.Lock()
 
 
 def _utc_now() -> str:
@@ -131,9 +138,44 @@ def peer_token_valid(bearer_token: str) -> bool:
     return bool(supplied and hmac.compare_digest(supplied, expected))
 
 
-def accept_peer_state(document: object, bearer_token: str, *, remote_address: str = "") -> dict:
-    if not peer_token_valid(bearer_token):
-        raise PermissionError("invalid Cascade peer token")
+def _status_url(value: object) -> str:
+    """Only allow the narrow read-only HTTPS status endpoint."""
+    try:
+        url = _https_peer_url(str(value or ""))
+        parts = urlsplit(url)
+        if parts.path != STATUS_PATH or parts.query or parts.port == 0:
+            return ""
+        return url
+    except (ValueError, TypeError):
+        return ""
+
+
+def _public_peer_ip(value: object) -> str:
+    try:
+        ip = ipaddress.ip_address(str(value or ""))
+        if not ip.is_global or ip.is_multicast or ip.is_reserved or ip.is_loopback:
+            return ""
+        return str(ip)
+    except ValueError:
+        return ""
+
+
+def _status_descriptor() -> str:
+    # Called only for an event, never by the forwarding process.
+    try:
+        from app.security.tls import overview as tls_overview
+        tls = tls_overview()
+        if not tls.get("https_ready"):
+            return ""
+        domain = str(tls.get("domain") or "")
+        port = int(tls.get("public_port") or load_config().public_port)
+        suffix = "" if port == 443 else f":{port}"
+        return _status_url(f"https://{domain}{suffix}{STATUS_PATH}")
+    except Exception:
+        return ""
+
+
+def _normalize_peer_document(document: object, *, remote_address: str = "") -> dict:
     if not isinstance(document, dict):
         raise ValueError("Cascade peer state must be an object")
     selected = _clean_channel_list(document.get("selected_channels"), limit=4)
@@ -156,7 +198,18 @@ def accept_peer_state(document: object, bearer_token: str, *, remote_address: st
         "enabled": bool(document.get("enabled")),
         "reported_at": str(document.get("reported_at") or ""),
         "received_at": _utc_now(),
+        "sync_mode": "event" if document.get("sync_mode") == "event" else "heartbeat",
+        # Never connect back to an address chosen from an unverified JSON field.
+        "status_url": _status_url(document.get("status_url")),
+        "status_ip": _public_peer_ip(remote_address),
     }
+    return payload
+
+
+def accept_peer_state(document: object, bearer_token: str, *, remote_address: str = "") -> dict:
+    if not peer_token_valid(bearer_token):
+        raise PermissionError("invalid Cascade peer token")
+    payload = _normalize_peer_document(document, remote_address=remote_address)
     path = _state_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".tmp-{uuid.uuid4().hex}")
@@ -166,13 +219,16 @@ def accept_peer_state(document: object, bearer_token: str, *, remote_address: st
     return payload
 
 
-def peer_state_overview(*, live_ttl_seconds: int = 45) -> dict:
+def _read_peer_snapshot() -> dict:
     try:
         payload = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError, json.JSONDecodeError):
         payload = {}
-    if not isinstance(payload, dict):
-        payload = {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def _peer_view(payload: dict, *, live_ttl_seconds: int = 45,
+               verified: bool = False, verification_failed: bool = False) -> dict:
     selected = _clean_channel_list(payload.get("selected_channels"), limit=4)
     by_id = CHANNEL_TITLES
     active = str(payload.get("active_channel") or "")
@@ -182,7 +238,7 @@ def peer_state_overview(*, live_ttl_seconds: int = 45) -> dict:
             "id": channel_id,
             "title": by_id.get(channel_id, channel_id),
             "rank": index + 1,
-            "active": channel_id == active,
+            "active": bool(payload.get("enabled")) and channel_id == active,
             "ready": channel_id in ready,
         }
         for index, channel_id in enumerate(selected)
@@ -197,15 +253,30 @@ def peer_state_overview(*, live_ttl_seconds: int = 45) -> dict:
             age_seconds = max(0, int((datetime.now(timezone.utc) - received).total_seconds()))
         except ValueError:
             age_seconds = None
-    live = bool(
-        selected
-        and payload.get("enabled")
-        and active in selected
-        and age_seconds is not None
-        and age_seconds <= max(1, int(live_ttl_seconds))
+    event_mode = payload.get("sync_mode") == "event"
+    reported_enabled = bool(selected and payload.get("enabled") and active in selected)
+    # A recorded event is not a continuous liveness assertion. Legacy A still
+    # uses its original heartbeat expiry; event A never expires by age alone.
+    live = reported_enabled and (
+        event_mode or (age_seconds is not None and age_seconds <= max(1, int(live_ttl_seconds)))
     )
+    if verification_failed:
+        status_label = "статус не подтверждён"
+    elif verified:
+        status_label = "включён · проверен" if live else "выключен · проверен"
+    elif event_mode:
+        status_label = "включён · последний статус" if live else "выключен · последний статус"
+    else:
+        status_label = "подключён" if live else ("нет связи" if selected else "ожидание")
+    for row in rows:
+        row["active"] = bool(live and row["id"] == active)
     return {
         "connected": live,
+        "verified": verified,
+        "event_mode": event_mode,
+        "status_label": status_label,
+        "active_label": "Последний активный" if event_mode and not verified else "Активный",
+        "age_label": "Проверка статуса" if verified else "Последнее сообщение",
         "state_received": bool(selected),
         "gateway_a": str(payload.get("gateway_a") or "Gateway A"),
         "gateway_a_address": str(payload.get("gateway_a_address") or ""),
@@ -220,6 +291,111 @@ def peer_state_overview(*, live_ttl_seconds: int = 45) -> dict:
     }
 
 
+def peer_state_overview(*, live_ttl_seconds: int = 45) -> dict:
+    return _peer_view(_read_peer_snapshot(), live_ttl_seconds=live_ttl_seconds)
+
+
+def _fetch_status_at_peer(url: str, address: str, token: str, *, timeout: float = 3.0) -> dict:
+    """Connect only to the observed public IP; verify the advertised HTTPS hostname.
+    No DNS redirection, proxy environment, redirect following or unbounded response.
+    """
+    parts = urlsplit(_status_url(url))
+    ip = _public_peer_ip(address)
+    if not parts.hostname or not ip:
+        raise ValueError("Invalid Cascade status endpoint")
+    conn = http.client.HTTPSConnection(parts.hostname, parts.port or 443,
+                                       timeout=timeout, context=ssl.create_default_context())
+    # HTTPSConnection still uses the original hostname for TLS SNI and verification.
+    conn._create_connection = lambda _address, *args, **kwargs: socket.create_connection(
+        (ip, parts.port or 443), *args, **kwargs)
+    try:
+        conn.request("GET", STATUS_PATH, headers={
+            "Authorization": f"Bearer {token}", "Accept": "application/json",
+            "Connection": "close", "User-Agent": "SG-Gateway-Cascade/23.07",
+        })
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError("Gateway A status is unavailable")
+        raw = response.read(32769)
+        if len(raw) > 32768:
+            raise ValueError("Gateway A status is too large")
+        result = json.loads(raw)
+        if not isinstance(result, dict):
+            raise ValueError("Invalid Gateway A status")
+        return result
+    finally:
+        conn.close()
+
+
+def refresh_peer_view() -> dict:
+    """Only called by the authenticated Gateway B page while it is visible."""
+    snapshot = _read_peer_snapshot()
+    if snapshot.get("sync_mode") != "event":
+        return _peer_view(snapshot)
+    url = _status_url(snapshot.get("status_url"))
+    address = _public_peer_ip(snapshot.get("status_ip"))
+    if not url or not address:
+        return _peer_view(snapshot)
+    if not _STATUS_LOCK.acquire(blocking=False):
+        return _peer_view(snapshot)
+    try:
+        document = _fetch_status_at_peer(url, address, ensure_peer_token())
+        if document.get("sync_mode") != "event":
+            raise ValueError("Unexpected status format")
+        current = _normalize_peer_document(document, remote_address=address)
+        # No writes or polling daemon. A newer event is authoritative.
+        latest = _read_peer_snapshot()
+        if latest.get("received_at") != snapshot.get("received_at"):
+            return _peer_view(latest)
+        return _peer_view(current, verified=True)
+    except (OSError, ValueError, http.client.HTTPException):
+        return _peer_view(_read_peer_snapshot(), verification_failed=True)
+    finally:
+        _STATUS_LOCK.release()
+
+
+def local_status_document(cascade_state: dict) -> dict:
+    selected = _clean_channel_list(cascade_state.get("selected_channels"), limit=4)
+    channels = cascade_state.get("channels") if isinstance(cascade_state.get("channels"), list) else []
+    ready = [str(item.get("id")) for item in channels if isinstance(item, dict) and item.get("ready")]
+    config = load_config()
+    from app.config import _runtime_env_value
+    return {
+        "gateway_a": str(os.getenv("SG_GATEWAY_SERVER_NAME") or _runtime_env_value("SG_GATEWAY_SERVER_NAME") or config.server_name or "Gateway A"),
+        "gateway_a_address": str(config.public_address or _runtime_env_value("SG_GATEWAY_PUBLIC_ADDRESS") or ""),
+        "selected_channels": selected,
+        "priority": list(cascade_state.get("priority") or selected),
+        "active_channel": str(cascade_state.get("active_channel") or "") if cascade_state.get("enabled") else "",
+        "ready_channels": ready,
+        "enabled": bool(cascade_state.get("enabled")),
+        "reported_at": _utc_now(),
+        "sync_mode": "event",
+    }
+
+
+def authorized_local_status(cascade_state: dict, bearer_token: str) -> dict:
+    control = cascade_state.get("peer_control")
+    expected = str(control.get("token") or "") if isinstance(control, dict) else ""
+    if (cascade_state.get("role") != "client" or not expected or not bearer_token
+            or not hmac.compare_digest(expected, bearer_token)):
+        raise PermissionError("invalid Cascade status token")
+    document = local_status_document(cascade_state)
+    # Verify the local service, not just the saved enable flag. No data probe.
+    if document["enabled"]:
+        import subprocess
+        try:
+            active = subprocess.run(
+                ["systemctl", "is-active", "--quiet", "sg-gateway-cascade.service"],
+                capture_output=True, timeout=2, check=False,
+            ).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            active = False
+        if not active:
+            document["enabled"] = False
+            document["active_channel"] = ""
+    return document
+
+
 def push_peer_state(cascade_state: dict, *, timeout: float = 3.0) -> dict:
     control = cascade_state.get("peer_control") if isinstance(cascade_state, dict) else None
     if not isinstance(control, dict):
@@ -232,20 +408,9 @@ def push_peer_state(cascade_state: dict, *, timeout: float = 3.0) -> dict:
         url = _https_peer_url(url)
     except ValueError as exc:
         return {"ok": False, "message": str(exc)}
-    selected = _clean_channel_list(cascade_state.get("selected_channels"), limit=4)
-    channels = cascade_state.get("channels") if isinstance(cascade_state.get("channels"), list) else []
-    ready = [str(item.get("id")) for item in channels if isinstance(item, dict) and item.get("ready")]
-    config = load_config()
-    body = json.dumps({
-        "gateway_a": str(config.server_name or "Gateway A"),
-        "gateway_a_address": str(config.public_address or ""),
-        "selected_channels": selected,
-        "priority": list(cascade_state.get("priority") or selected),
-        "active_channel": str(cascade_state.get("active_channel") or ""),
-        "ready_channels": ready,
-        "enabled": bool(cascade_state.get("enabled")),
-        "reported_at": _utc_now(),
-    }, ensure_ascii=False).encode("utf-8")
+    document = local_status_document(cascade_state)
+    document["status_url"] = _status_descriptor()
+    body = json.dumps(document, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
         url, data=body, method="POST",
         headers={
