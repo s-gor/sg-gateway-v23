@@ -256,7 +256,7 @@ jobs:
           print("Persistent client identity: PASS")
           PY
           sudo systemctl show sg-gateway.service sg-hostd.service xray.service sg-gateway-awg31.service -p ActiveState -p NRestarts
-      - name: Recover stopped Mihomo during in-place reinstall
+      - name: In-place reinstall with disabled Reality TCP and stopped Mihomo
         run: |
           set -Eeuo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
@@ -264,6 +264,29 @@ jobs:
           run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
           test -n "$run"
           before="$(sudo sha256sum /etc/mihomo/config.yaml)"
+          sudo /opt/sg-gateway/.venv/bin/python - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          for line in Path("/etc/sg-gateway/sg-gateway.env").read_text().splitlines():
+              if line and not line.startswith("#") and "=" in line:
+                  key, value = line.split("=", 1)
+                  os.environ[key] = value.strip().strip('"')
+          sys.path[:0] = ["/opt/sg-gateway", "/opt/sg-gateway/hostd"]
+          os.chdir("/opt/sg-gateway")
+          from app.connections.settings import get_connection_settings, update_connection_settings
+          from sg_hostd.client_runtime import apply_xray_runtime
+          settings = get_connection_settings("xray")
+          cfg = dict(settings.config)
+          cfg["reality_tcp_enabled"] = False
+          cfg["xhttp_reality_enabled"] = True
+          update_connection_settings("xray", settings.host, settings.port, cfg)
+          result = apply_xray_runtime(force_profiles=True)
+          assert result["ok"], "could not apply disabled Reality TCP in disposable VM"
+          inbounds = json.loads(Path("/usr/local/etc/xray/config.json").read_text())["inbounds"]
+          assert not any(i.get("tag") == "sg-vless-reality-tcp" for i in inbounds)
+          assert any(i.get("tag") == "sg-vless-xhttp-reality" for i in inbounds), "XHTTP Reality must remain active"
+          print("Prepared update with Reality TCP disabled and XHTTP Reality active")
+          PY
           sudo systemctl disable --now mihomo.service
           pw="$(mktemp)"
           trap 'rm -f "$pw"' EXIT
@@ -275,6 +298,19 @@ jobs:
           sudo systemctl is-enabled --quiet mihomo.service
           test "$(sudo sha256sum /etc/mihomo/config.yaml)" = "$before"
           echo "Mihomo inactive-update regression: PASS"
+          sudo python3 - <<'PY'
+          import json, sqlite3
+          from pathlib import Path
+          with sqlite3.connect("/var/lib/sg-gateway/sg-gateway.sqlite") as db:
+              cfg = json.loads(db.execute("SELECT config_json FROM connection_settings WHERE engine='xray'").fetchone()[0])
+          assert cfg["reality_tcp_enabled"] is False
+          assert cfg["xhttp_reality_enabled"] is True
+          tags = {i.get("tag") for i in json.loads(Path("/usr/local/etc/xray/config.json").read_text())["inbounds"]}
+          assert "sg-vless-reality-tcp" not in tags and "sg-vless-xhttp-reality" in tags
+          PY
+          sudo systemctl is-active --quiet xray.service
+          curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          echo "Disabled Reality TCP in-place update regression: PASS"
       - name: Uninstall and reinstall exact RUN on same disposable machine
         run: |
           set -Eeuo pipefail

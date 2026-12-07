@@ -90,7 +90,12 @@ elif command == "import":
     routing.apply_full_config(routing.build_full_config())
     print("Gateway A: persisted cascade4 Routing applied")
 elif command == "split-routing":
+    import ipaddress
     from app.routing import templates
+    domain = sys.argv[2]
+    assert domain == "example.com", "unexpected split test domain"
+    networks = [str(ipaddress.IPv4Network(item + "/32")) for item in sys.argv[3:]]
+    assert networks and all(ipaddress.IPv4Network(item).is_global for item in networks)
     candidate = templates.stage_smart_routing({
         "preset": "custom",
         "russia_scope": "none",
@@ -98,13 +103,13 @@ elif command == "split-routing":
         "blocked_action": "cascade4",
         "ads_action": "cascade4",
         "default_action": "cascade4",
-        "custom_direct4_domains": "full:ru-route.test",
-        "custom_direct4_ips": "10.77.31.22/32",
+        "custom_direct4_domains": "full:" + domain,
+        "custom_direct4_ips": "\n".join(networks),
     })
     assert candidate["ready"], candidate["message"]
     rules = candidate["managed_fragment"]["routing"]["rules"]
-    assert any(r.get("domain") == ["full:ru-route.test"] and "ip" not in r and r["outboundTag"] == "direct4" for r in rules), rules
-    assert any(r.get("ip") == ["10.77.31.22/32"] and "domain" not in r and r["outboundTag"] == "direct4" for r in rules), rules
+    assert any(r.get("domain") == ["full:" + domain] and "ip" not in r and r["outboundTag"] == "direct4" for r in rules), rules
+    assert any(set(r.get("ip") or []) == set(networks) and "domain" not in r and r["outboundTag"] == "direct4" for r in rules), rules
     templates.root_apply_candidate()
     live = json.loads(routing.xray_config_path().read_text())["routing"]
     assert live["domainStrategy"] == "IPOnDemand"

@@ -150,45 +150,54 @@ probe "$A" "$B" direct
 node "$A" import
 node "$A" save-transaction
 probe "$B" "$A" save_transaction
-# Deterministic destination on the host bridge. Each address represents a
-# separate routing case; the origin returns the actual source VM address.
-for addr in 21 22 23; do sudo ip address add "10.77.31.$addr/32" dev "$BR"; done
-cat > "$LAB/split-origin.py" <<'PYORIGIN'
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        body = self.client_address[0].encode()
-        self.send_response(200)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-ThreadingHTTPServer(("0.0.0.0", 19191), Handler).serve_forever()
-PYORIGIN
-python3 "$LAB/split-origin.py" > "$LAB/origin.log" 2>&1 &
-echo "$!" > "$LAB/origin.pid"
-for ip in "$A" "$B"; do
-  remote "$ip" "printf '10.77.31.21 ru-route.test\n10.77.31.22 ip-route.test\n' | sudo tee -a /etc/hosts >/dev/null"
-done
-node "$A" split-routing
-sleep 5
-split_probe() {
-  local host="$1" want="$2" native shared
-  native="$(curl --noproxy '' --proxy socks5h://127.0.0.1:19090 --fail --silent --show-error --max-time 15 "http://$host:19191/")"
-  shared="$(remote "$A" "curl --noproxy '' --proxy socks5h://127.0.0.1:10492 --fail --silent --show-error --max-time 15 'http://$host:19191/'")"
-  [[ "$native" == "$want" && "$shared" == "$want" ]] || {
-    echo "Routing mismatch $host expected=$want native=$native shared=$shared"; exit 1;
-  }
-  echo "Split routing $host: native and shared egress $want PASS"
+# Use public HTTPS destinations instead of private .test targets, which can
+# be rejected by Xray's native private-address safety policy.
+# Resolve on the runner AND both guests to cover DNS answer differences.
+origin_ips(){
+  local name="$1"
+  { getent ahostsv4 "$name"; remote "$A" "getent ahostsv4 '$name'"; remote "$B" "getent ahostsv4 '$name'"; } | awk '$2=="STREAM"{print $1}' | sort -u
 }
-split_probe ru-route.test "$A"
-split_probe 10.77.31.22 "$A"
-split_probe ip-route.test "$A"
-split_probe 10.77.31.23 "$B"
-# A Cascade switch must not undo the configured split policy.
+mapfile -t domain_ips < <(origin_ips example.com)
+mapfile -t ip_ips < <(origin_ips api4.ipify.org)
+mapfile -t cascade_ips < <(origin_ips www.iana.org)
+(( ${#domain_ips[@]} > 0 && ${#ip_ips[@]} > 0 && ${#cascade_ips[@]} > 0 ))
+# Fail explicitly if the three origin sets overlap; no ambiguous attribution.
+for item in "${domain_ips[@]}" "${cascade_ips[@]}"; do
+  for ip in "${ip_ips[@]}"; do [[ "$item" != "$ip" ]] || { echo "Split origins overlap"; exit 1; }; done
+done
+node "$A" split-routing example.com "${ip_ips[@]}"
+sleep 5
+split_probe(){
+  local name="$1" want="$2" other="$3" mode="$4" label="$5"; shift 5
+  local ip filter="" trace="$LAB/$label.pcap"
+  for ip in "$@"; do filter="${filter:+$filter or }dst host $ip"; done
+  sudo timeout --signal=INT 22 tcpdump -ni "$BR" -s 96 -U -w "$trace" "tcp and dst port 443 and ($filter) and (src host $A or src host $B)" >/dev/null 2>&1 &
+  local cap=$!
+  sleep 2
+  if [[ "$mode" == literal ]]; then
+    # Send the real public IP through SOCKS and retain TLS hostname verification.
+    curl --noproxy '' --proxy socks5://127.0.0.1:19090 --resolve "$name:443:$1" --fail --silent --show-error --max-time 15 "https://$name/" -o /dev/null
+    remote "$A" "curl --noproxy '' --proxy socks5://127.0.0.1:10492 --resolve '$name:443:$1' --fail --silent --show-error --max-time 15 'https://$name/' -o /dev/null"
+  else
+    curl --noproxy '' --proxy socks5h://127.0.0.1:19090 --fail --silent --show-error --max-time 15 "https://$name/" -o /dev/null
+    remote "$A" "curl --noproxy '' --proxy socks5h://127.0.0.1:10492 --fail --silent --show-error --max-time 15 'https://$name/' -o /dev/null"
+  fi
+  wait "$cap" || test "$?" -eq 124
+  local packets
+  packets="$(sudo tcpdump -nnr "$trace" 2>/dev/null)"
+  grep -F "$want." <<<"$packets" >/dev/null
+  if grep -F "$other." <<<"$packets" >/dev/null; then echo "$label leaked through wrong VM"; exit 1; fi
+  echo "Split routing $label: native/shared egress $want PASS"
+}
+split_probe example.com "$A" "$B" domain domain_direct "${domain_ips[@]}"
+split_probe api4.ipify.org "$A" "$B" literal literal_direct "${ip_ips[@]}"
+split_probe api4.ipify.org "$A" "$B" domain resolved_direct "${ip_ips[@]}"
+split_probe www.iana.org "$B" "$A" domain other_cascade "${cascade_ips[@]}"
+# Switching the selected transport must not overwrite the user policy.
 node "$A" mode reality_tcp
 sleep 5
-split_probe ru-route.test "$A"
-split_probe 10.77.31.23 "$B"
+split_probe example.com "$A" "$B" domain domain_after_switch "${domain_ips[@]}"
+split_probe www.iana.org "$B" "$A" domain cascade_after_switch "${cascade_ips[@]}"
 node "$A" restore-cascade-policy
 for channel in reality_tcp xhttp_reality awg31 mieru; do
   node "$A" mode "$channel"
