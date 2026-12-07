@@ -20,6 +20,8 @@ from app.routing.runtime import (
     build_full_config,
     build_managed_outbounds,
     managed_routing_path,
+    policy_domain_strategy,
+    split_policy_rule,
     restart_xray,
     routing_capabilities,
     sanitize_managed_fragment,
@@ -344,7 +346,9 @@ def preview_template(template_id: str, mode: str = "replace_managed") -> dict:
         item for item in rules if item["required"] and not item["enabled"]
     ]
     enabled_rules = [
-        item["xray_rule"] for item in rules if item["enabled"] and item["xray_rule"]
+        compiled
+        for item in rules if item["enabled"] and item["xray_rule"]
+        for compiled in split_policy_rule(item["xray_rule"])
     ]
     if not enabled_rules:
         ready = False
@@ -368,7 +372,7 @@ def preview_template(template_id: str, mode: str = "replace_managed") -> dict:
         "rules": rules,
         "managed_fragment": {
             "routing": {
-                "domainStrategy": "IPIfNonMatch",
+                "domainStrategy": policy_domain_strategy(enabled_rules),
                 "rules": enabled_rules,
             }
         },
@@ -1016,9 +1020,9 @@ def _smart_build(state: dict) -> dict:
     optional_missing = [item for item in missing if not item.get("required", True)]
     ready = not required_missing
     enabled_rules = [
-        item["xray_rule"]
-        for item in rules
-        if item["enabled"] and item["xray_rule"]
+        compiled
+        for item in rules if item["enabled"] and item["xray_rule"]
+        for compiled in split_policy_rule(item["xray_rule"])
     ]
     if not ready:
         note = "Обязательный выход или категория сейчас недоступны"
@@ -1043,7 +1047,7 @@ def _smart_build(state: dict) -> dict:
         "smart": state,
         "rules": rules,
         "managed_fragment": {
-            "routing": {"domainStrategy": "IPIfNonMatch", "rules": enabled_rules}
+            "routing": {"domainStrategy": policy_domain_strategy(enabled_rules), "rules": enabled_rules}
         },
     }
 

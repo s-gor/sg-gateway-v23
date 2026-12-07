@@ -89,6 +89,32 @@ elif command == "import":
     routing.atomic_write_json(routing.managed_routing_path(), fragment, 0o600)
     routing.apply_full_config(routing.build_full_config())
     print("Gateway A: persisted cascade4 Routing applied")
+elif command == "split-routing":
+    from app.routing import templates
+    candidate = templates.stage_smart_routing({
+        "preset": "custom",
+        "russia_scope": "none",
+        "local_action": "cascade4",
+        "blocked_action": "cascade4",
+        "ads_action": "cascade4",
+        "default_action": "cascade4",
+        "custom_direct4_domains": "full:ru-route.test",
+        "custom_direct4_ips": "10.77.31.22/32",
+    })
+    assert candidate["ready"], candidate["message"]
+    rules = candidate["managed_fragment"]["routing"]["rules"]
+    assert any(r.get("domain") == ["full:ru-route.test"] and "ip" not in r and r["outboundTag"] == "direct4" for r in rules), rules
+    assert any(r.get("ip") == ["10.77.31.22/32"] and "domain" not in r and r["outboundTag"] == "direct4" for r in rules), rules
+    templates.root_apply_candidate()
+    live = json.loads(routing.xray_config_path().read_text())["routing"]
+    assert live["domainStrategy"] == "IPOnDemand"
+    assert live["rules"][0]["outboundTag"] == "direct4", live
+    print("Real smart policy checked and applied: PASS")
+elif command == "restore-cascade-policy":
+    fragment = {"routing":{"domainStrategy":"IPIfNonMatch","rules":[
+        {"type":"field","network":"tcp,udp","outboundTag":"cascade4"}]}}
+    routing.atomic_write_json(routing.managed_routing_path(), fragment, 0o600)
+    routing.apply_full_config(routing.build_full_config())
 elif command == "mode":
     selected = sys.argv[2]
     check(cascade.set_mode("manual", manual_channel=selected), active=selected)

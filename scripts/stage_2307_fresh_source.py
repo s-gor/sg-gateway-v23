@@ -270,7 +270,7 @@ edit("tests/test_update_02207_quiet_output.py",'assert "curl -fsSL --retry 3 --c
 edit("tests/test_sg_gateway_02208_xmux_xray2699.py","d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0","b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82")
 edit("tests/test_sg_gateway_v22_xray_2699_contract.py",r"XRAY_VERSION=v26\.9\.30-sg1$",r"XRAY_VERSION=v26\.11\.9$")
 edit("tests/test_2301_repository_identity.py",'== "0.1.0-023.05"','== "0.1.0-023.07"')
-edit("tests/test_2301_repository_identity.py",'== "STABLE-02301"','== "SOURCE-2307-261206-CANDIDATE15"')
+edit("tests/test_2301_repository_identity.py",'== "STABLE-02301"','== "SOURCE-2307-261207-CANDIDATE16"')
 edit("tests/test_2303_xray_26930_sg1_contract.py","d341354604dbbe8a3cb2c54ce024a3d7ae4c25976141697198113207837938a0","b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82")
 edit("tests/test_2303_xray_26930_sg1_contract.py",'BUILD_MARKER = "v26.9.30-sg1-reality-compat"','BUILD_MARKER = "official-v26.11.9"\nBINARY_SHA256 = "e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d"')
 edit("tests/test_2303_xray_26930_sg1_contract.py",'assert "Xray 26.9.30" in result.stdout\n    assert BUILD_MARKER in result.stdout','assert "Xray 26.11.9" in result.stdout\n    assert hashlib.sha256(binary.read_bytes()).hexdigest() == BINARY_SHA256\n    assert "sg1-reality-compat" not in result.stdout')
@@ -294,6 +294,7 @@ edit("tests/test_preview31_xray_updates.py","Закреплено SG1","Закр
 # bounded heartbeat and clean disabled exit. Routing is unchanged.
 for old,new in (
     # Probe-only change: bounded retry, genuine public IP/family verification and no NO_PROXY bypass.
+    ("12e02562982bcbb6ddadb5098362f15e7b215308","86fbb2be67d18e07f328ba7700f142db93aa2212"),
     ("f640142c902291ba9a07880b6e774ae863f85b87","90b3ebaa0c53531a6d21572d527a03874a234ffb"),
     ("dc0dc7358e2f7e02021b6c430493541370c9b612","a5f203eb0f9b25f1a47d2f7138bce640eb68c70a"),
     ("8868768d2a53391ad7ada18576fad2fdb959b91d","3f21bfef4f78066d1b63bf527d64aa9b7bbc6500"),
@@ -301,6 +302,9 @@ for old,new in (
     ("ddbe3ab24db3f73b7b91c9de188703242609e685","24a1ce216105ea03a79aa526c3e048d9f3ed77ca"),
 ):
     edit("tests/test_2303_run25_cascade_freeze_guard.py",old,new)
+# Reviewed Routing policy fixes, preserving all other module identities.
+edit("tests/test_2307_fix2_routing_source.py","12e02562982bcbb6ddadb5098362f15e7b215308","86fbb2be67d18e07f328ba7700f142db93aa2212")
+edit("tests/test_2307_fix2_routing_source.py","d671102c9af687fe17cdd045a92533d612fc2122","7f4ecc64545090b9be6888be2507420214602c47")
 # main.py diff is limited to cheap CPU polling and confirmed activation logging.
 edit("tests/test_run32a_cascade_freeze_guard.py","f62e30ac3a3e6e8027e3b4c512562873a7103c41","bfbdf0dd117e55729ef5f7052ca5582fda35d2c9")
 # Explicitly reviewed runtime diagnostics and readiness UI changes.
@@ -320,7 +324,7 @@ edit("tests/test_sg_gateway_021_xray_config_permission_fix.py",'''assert 'chmod 
 p=root/"release-manifest.json"
 j=json.loads(p.read_text())
 j["version"]="0.1.0-023.07"
-j["build"]="SOURCE-2307-261206-CANDIDATE15"
+j["build"]="SOURCE-2307-261207-CANDIDATE16"
 j["status"]="fresh source candidate; two-host runtime acceptance pending"
 j["xray"].update({"required_version":"v26.11.9","minimum_version":"v26.11.9","vendor_build":"official-v26.11.9","upstream_tag":"v26.11.9","reality_x25519_legacy_compat":"not yet verified"})
 j["xray"].pop("reality_module",None)
@@ -338,7 +342,7 @@ assert all((root/path).is_file() for path in awg["production_files"])
 
 j["2307_engine_candidates"]={"mieru":"3.40.0 (embedded standalone archive; legacy Mihomo adapter retained)","hysteria":"2.14.0 (embedded standalone binary; legacy Xray adapter retained)","naive":"154.0.8037.49-5 client; Caddy server retained","awg_go_sha256":go_sha,"awg_tools_sha256":tools_sha}
 p.write_text(json.dumps(j,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
-(root/"BUILD-ID").write_text("SOURCE-2307-261206-CANDIDATE15\n")
+(root/"BUILD-ID").write_text("SOURCE-2307-261207-CANDIDATE16\n")
 (root/"2307-BUILD-PROVENANCE.json").write_text(json.dumps({
     "base_commit":"9944db9891b3581434668eb7a3b29cbf22ed2fe0",
     "build_recipe_commit":os.environ["GITHUB_SHA"],

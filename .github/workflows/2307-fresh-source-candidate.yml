@@ -2,7 +2,7 @@ name: SG-Gateway 23.07 fresh source candidate (no publication)
 
 on:
   push:
-    branches: [build/2307-autonomous-20261205, fix/2307-cascade-save-20261206, fix/2307-cascade-event-20261206]
+    branches: [build/2307-autonomous-20261205, fix/2307-cascade-save-20261206, fix/2307-cascade-event-20261206, fix/2307-routing-policy-20261207]
   workflow_dispatch:
 
 permissions:
@@ -82,7 +82,7 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE15.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE16.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4
@@ -132,6 +132,7 @@ jobs:
           "$PY312" -m pytest -q \
             tests/test_2307_cascade_save_transaction.py \
             tests/test_2307_cascade_event_sync.py \
+            tests/test_2307_routing_policy.py \
             tests/test_2307_cascade_https_security.py \
             tests/test_2307_engine_bundle.py \
             tests/test_2307_engine_staging.py \

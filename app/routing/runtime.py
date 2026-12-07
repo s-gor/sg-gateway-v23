@@ -216,6 +216,35 @@ def default_routing() -> dict:
     return {"routing": {"domainStrategy": "AsIs", "rules": []}}
 
 
+def split_policy_rule(rule: dict) -> list[dict]:
+    """The panel's domain and IP lists are alternatives, not an Xray AND."""
+    if rule.get("domain") and rule.get("ip"):
+        domain_rule = {key: value for key, value in rule.items() if key != "ip"}
+        ip_rule = {key: value for key, value in rule.items() if key != "domain"}
+        return [domain_rule, ip_rule]
+    return [dict(rule)]
+
+
+def policy_domain_strategy(rules: list[dict], fallback: str = "IPIfNonMatch") -> str:
+    # IPIfNonMatch only resolves after NO rule matches. A terminal catch-all
+    # otherwise wins before GeoIP can be evaluated for a domain destination.
+    if fallback == "IPIfNonMatch" and any(rule.get("ip") for rule in rules):
+        return "IPOnDemand"
+    return fallback
+
+
+def _repair_legacy_geo_rule(rule: dict) -> list[dict]:
+    # Only migrate the exact known panel-generated GeoSite/GeoIP pairs.
+    # Preserve arbitrary user-authored compound Xray conditions.
+    keys = set(rule)
+    if keys <= {"type", "outboundTag", "domain", "ip"} and (
+        (rule.get("domain") == ["geosite:category-ru"] and rule.get("ip") == ["geoip:ru"])
+        or (rule.get("domain") == ["geosite:private"] and rule.get("ip") == ["geoip:private"])
+    ):
+        return split_policy_rule(rule)
+    return [rule]
+
+
 def sanitize_managed_fragment(fragment: dict | None) -> dict:
     if not isinstance(fragment, dict):
         return default_routing()
@@ -247,13 +276,12 @@ def sanitize_managed_fragment(fragment: dict | None) -> dict:
         item = dict(raw)
         item["type"] = "field"
         item["outboundTag"] = tag
-        cleaned.append(item)
+        cleaned.extend(_repair_legacy_geo_rule(item))
 
     result = {
         "routing": {
-            "domainStrategy": str(
-                routing.get("domainStrategy")
-                or ("IPIfNonMatch" if cleaned else "AsIs")
+            "domainStrategy": policy_domain_strategy(
+                cleaned, str(routing.get("domainStrategy") or ("IPIfNonMatch" if cleaned else "AsIs"))
             ),
             "rules": cleaned,
         }
@@ -498,18 +526,12 @@ def build_full_config(
         caps = routing_capabilities()
     except Exception:
         caps = {}
-    # AnyTLS/TUIC/Mihomo enter Xray through sg-shared-routing-in. When
-    # Cascade is enabled they must follow the same Gateway B egress instead
-    # of falling through to Xray's first (direct) outbound.
-    if caps.get("cascade4"):
-        rules = [
-            rule for rule in rules
-            if not (
-                isinstance(rule, dict)
-                and SHARED_ROUTING_INBOUND_TAG in (rule.get("inboundTag") or [])
-            )
-        ]
-        rules.insert(0, {
+    # Every ingress must honor the configured policy in its original order.
+    # Retain the historical shared-ingress Cascade fallback ONLY when there
+    # is no managed policy at all. Never insert an overriding catch-all or
+    # delete a user's inbound-scoped rule when Routing is configured.
+    if not rules and caps.get("cascade4"):
+        rules.append({
             "type": "field",
             "inboundTag": [SHARED_ROUTING_INBOUND_TAG],
             "outboundTag": "cascade4",
