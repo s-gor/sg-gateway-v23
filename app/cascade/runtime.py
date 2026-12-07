@@ -377,6 +377,7 @@ def refresh_from_bundle(document: object) -> dict:
     if str(payload.get("role") or "").strip().lower() != "client":
         raise CascadeError("Обновление каналов доступно только на Gateway A")
 
+    before = _clone(payload)
     previous = _channel_map(payload)
     rows = {str(item["id"]): dict(item) for item in parsed["channels"]}
     channels: dict[str, dict] = {}
@@ -432,13 +433,39 @@ def refresh_from_bundle(document: object) -> dict:
     payload["peer_address"] = str(parsed.get("exit_address") or payload.get("peer_address") or "")
     payload["peer_country_code"] = str(parsed.get("exit_country_code") or payload.get("peer_country_code") or "unknown")
     payload["peer_control"] = dict(parsed.get("peer_control") or payload.get("peer_control") or {})
-    payload["updated_at"] = _utc_now()
-    _atomic_write_json(state_path(), payload, 0o600)
-    return overview()
+    return _apply_selection_state(before, payload)
+
+
+def _update_active_families(payload: dict) -> None:
+    """Only the running channel can provide an address family.
+
+    Bundle probes always test both families. Routing remains explicitly
+    configured by the administrator; detecting IPv6 does not select it.
+    Legacy snapshots without per-family probes retain IPv4 only until retest.
+    """
+    channels = _channel_map(payload)
+    if not channels:
+        return
+    active = channels.get(str(payload.get("active_channel") or ""))
+    if not isinstance(active, dict) or not active.get("ready"):
+        payload["families"] = {"ipv4": False, "ipv6": False}
+        return
+    tests = active.get("last_test") or {}
+    if not any(isinstance(tests.get(key), dict) for key in ("ipv4", "ipv6")):
+        old = payload.get("families") or {}
+        # Older state has no family evidence. Never infer IPv6 from it.
+        if old.get("ipv6"):
+            payload["families"] = {"ipv4": bool(old.get("ipv4")), "ipv6": False}
+        return
+    payload["families"] = {
+        key: bool(isinstance(tests.get(key), dict) and tests[key].get("ok"))
+        for key in ("ipv4", "ipv6")
+    }
 
 
 def _apply_selection_state(previous: dict, payload: dict) -> dict:
     """Commit once, apply only necessary changes, roll back on failure."""
+    _update_active_families(payload)
     if payload == previous:
         return overview()
     was_enabled = bool(previous.get("enabled"))
@@ -567,13 +594,11 @@ def test_all_channels(*, timeout: int = 25) -> dict:
             item["status"] = "error"
     ready_items = [channels[key] for key in selected_ids
                    if isinstance(channels.get(key), dict) and channels[key].get("ready")]
-    requested = payload.get("requested_families")
-    requested = requested if isinstance(requested, dict) else {"ipv4": True, "ipv6": False}
-    payload["families"] = {
-        "ipv4": bool(requested.get("ipv4")) and any(bool((item.get("last_test") or {}).get("ipv4", {}).get("ok")) for item in ready_items),
-        "ipv6": bool(requested.get("ipv6")) and any(bool((item.get("last_test") or {}).get("ipv6", {}).get("ok")) for item in ready_items),
-    }
+    # The bundle form historically omitted ipv6_ready. Both families are
+    # actually probed; capability must reflect the active channel, not that form.
+    payload["requested_families"] = {"ipv4": True, "ipv6": True}
     payload["active_channel"] = _choose_active_channel(payload)
+    _update_active_families(payload)
     payload["last_test"] = {
         "ok": bool(ready_items),
         "ready_count": len(ready_items),
@@ -630,6 +655,7 @@ def enable() -> dict:
         if not active:
             raise CascadeError("Нет готового канала, который можно сделать активным")
         payload["active_channel"] = active
+        _update_active_families(payload)
     else:
         if not payload or payload.get("outbound") is None:
             raise CascadeError("Каскад ещё не настроен")

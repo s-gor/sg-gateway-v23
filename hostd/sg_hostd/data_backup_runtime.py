@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import socket
 import sqlite3
 import tarfile
 import tempfile
@@ -97,9 +99,25 @@ def _work_dir() -> Path:
     return root
 
 
-def _archive_name(prefix: str = PREFIX) -> str:
+def _source_server_name(source_config_dir: Path | None = None) -> str:
+    """Use the panel's configured server name, never a path or a secret."""
+    directory = Path(source_config_dir or full.CONFIG_DIR)
+    try:
+        values = full._read_env(directory / "sg-gateway.env")
+    except OSError:
+        values = {}
+    raw = str(values.get("SG_GATEWAY_SERVER_NAME") or
+              os.getenv("SG_GATEWAY_SERVER_NAME") or socket.gethostname())
+    # ASCII, bounded length, no traversal or consecutive dots. Retain the
+    # existing SG-Gateway-CLIENTS- prefix and .sgbackup suffix for old restores.
+    token = re.sub(r"[^A-Za-z0-9._-]+", "-", raw.strip())
+    token = re.sub(r"\.{2,}", "-", token).strip(".-_")[:80].rstrip(".-_")
+    return token or "server"
+
+
+def _archive_name(prefix: str = PREFIX, *, server_name: str | None = None) -> str:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
-    return f"{prefix}-{stamp}.sgbackup"
+    return f"{prefix}-{stamp}-{server_name or _source_server_name()}.sgbackup"
 
 
 def _quote_ident(value: str) -> str:
@@ -185,12 +203,13 @@ def create_data_backup_archive(
 ) -> dict:
     # source_config_dir/source_letsencrypt_dir are retained in the call
     # signature for compatibility only. Clients & Keys never archives them.
-    del source_config_dir, source_letsencrypt_dir
+    del source_letsencrypt_dir
+    server_name = _source_server_name(source_config_dir)
     data_dir = Path(source_data_dir or full._data_dir())
     output_dir = Path(destination_dir or _data_backup_dir())
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    destination = output_dir / _archive_name(prefix)
+    destination = output_dir / _archive_name(prefix, server_name=server_name)
     temporary = destination.with_name(f".{destination.name}.tmp")
     temporary.unlink(missing_ok=True)
 
@@ -207,6 +226,7 @@ def create_data_backup_archive(
             "profile": "clients-and-keys",
             "created_at": datetime.now(timezone.utc).isoformat(),
             "source_version": full._version(),
+            "source_server_name": server_name,
             "contains_private_keys": True,
             "contains_letsencrypt": False,
             "contains_letsencrypt_certificates": False,

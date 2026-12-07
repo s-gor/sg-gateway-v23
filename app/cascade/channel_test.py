@@ -116,7 +116,8 @@ def _curl_through_socks(port: int, family: str, timeout: int) -> dict:
         budget = min(12.0, remaining)
         command = [
             curl,
-            "-4" if family == "ipv4" else "-6",
+            # The proxy endpoint is always IPv4 loopback; the family-specific
+            # destination and validated returned IP determine the egress family.
             "--silent", "--show-error", "--fail",
             # NO_PROXY from the service environment must never bypass the test.
             "--noproxy", "",

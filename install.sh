@@ -3194,6 +3194,39 @@ ensure_mihomo_runtime_ready() {
   echo "Mihomo service state: active and enabled; config valid"
 }
 
+verify_reality_tcp_listener() {
+  local config="$1" database="$2" expected="$3" sockets="$4" stream_map="$5" sni="$6"
+  python3 - "$config" "$database" "$expected" "$sockets" "$stream_map" "$sni" <<'PYXRAYLISTENER'
+import json, re, sqlite3, sys
+from pathlib import Path
+path, database, expected, sockets, stream_map, sni = sys.argv[1:]
+expected = int(expected)
+with sqlite3.connect(Path(database).resolve().as_uri() + "?mode=ro", uri=True) as db:
+    row = db.execute("SELECT config_json FROM connection_settings WHERE engine='xray'").fetchone()
+if row is None:
+    raise SystemExit("Xray connection settings missing")
+settings = json.loads(row[0])
+value = settings.get("reality_tcp_enabled")
+enabled = True if value is None else str(value).strip().lower() in {"1", "true", "yes", "on", "enabled"}
+config = json.loads(Path(path).read_text(encoding="utf-8"))
+inbound = next((item for item in config.get("inbounds", []) if item.get("tag") == "sg-vless-reality-tcp"), None)
+if not enabled:
+    if inbound is not None:
+        raise SystemExit("Reality TCP disabled but inbound still present")
+    print("Reality TCP disabled in Connections: listener not required")
+    raise SystemExit(0)
+if inbound is None:
+    raise SystemExit("Reality TCP inbound is missing")
+if inbound.get("listen") != "127.0.0.1" or int(inbound.get("port", 0)) != expected:
+    raise SystemExit("Reality TCP listener address/port mismatch")
+if f"{sni} 127.0.0.1:{expected};" not in Path(stream_map).read_text(encoding="utf-8"):
+    raise SystemExit("Reality TCP Nginx mapping missing")
+if not re.search(rf"127\.0\.0\.1:{expected}\s+.*xray", sockets):
+    raise SystemExit("Reality TCP socket not listening")
+print(f"Reality TCP internal listener: 127.0.0.1:{expected}")
+PYXRAYLISTENER
+}
+
 stage9_verify_nginx() {
   restore_update_runtime_services
   local https_domain=""
@@ -3220,24 +3253,12 @@ stage9_verify_nginx() {
   local nginx_dump="" socket_dump=""
   nginx_dump="$(nginx -T 2>&1)"
   grep -Fq 'include /etc/nginx/stream-conf.d/sg-gateway-443.conf;' <<<"$nginx_dump"
-  grep -Fq "${REALITY_SNI} 127.0.0.1:${REALITY_INTERNAL_PORT};" /etc/nginx/stream-conf.d/sg-gateway-443.conf
   socket_dump="$(ss -lntp 2>/dev/null)"
   grep -Eq '(^|[[:space:]])[^[:space:]]*:443[[:space:]].*nginx' <<<"$socket_dump"
   if [[ -s /usr/local/etc/xray/config.json ]]; then
     set_xray_config_permissions
     systemctl is-active --quiet xray.service
-    python3 - /usr/local/etc/xray/config.json "$REALITY_INTERNAL_PORT" <<'PYXRAYLISTENER'
-import json, sys
-path, expected = sys.argv[1], int(sys.argv[2])
-config = json.load(open(path, encoding="utf-8"))
-inbound = next((item for item in config.get("inbounds", []) if item.get("tag") == "sg-vless-reality-tcp"), None)
-assert inbound is not None, "Reality TCP inbound is missing"
-assert inbound.get("listen") == "127.0.0.1", inbound.get("listen")
-assert int(inbound.get("port", 0)) == expected, inbound.get("port")
-print(f"Reality TCP internal listener: 127.0.0.1:{expected}")
-PYXRAYLISTENER
-    socket_dump="$(ss -lntp 2>/dev/null)"
-    grep -Eq "127\.0\.0\.1:${REALITY_INTERNAL_PORT}[[:space:]].*xray" <<<"$socket_dump"
+    verify_reality_tcp_listener /usr/local/etc/xray/config.json "$DATA_DIR/sg-gateway.sqlite" "$REALITY_INTERNAL_PORT" "$socket_dump" /etc/nginx/stream-conf.d/sg-gateway-443.conf "$REALITY_SNI"
   fi
   ensure_mihomo_runtime_ready
   if [[ -f /etc/amnezia/amneziawg/awg0.conf ]]; then
