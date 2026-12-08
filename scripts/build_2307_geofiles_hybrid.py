@@ -139,7 +139,7 @@ def tracking_category(data):
             continue
         name = raw.encode("idna").decode("ascii")
         if len(name) > 253 or "." not in name or not all(
-            re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+            re.fullmatch(r"[a-z0-9_-]{1,63}", label)
             for label in name.split(".")
         ):
             raise ValueError("unexpected non-domain in tracker source: " + name)
