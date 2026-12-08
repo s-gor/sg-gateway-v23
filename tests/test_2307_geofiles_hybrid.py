@@ -29,7 +29,9 @@ def test_hybrid_preserves_standard_and_separates_regional(tmp_path, monkeypatch)
     s = {k: item(k, b"standard-"+k.encode()) for k in h.SITE_REQUIRED}
     ip = {k: item(k, b"standard-"+k.encode()) for k in ("RU", "PRIVATE")}
     regional = {"RU": item("RU", b"regional"), "BLOCK": item("BLOCK", b"unrelated")}
-    datasets = {"standard_site":h.serialize(s), "standard_ip":h.serialize(ip),
+    security = {k: item(k, b"security-"+k.encode()) for k in ("MALWARE", "PHISHING", "CRYPTOMINERS")}
+    datasets = {"security": h.serialize(security), "tracking": b"! comment\ntracker.example.org\n",
+                "standard_site":h.serialize(s), "standard_ip":h.serialize(ip),
                 "regional_site":h.serialize(regional), "regional_ip":h.serialize({"RU":regional["RU"]})}
     monkeypatch.setattr(h, "read_source", lambda key, cache: datasets[key])
     out = tmp_path / "out"
@@ -45,3 +47,12 @@ def test_hybrid_preserves_standard_and_separates_regional(tmp_path, monkeypatch)
     first = (out / "manifest.json").read_bytes()
     h.build(tmp_path, out)
     assert (out / "manifest.json").read_bytes() == first
+
+
+def test_tracker_is_exact_host_not_entire_parent():
+    m = h.tracking_category(b"tracker.example.org\ntracker.example.org\n")
+    inner = [v for n,w,v,_ in h.fields(m) if (n,w)==(2,2)]
+    assert len(inner) == 1
+    assert [(n,w,v) for n,w,v,_ in h.fields(inner[0])] == [(1,0,3),(2,2,b"tracker.example.org")]
+    with pytest.raises(ValueError):
+        h.tracking_category(b"||example.org^")
