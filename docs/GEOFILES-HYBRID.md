@@ -3,9 +3,11 @@
 Independent assembly tooling, not independent ownership of the source lists.
 Do not use as the default until field and routing regression tests pass.
 
-- RunetFreedom (GPL-3.0): existing Russian routing, private networks, blocked domains, advertising and protection categories.
+- RunetFreedom (GPL-3.0): existing Russian routing, private networks, blocked domains and advertising categories.
+- Chocolate4U/Iran-v2ray-rules (GPL-3.0): Malware, Phishing and Cryptominers from security.dat; other security categories are not silently substituted.
+- AdGuard CNAME trackers (MIT): exact tracker hostnames from a pinned Git commit and blob, not wildcard parent domains.
 - SpeedeMiner Geosite-ru-light and Geoip-ru-server: opt-in regional RU/BY/KZ categories. No explicit redistribution license was found at the time of this build; no derived DAT binaries are published by this workflow.
-- Source URLs and exact SHA-256 values are pinned in the builder. A rolling upstream file that changes must fail validation rather than be silently accepted.
+- Source URLs and exact SHA-256 values are pinned in the builder, except the AdGuard source pinned by Git commit and blob ID with computed SHA-256 recorded in the manifest. A rolling upstream file that changes must fail validation rather than be silently accepted.
 
 `category-ru` and `geoip:ru` retain the standard source's meaning. `geosite:ru-regional` and `geoip:ru-regional` are distinct optional rules. `geosite:speede-block` is never mapped to Russian restrictions, advertising or malware. Existing arbitrary user categories not included in Hybrid must be treated as incompatibilities, not silently deleted.
 
