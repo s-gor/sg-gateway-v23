@@ -2,7 +2,7 @@ name: SG-GeoFiles 01 independent candidate
 on:
   push:
     branches: [feature/sg-geofiles-independent-01]
-    paths: [scripts/build_sg_geofiles.py, tests/test_sg_geofiles_independent.py, .github/workflows/sg-geofiles-independent.yml]
+    paths: [scripts/build_sg_geofiles.py, tests/test_sg_geofiles_independent.py, app/routing/geofiles.py, app/web/templates/_geofiles_panel.html, .github/workflows/sg-geofiles-independent.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,8 +17,9 @@ jobs:
           python-version: '3.12'
       - name: Unit tests
         run: |
-          python -m pip install pytest
-          python -m pytest -q tests/test_sg_geofiles_independent.py
+          python -m pip install -r requirements.txt -r hostd/requirements.txt -r requirements-dev.txt
+          export PYTHONPATH="$PWD:$PWD/hostd"
+          python -m pytest -q tests/test_sg_geofiles_independent.py tests/test_2307_geofiles_hybrid.py tests/test_geofiles_core_v1.py tests/test_sg_gateway_021_geofiles_family_transition_fix4.py tests/test_2307_routing_policy.py tests/test_fix30_routing_ip_family.py
       - name: Build twice from hash-pinned independent sources
         run: |
           set -Eeuo pipefail
@@ -27,6 +28,8 @@ jobs:
           diff -r "$RUNNER_TEMP/sg-geofiles" "$RUNNER_TEMP/sg-geofiles-repeat"
           cd "$RUNNER_TEMP/sg-geofiles"
           sha256sum -c SHA256SUMS.txt
+          echo '9bf9a2e1d0c535588c44d6c43b2a24b09325f9e9730e3df9ebf778dd52fcb12d  geoip.dat' | sha256sum -c -
+          echo '1751e489b4c34c3962b06c4c83a921ac48de1963178c5236a8d15e70ab420dc0  geosite.dat' | sha256sum -c -
       - name: Validate every category with real Xray 26.11.9
         run: |
           set -Eeuo pipefail
