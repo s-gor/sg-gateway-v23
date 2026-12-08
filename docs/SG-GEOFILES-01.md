@@ -18,4 +18,12 @@ cd SG-GeoFiles-01
 sha256sum -c SHA256SUMS.txt
 ```
 
-The pair is built twice and compared byte-for-byte, with every category parsed by Xray 26.11.9 in CI. CI retains the manifest and checksums, not the derived data, pending individual upstream redistribution review. The builder is the exact reproducible recipe for a local copy. Do not apply to a production gateway until the independent-update policy preservation path and actual routing/rollback are tested. Do not replace the full country lookup database or Mihomo geodata. SRS/MRS, daily refresh, public release and native panel update package are not yet implemented.
+The pair is built twice and compared byte-for-byte, with every category parsed by Xray 26.11.9 in CI. CI retains the manifest and checksums, not the derived data, pending individual upstream redistribution review. The builder is the exact reproducible recipe for a local copy. Do not apply to a production gateway until the installed-runtime acceptance and actual routing/rollback are tested. The native SG-GeoFiles Hybrid source accepts exactly the first verified DAT pair, preserves persisted Routing, rejects missing active categories or changed checksums, and requires Xray parser success. It does not activate data during panel patch installation. Do not replace the full country lookup database or Mihomo geodata. SRS/MRS and public binary release are not yet implemented.
+
+## Candidate refresh and panel update
+
+The refresh workflow resolves fresh versioned releases and pinned commits, builds twice, checks category counts and file-size thresholds against the first snapshot, and validates every category with Xray. It retains only candidate metadata. Its daily schedule is inactive until the workflow is on the default branch of a repository. It does not deploy to any server or change the approved first-pair hashes.
+
+The panel-only update RUN is built in `.github/workflows/sg-geofiles-panel-update.yml`. It targets the exact published SG-Gateway 23.07.081226 build and has Python 3.12 and 3.14 bytecode, checks payload integrity, backs up the two panel files and restores them on a failed health check. The disposable lab must pass before use. The original gateway release and live servers are untouched.
+
+Separate repository `s-gor/sg-geofiles` has not been created. Source code and notices can be transferred once the owner creates it. A public release of derived binary data also requires verification of all underlying data terms, including the upstream feeds used by RunetFreedom, not just repository license badges.
