@@ -59,7 +59,7 @@ BACKUP="$(mktemp -d /root/sg-geofiles-panel-backups/before-XXXXXXXX)"
 tar -C "$ROOT" -cpf "$BACKUP/previous-files.tar" "${FILES[@]}"
 MUTATED=0
 rollback() {
-  rc=$?
+  rc="$1"
   trap - ERR INT TERM
   if [[ "$MUTATED" == 1 ]]; then
     echo "[SG-GeoFiles] Update failed; restoring previous panel files." >&2
@@ -70,7 +70,9 @@ rollback() {
   fi
   exit "$rc"
 }
-trap rollback ERR INT TERM
+trap 'rollback $?' ERR
+trap 'rollback 130' INT
+trap 'rollback 143' TERM
 MUTATED=1
 systemctl stop sg-gateway.service sg-hostd.service
 for rel in "${FILES[@]}"; do
