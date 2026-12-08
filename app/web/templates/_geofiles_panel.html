@@ -56,6 +56,10 @@
         <label><span>URL GEOIP.DAT</span><input type="url" name="geoip_url" placeholder="https://…/geoip.dat"></label>
         <label><span>URL GEOSITE.DAT</span><input type="url" name="geosite_url" placeholder="https://…/geosite.dat"></label>
       </div>
+      <div class="r096-source-info" data-source-info="sg_geofiles" hidden>
+        <strong>SG-GeoFiles Hybrid · 01</strong>
+        <span>Выберите два файла первой независимой сборки. Проверяются SHA-256 и активные категории; текущий Routing не пересчитывается.</span>
+      </div>
       <div class="r096-source-fields" data-source-fields="upload" hidden>
         <label><span>Файл geoip.dat</span><input type="file" name="geoip_file" accept=".dat,application/octet-stream"></label>
         <label><span>Файл geosite.dat</span><input type="file" name="geosite_file" accept=".dat,application/octet-stream"></label>
@@ -113,7 +117,7 @@
   if (!form) return;
   const sync = () => {
     const value = form.querySelector('input[name="source_id"]:checked')?.value || '';
-    document.querySelectorAll('[data-source-fields]').forEach(item => item.hidden = item.dataset.sourceFields !== value);
+    document.querySelectorAll('[data-source-fields]').forEach(item => item.hidden = item.dataset.sourceFields !== (value === 'sg_geofiles' ? 'upload' : value));
     document.querySelectorAll('[data-source-info]').forEach(item => item.hidden = item.dataset.sourceInfo !== value);
   };
   form.querySelectorAll('input[name="source_id"]').forEach(input => input.addEventListener('change', sync));
