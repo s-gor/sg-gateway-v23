@@ -1,0 +1,28 @@
+name: Publish tested SG-GeoFiles 01 panel update
+on:
+  push:
+    branches: [release/sg-geofiles-01-panel]
+    paths: [.github/workflows/publish-sg-geofiles-01.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: s-gor/sg-gateway-v23
+    steps:
+      - name: Validate exact successful lab run and package
+        run: |
+          set -Eeuo pipefail
+          gh api repos/$GH_REPO/actions/runs/48135581719 --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'99fd781ea30fffdf57afa9ae2bd0f0896ec8b3e9\tsuccess'
+          gh api repos/$GH_REPO/actions/artifacts/16202645272/zip > artifact.zip
+          echo 'a6235d673e46d368986707201c9afb8b98188ebfaa71ac5e329a59658d3af2e9  artifact.zip' | sha256sum -c -
+          mkdir out
+          unzip -q artifact.zip -d out
+          cd out
+          sha256sum -c SHA256SUMS.txt
+          bash SG-Gateway-23.07-GEOFILES-HYBRID-01.run --verify-only
+          sha256sum build_sg_geofiles.py >> SHA256SUMS.txt
+          gh release create sg-geofiles-01-panel --target 99fd781ea30fffdf57afa9ae2bd0f0896ec8b3e9 --title 'SG-GeoFiles 01 — verified panel update' --prerelease --latest=false --notes 'Tested on exact SG-Gateway 23.07.081226: panel update, local pair check, actual activation and rollback passed. No third-party DAT binaries included. Builder creates the exact verified pair locally; upload both files using the native panel source. Live Cascade/WARP acceptance is pending.' SG-Gateway-23.07-GEOFILES-HYBRID-01.run build_sg_geofiles.py SHA256SUMS.txt
