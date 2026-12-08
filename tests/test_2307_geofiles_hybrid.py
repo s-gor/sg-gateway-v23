@@ -56,3 +56,32 @@ def test_tracker_is_exact_host_not_entire_parent():
     assert [(n,w,v) for n,w,v,_ in h.fields(inner[0])] == [(1,0,3),(2,2,b"tracker.example.org")]
     with pytest.raises(ValueError):
         h.tracking_category(b"||example.org^")
+
+
+def test_preserve_persisted_ipv6_cascade_warp_and_security(tmp_path, monkeypatch):
+    from app.routing import geofiles as g
+    from types import SimpleNamespace
+    managed = tmp_path / "routing.json"
+    fragment = {"routing":{"domainStrategy":"IPOnDemand","rules":[
+        {"type":"field","domain":["geosite:tracking"],"outboundTag":"block"},
+        {"type":"field","domain":["geosite:category-ru"],"outboundTag":"direct4"},
+        {"type":"field","ip":["geoip:ru"],"outboundTag":"direct6"},
+        {"type":"field","domain":["geosite:ru-blocked"],"outboundTag":"warp6"},
+        {"type":"field","network":"tcp,udp","outboundTag":"cascade6"}]}}
+    managed.write_text(json.dumps(fragment))
+    monkeypatch.setattr(g, "managed_routing_path", lambda: managed)
+    monkeypatch.setattr(g, "_active_family", lambda: "standard")
+    def no_runtime_view():
+        raise AssertionError("must not load paused runtime rules")
+    monkeypatch.setattr(g, "load_managed_fragment", no_runtime_view)
+    report = SimpleNamespace(geoip=SimpleNamespace(categories=("private","ru","ru-regional")),
+        geosite=SimpleNamespace(categories=("tracking","category-ru","ru-blocked","ru-regional","speede-block")),
+        missing_active_categories=(), family="standard")
+    result, plan = g._plan_routing_for_candidate(report, block_ads=False,
+                                                block_windows_telemetry=False, block_torrent=False)
+    assert result == fragment
+    assert plan["policy_source"] == "hybrid-preserve"
+    assert plan["blockers"] == []
+    report.geosite.categories = ("category-ru","ru-blocked","ru-regional","speede-block")
+    _, plan = g._hybrid_preserved_plan(report)
+    assert any("geosite:tracking" in b for b in plan["blockers"])
