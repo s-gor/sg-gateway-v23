@@ -1,0 +1,116 @@
+name: SG-GeoFiles 01 native panel update lab
+on:
+  push:
+    branches: [feature/sg-geofiles-independent-01]
+    paths: [deploy/sg-geofiles-01-panel-update.sh, .github/workflows/sg-geofiles-panel-update.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: py312
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-python@v5
+        id: py314
+        with:
+          python-version: '3.14'
+      - name: Package exact panel changes (no third-party geodata)
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+          PY314: ${{ steps.py314.outputs.python-path }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/patch/assets/app/web/templates" "$RUNNER_TEMP/patch-out"
+          cp app/web/templates/_geofiles_panel.html "$RUNNER_TEMP/patch/assets/app/web/templates/"
+          cp scripts/build_sg_geofiles.py "$RUNNER_TEMP/patch/"
+          for v in 3.12 3.14; do
+            case "$v" in 3.12) py="$PY312";; 3.14) py="$PY314";; esac
+            mkdir -p "$RUNNER_TEMP/patch/python$v/app/routing"
+            "$py" -c 'import py_compile,sys; py_compile.compile(sys.argv[1],cfile=sys.argv[2],dfile="/opt/sg-gateway/app/routing/geofiles.py",doraise=True,invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)' app/routing/geofiles.py "$RUNNER_TEMP/patch/python$v/app/routing/geofiles.pyc"
+          done
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C "$RUNNER_TEMP/patch" -cf - . | gzip -n > "$RUNNER_TEMP/patch.tar.gz"
+          sha="$(sha256sum "$RUNNER_TEMP/patch.tar.gz" | cut -d' ' -f1)"
+          out="$RUNNER_TEMP/patch-out/SG-Gateway-23.07-GEOFILES-HYBRID-01.run"
+          sed "s/@PAYLOAD_SHA256@/$sha/" deploy/sg-geofiles-01-panel-update.sh > "$out"
+          printf '\n__SG_GEOFILES_01_PAYLOAD__\n' >> "$out"
+          cat "$RUNNER_TEMP/patch.tar.gz" >> "$out"
+          LC_ALL=C bash "$out" --verify-only
+          LC_ALL=C.UTF-8 bash "$out" --verify-only
+          cd "$RUNNER_TEMP/patch-out"
+          sha256sum *.run > SHA256SUMS.txt
+          cp "$GITHUB_WORKSPACE/scripts/build_sg_geofiles.py" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sg-geofiles-01-panel-update-candidate
+          path: ${{ runner.temp }}/patch-out
+  lab:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sg-geofiles-01-panel-update-candidate
+          path: /home/runner/sg-geofiles-lab
+      - name: Install exact published base on disposable VM
+        run: |
+          set -Eeuo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/sg-geofiles-lab"
+          sha256sum -c SHA256SUMS.txt
+          curl -fsSL --retry 3 https://github.com/s-gor/sg-gateway-release/releases/download/v0.1.0-023.07/SG-Gateway-0.1.0-023.07.081226.run -o base.run
+          echo '71e6ed3a77db770ab124ac80f60e91dac90c9d3a238fc65d339d9dc02aba166f  base.run' | sha256sum -c -
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash base.run
+          sudo systemctl is-active --quiet sg-gateway.service sg-hostd.service xray.service
+      - name: Verify panel patch does not change geodata, routing or Xray process
+        run: |
+          set -Eeuo pipefail
+          cd "$HOME/sg-geofiles-lab"
+          sudo sha256sum /usr/local/share/xray/geoip.dat /usr/local/share/xray/geosite.dat /usr/local/etc/xray/config.json /etc/sg-gateway/xray-routing-managed.json > before.sha
+          pid="$(sudo systemctl show xray.service -p MainPID --value)"
+          sudo bash SG-Gateway-23.07-GEOFILES-HYBRID-01.run
+          sudo sha256sum -c before.sha
+          test "$pid" = "$(sudo systemctl show xray.service -p MainPID --value)"
+          sudo systemctl is-active --quiet sg-gateway.service sg-hostd.service xray.service
+          sudo grep -q 'data-source-info="sg_geofiles"' /opt/sg-gateway/app/web/templates/_geofiles_panel.html
+          sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+      - name: Build exact local pair and check new source in installed runtime
+        run: |
+          set -Eeuo pipefail
+          cd "$HOME/sg-geofiles-lab"
+          python3 build_sg_geofiles.py --cache "$RUNNER_TEMP/geo-cache" --out "$PWD/pair"
+          sudo env SG_GEOFILES_TEST_PAIR="$PWD/pair" /opt/sg-gateway/.venv/bin/python - <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          for line in Path("/etc/sg-gateway/sg-gateway.env").read_text().splitlines():
+              if line and not line.startswith("#") and "=" in line:
+                  k,v=line.split("=",1)
+                  os.environ[k]=v.strip().strip('"')
+          sys.path[:0]=["/opt/sg-gateway","/opt/sg-gateway/hostd"]
+          os.chdir("/opt/sg-gateway")
+          from app.routing import geofiles as g
+          pair=Path(os.environ["SG_GEOFILES_TEST_PAIR"])
+          with (pair/"geoip.dat").open("rb") as a,(pair/"geosite.dat").open("rb") as b:
+              report=g.stage_pair("sg_geofiles",geoip_upload=a,geosite_upload=b,
+                  geoip_upload_name="geoip.dat",geosite_upload_name="geosite.dat")
+          assert report.valid and report.ready, (report.message, report.routing_blockers)
+          assert report.policy_source=="hybrid-preserve" and report.xray_validation=="ok", report
+          print("Native SG-GeoFiles source and exact pair: PASS")
+          PY
+          sudo sha256sum -c before.sha
+      - name: Record actual lab status without secrets
+        if: always()
+        run: |
+          sudo systemctl show sg-gateway.service sg-hostd.service xray.service -p Id -p ActiveState -p Result -p NRestarts || true
