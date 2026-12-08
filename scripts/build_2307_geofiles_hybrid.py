@@ -4,10 +4,12 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import tempfile
+import re
 from urllib.request import urlopen
 
 SOURCES = {
+    "security": ("https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202612081552/security.dat", "c71216e6ed774d3ffbc2d408d51f4ccea9d07e2d63a39ea058f82c54a17fec4e"),
+    "tracking": ("https://raw.githubusercontent.com/AdguardTeam/cname-trackers/53e33aac13e2962c81eca83ed80664d7a2c78542/data/combined_disguised_trackers_justdomains.txt", "git-blob:b51af9c1980f3a11bb93d63f7094d5b9f7a0bfa0"),
     "regional_site": ("https://github.com/SpeedeMiner/Geosite-ru-light/releases/download/latest-optimized/geosite_RU.dat", "ba098e91e33193ebb248a195f1fea7362662e45ad6ae8d3ac716fddc8e98b108"),
     "regional_ip": ("https://github.com/SpeedeMiner/Geoip-ru-server/releases/download/latest-geoip-client-v41/geoip_RU.dat", "0db828bfef71a1217d2f65ec143b5290e6c88b0fb93085d680bd6987caf86186"),
     "standard_site": ("https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/download/202612080432/geosite.dat", "f3990c612876f94f79b58a0d08d73643a150909950f923046285fc68429f9ffc"),
@@ -21,9 +23,6 @@ SITE_REQUIRED = {
     "PRIVATE": ("PRIVATE",),
     "RU-BLOCKED": ("RU-BLOCKED",),
     "CATEGORY-ADS-ALL": ("CATEGORY-ADS-ALL",),
-    "TRACKING": ("TRACKING", "CATEGORY-TRACKER", "CATEGORY-TRACKERS", "TRACKERS"),
-    "MALWARE": ("MALWARE", "CATEGORY-MALWARE", "CATEGORY-MALICIOUS", "MALICIOUS"),
-    "PHISHING": ("PHISHING", "CATEGORY-PHISHING"),
     "WIN-SPY": ("WIN-SPY",),
 }
 SITE_OPTIONAL = ("CATEGORY-ADS", "RU-AVAILABLE-ONLY-INSIDE", "CATEGORY-CRYPTOMINERS",
@@ -124,16 +123,37 @@ def read_source(key, cache):
     else:
         with urlopen(url, timeout=90) as r:
             data = r.read(MAX_INPUT + 1)
-    if len(data) > MAX_INPUT or digest(data) != expected:
+    actual = ("git-blob:" + hashlib.sha1(("blob %d\0" % len(data)).encode() + data).hexdigest()
+              if expected.startswith("git-blob:") else digest(data))
+    if len(data) > MAX_INPUT or actual != expected:
         raise ValueError("source size/hash mismatch: " + key)
     if not p.exists():
         p.write_bytes(data)
     return data
 
+def tracking_category(data):
+    domains = set()
+    for raw in data.decode("utf-8-sig").splitlines():
+        raw = raw.strip().lower().rstrip(".")
+        if not raw or raw.startswith(("#", "!")):
+            continue
+        name = raw.encode("idna").decode("ascii")
+        if len(name) > 253 or "." not in name or not all(
+            re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+            for label in name.split(".")
+        ):
+            raise ValueError("unexpected non-domain in tracker source: " + name)
+        domains.add(name)
+    if not domains:
+        raise ValueError("empty tracker source")
+    return field(1, b"TRACKING") + b"".join(
+        field(2, vi(8) + vi(3) + field(2, name.encode("ascii"))) for name in sorted(domains))
+
 def build(cache, out):
     inputs = {k: read_source(k, cache) for k in SOURCES}
     base_site, base_ip = parse(inputs["standard_site"]), parse(inputs["standard_ip"])
     regional_site, regional_ip = parse(inputs["regional_site"]), parse(inputs["regional_ip"])
+    security = parse(inputs["security"])
     site, ip, provenance = {}, {}, {}
     for name, choices in SITE_REQUIRED.items():
         selected = select(site, name, base_site, choices)
@@ -142,6 +162,11 @@ def build(cache, out):
         if selected != name and selected not in site:
             select(site, selected, base_site, (selected,))
             provenance["geosite:" + selected.lower()] = "standard_site:" + selected
+    for name in ("MALWARE", "PHISHING", "CRYPTOMINERS"):
+        select(site, name, security, (name,))
+        provenance["geosite:" + name.lower()] = "security:" + name
+    site["TRACKING"] = tracking_category(inputs["tracking"])
+    provenance["geosite:tracking"] = "tracking:exact CNAME tracker hosts"
     for name in SITE_OPTIONAL:
         if name in base_site and name not in site:
             select(site, name, base_site, (name,))
@@ -163,7 +188,7 @@ def build(cache, out):
     select(ip, "RU-REGIONAL", regional_ip, ("RU",))
     provenance["geoip:ru-regional"] = "regional_ip:RU"
     out.mkdir(parents=True, exist_ok=True)
-    report = {"format": 1, "sources": {k: {"url": u, "sha256": h, "bytes": len(inputs[k])}
+    report = {"format": 1, "sources": {k: {"url": u, "pinned_integrity": h, "sha256": digest(inputs[k]), "bytes": len(inputs[k])}
                                        for k,(u,h) in SOURCES.items()},
               "provenance": provenance, "files": {}}
     for filename, cats in (("geosite.dat", site), ("geoip.dat", ip)):
