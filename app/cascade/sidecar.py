@@ -147,6 +147,7 @@ def _exec_mieru(channel: dict) -> None:
         "bind-address: 127.0.0.1",
         "allow-lan: false",
         "mode: rule",
+        "ipv6: true",
         "log-level: warning",
         "proxies:",
         '  - name: "Cascade Mieru"',

@@ -106,23 +106,39 @@ def _curl_through_socks(port: int, family: str, timeout: int) -> dict:
     curl = shutil.which("curl")
     if not curl:
         return {"ok": False, "ip": "", "message": "curl не найден"}
-    url = "https://api4.ipify.org" if family == "ipv4" else "https://api6.ipify.org"
+    host = "api4.ipify.org" if family == "ipv4" else "api6.ipify.org"
+    url = f"https://{host}"
     deadline = time.monotonic() + max(1, timeout)
+    af = socket.AF_INET if family == "ipv4" else socket.AF_INET6
+    try:
+        addresses = list(dict.fromkeys(
+            str(ipaddress.ip_address(row[4][0]))
+            for row in socket.getaddrinfo(host, 443, af, socket.SOCK_STREAM)
+            if row[0] == af and ipaddress.ip_address(row[4][0]).is_global
+        ))
+    except (OSError, ValueError):
+        addresses = []
+    if not addresses:
+        return {"ok": False, "ip": "", "message": f"Нет публичного DNS-адреса {family}", "attempts": 0}
     failures = []
     for attempt in range(2):
         remaining = deadline - time.monotonic()
         if remaining < 1:
             break
         budget = min(12.0, remaining)
+        address = addresses[attempt % len(addresses)]
+        resolved = f"[{address}]" if family == "ipv6" else address
         command = [
             curl,
-            # The proxy endpoint is always IPv4 loopback; the family-specific
-            # destination and validated returned IP determine the egress family.
+            # Resolve only the diagnostic host locally; send an actual IP
+            # literal through SOCKS, preserving the TLS hostname and SNI.
+            # Do not apply -4/-6 to the IPv4-loopback proxy.
             "--silent", "--show-error", "--fail",
             # NO_PROXY from the service environment must never bypass the test.
             "--noproxy", "",
             "--max-time", str(budget),
-            "--socks5-hostname", f"127.0.0.1:{port}",
+            "--socks5", f"127.0.0.1:{port}",
+            "--resolve", f"{host}:443:{resolved}",
             url,
         ]
         try:
@@ -254,6 +270,7 @@ def test_mieru(channel: dict, timeout: int = 25) -> dict:
         f"mixed-port: {port}",
         "allow-lan: false",
         "mode: rule",
+        "ipv6: true",
         "log-level: warning",
         "proxies:",
         f"  - name: \"{proxy_name}\"",

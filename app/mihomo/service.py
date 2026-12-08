@@ -834,7 +834,24 @@ def _render_server_yaml(
         "    port: 10492",
         "    udp: true",
     ]
-    routing_rule = "  - MATCH,SG-Routing"
+    routing_rules = ["  - MATCH,SG-Routing"]
+    from app.cascade.exit_routing import EXIT_SOCKS_PORT, exit_service_device_id
+
+    service_id = exit_service_device_id()
+    if service_id is not None and settings["mieru_enabled"]:
+        usernames = [
+            str(item.config.get("username") or "").strip()
+            for item in deployments["mieru"] if item.device_id == service_id
+        ]
+        if len(usernames) == 1 and re.fullmatch(r"[A-Za-z0-9_-]+", usernames[0]):
+            routing_proxy.extend([
+                '  - name: "SG-Cascade-Exit"',
+                "    type: socks5",
+                "    server: 127.0.0.1",
+                f"    port: {EXIT_SOCKS_PORT}",
+                "    udp: true",
+            ])
+            routing_rules.insert(0, f"  - IN-USER,{usernames[0]},SG-Cascade-Exit")
 
     return "\n".join(
         [
@@ -846,7 +863,7 @@ def _render_server_yaml(
             *listener_block,
             *routing_proxy,
             "rules:",
-            routing_rule,
+            *routing_rules,
             "",
         ]
     )

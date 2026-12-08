@@ -1565,13 +1565,28 @@ def _render_singbox_config(anytls_rows, tuic_rows, settings: dict[str, Any]) -> 
         "server_port": 10492,
         "version": "5",
     }]
-    final_outbound = "sg-routing"
+    from app.cascade.exit_routing import EXIT_SOCKS_PORT, exit_service_device_id
+
+    route = {"final": "sg-routing"}
+    service_id = exit_service_device_id()
+    service_user = f"client-{service_id}"
+    if service_id is not None and any(
+        user.get("name") == service_user
+        for inbound in inbounds for user in inbound.get("users", [])
+    ):
+        outbounds.append({
+            "type": "socks", "tag": "sg-cascade-exit",
+            "server": "127.0.0.1", "server_port": EXIT_SOCKS_PORT, "version": "5",
+        })
+        route["rules"] = [{
+            "auth_user": [service_user], "action": "route", "outbound": "sg-cascade-exit",
+        }]
 
     payload = {
         "log": {"level": "warn", "timestamp": True},
         "inbounds": inbounds,
         "outbounds": outbounds,
-        "route": {"final": final_outbound},
+        "route": route,
     }
     return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 

@@ -10,6 +10,10 @@ import uuid
 from pathlib import Path
 from typing import Iterable
 
+from app.cascade.exit_routing import (
+    EXIT_INBOUND_TAG, EXIT_OUTBOUND_TAG, EXIT_SOCKS_PORT, exit_service_device_id,
+)
+
 
 class RoutingRuntimeError(RuntimeError):
     pass
@@ -22,7 +26,7 @@ class RoutingRuntimeError(RuntimeError):
 PUBLIC_ROUTING_TAGS = {"direct4", "direct6", "warp4", "warp6", "cascade4", "cascade6", "block"}
 LEGACY_ROUTING_TAGS = {"direct", "warp"}
 ALLOWED_ROUTING_TAGS = PUBLIC_ROUTING_TAGS | LEGACY_ROUTING_TAGS
-MANAGED_OUTBOUND_TAGS = ALLOWED_ROUTING_TAGS | {"warp-core", "cascade-core"}
+MANAGED_OUTBOUND_TAGS = ALLOWED_ROUTING_TAGS | {"warp-core", "cascade-core", EXIT_OUTBOUND_TAG}
 
 SHARED_ROUTING_INBOUND_TAG = "sg-shared-routing-in"
 SHARED_ROUTING_SOCKS_PORT = 10492
@@ -481,10 +485,59 @@ def ensure_shared_routing_inbound(source: list[dict] | None) -> list[dict]:
         dict(item)
         for item in (source or [])
         if isinstance(item, dict)
-        and str(item.get("tag") or "") != SHARED_ROUTING_INBOUND_TAG
+        and str(item.get("tag") or "") not in {SHARED_ROUTING_INBOUND_TAG, EXIT_INBOUND_TAG}
     ]
     inbounds.append(shared_routing_inbound())
     return inbounds
+
+
+def _apply_exit_service_routing(config: dict, rules: list[dict]) -> list[dict]:
+    """Preserve the destination IP family explicitly selected by Gateway A.
+
+    Xray retains its authenticated device email. Shared-protocol engines send
+    only the service device to the dedicated local SOCKS ingress. Explicit
+    user/Geo/block/WARP rules retain precedence; normal clients are unchanged.
+    """
+    device_id = exit_service_device_id()
+    if device_id is None:
+        return rules
+
+    inbound = shared_routing_inbound()
+    inbound.update(tag=EXIT_INBOUND_TAG, port=EXIT_SOCKS_PORT)
+    config["inbounds"].append(inbound)
+    config["outbounds"].append({
+        "tag": EXIT_OUTBOUND_TAG, "protocol": "freedom", "settings": {},
+        # Preserve both literal families; unresolved domains stay IPv4-only.
+        # Native Xray final safety policy remains in effect.
+        "streamSettings": {"sockopt": {"domainStrategy": "ForceIPv4"}},
+    })
+    scoped = [
+        {"type": "field", "user": [f"sg-client-{device_id}@sg-gateway"],
+         "outboundTag": EXIT_OUTBOUND_TAG},
+        {"type": "field", "inboundTag": [EXIT_INBOUND_TAG],
+         "outboundTag": EXIT_OUTBOUND_TAG},
+    ]
+    adjusted = []
+    inserted = False
+    for original in rules:
+        rule = dict(original)
+        tags = rule.get("inboundTag")
+        # Preserve existing rules scoped to the original shared listener.
+        if isinstance(tags, list) and SHARED_ROUTING_INBOUND_TAG in tags and EXIT_INBOUND_TAG not in tags:
+            rule["inboundTag"] = [*tags, EXIT_INBOUND_TAG]
+        is_direct_default = (
+            rule.get("outboundTag") in {"direct", "direct4", "direct6"}
+            and set(rule) <= {"type", "network", "outboundTag"}
+            and rule.get("network", "tcp,udp") in {"tcp,udp", "udp,tcp"}
+        )
+        if is_direct_default and not inserted:
+            adjusted.extend(scoped)
+            inserted = True
+        adjusted.append(rule)
+    if not inserted:
+        # Explicit non-direct catch-alls still precede the implicit fallback.
+        adjusted.extend(scoped)
+    return adjusted
 
 
 def build_full_config(
@@ -536,7 +589,7 @@ def build_full_config(
             "inboundTag": [SHARED_ROUTING_INBOUND_TAG],
             "outboundTag": "cascade4",
         })
-    runtime_routing["rules"] = rules
+    runtime_routing["rules"] = _apply_exit_service_routing(config, rules)
     config["routing"] = runtime_routing
     return config
 
