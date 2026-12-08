@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 from urllib.request import urlopen
+from urllib.parse import urlparse
 
 SOURCES = {
     "security": ("https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202612081552/security.dat", "c71216e6ed774d3ffbc2d408d51f4ccea9d07e2d63a39ea058f82c54a17fec4e"),
@@ -119,7 +120,7 @@ def serialize(categories):
 
 def read_source(key, cache):
     url, expected = SOURCES[key]
-    p = cache / (key + ".dat")
+    p = cache / (key + "-" + expected.replace(":", "-") + ".dat")
     if p.exists():
         data = p.read_bytes()
     else:
@@ -258,7 +259,21 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--cache", type=Path, required=True)
+    p.add_argument("--source-lock", type=Path, help="Reviewed candidate lock produced by refresh_sg_geofiles_sources.py")
     args = p.parse_args()
+    if args.source_lock:
+        lock = json.loads(args.source_lock.read_text())
+        if set(lock) != set(SOURCES):
+            raise ValueError("unexpected source lock keys")
+        for key, entry in lock.items():
+            url, integrity = entry
+            original = urlparse(SOURCES[key][0])
+            updated = urlparse(url)
+            if updated.scheme != "https" or updated.netloc != original.netloc or (
+                updated.path.split("/")[:3] != original.path.split("/")[:3]
+            ) or not re.fullmatch(r"(?:[a-f0-9]{64}|git-blob:[a-f0-9]{40})", integrity):
+                raise ValueError("unexpected source lock entry: " + key)
+        SOURCES.update({k: tuple(v) for k,v in lock.items()})
     args.cache.mkdir(parents=True, exist_ok=True)
     print(json.dumps(build(args.cache, args.out), indent=2, sort_keys=True))
 
