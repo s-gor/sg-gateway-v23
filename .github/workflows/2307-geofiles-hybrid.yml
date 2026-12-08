@@ -1,0 +1,57 @@
+name: SG-Gateway Hybrid GeoFiles validation
+on:
+  push:
+    branches: [feature/2307-geofiles-hybrid-20261208]
+    paths:
+      - scripts/build_2307_geofiles_hybrid.py
+      - tests/test_2307_geofiles_hybrid.py
+      - .github/workflows/2307-geofiles-hybrid.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_2307_geofiles_hybrid.py
+      - name: Build twice from hash-pinned upstream sources
+        run: |
+          set -Eeuo pipefail
+          python scripts/build_2307_geofiles_hybrid.py --cache "$RUNNER_TEMP/geo-input" --out "$RUNNER_TEMP/hybrid"
+          python scripts/build_2307_geofiles_hybrid.py --cache "$RUNNER_TEMP/geo-input" --out "$RUNNER_TEMP/hybrid-repeat"
+          diff -r "$RUNNER_TEMP/hybrid" "$RUNNER_TEMP/hybrid-repeat"
+      - name: Real Xray 26.11.9 parser check for every generated category
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-64.zip -o xray.zip
+          echo 'b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82  xray.zip' | sha256sum -c -
+          mkdir xray-core
+          unzip -q xray.zip -d xray-core
+          python - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("hybrid")
+          m = json.loads((p/"manifest.json").read_text())
+          rules = []
+          for f, key, prefix in [("geosite.dat","domain","geosite:"),("geoip.dat","ip","geoip:")]:
+              for name in m["files"][f]["categories"]:
+                  rules.append({"type":"field",key:[prefix+name],"outboundTag":"direct"})
+          cfg = {"log":{"loglevel":"warning"},"inbounds":[{"port":18089,"listen":"127.0.0.1","protocol":"socks","settings":{"udp":True}}],
+                 "outbounds":[{"protocol":"freedom","tag":"direct"},{"protocol":"blackhole","tag":"block"}],
+                 "routing":{"domainStrategy":"IPIfNonMatch","rules":rules}}
+          (p/"parser-test.json").write_text(json.dumps(cfg))
+          PY
+          XRAY_LOCATION_ASSET="$RUNNER_TEMP/hybrid" "$RUNNER_TEMP/xray-core/xray" run -test -config "$RUNNER_TEMP/hybrid/parser-test.json"
+      - name: Upload manifest only, not upstream-derived binary data
+        uses: actions/upload-artifact@v4
+        with:
+          name: sg-hybrid-validation-manifest
+          path: ${{ runner.temp }}/hybrid/manifest.json
