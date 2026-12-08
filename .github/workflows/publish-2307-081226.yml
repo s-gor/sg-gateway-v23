@@ -1,0 +1,46 @@
+name: Publish verified SG-Gateway 23.07 081226
+on:
+  push:
+    branches: [release/2307-081226]
+    paths: [.github/workflows/publish-2307-081226.yml]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: f8869eb75458d09c864624003fb991b885ef19a6
+      RUN_ID: '48045944899'
+      ARTIFACT_ID: '16161720100'
+      ARTIFACT_SHA: 55a424eed44e96c59fdecd22413031953c8a75dd0c4cb05ec8f2b591014602b2
+    steps:
+      - name: Validate successful original build and download exact artifact
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$SOURCE_SHA" '.conclusion == "success" and .head_sha == $sha'
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > candidate.zip
+          printf '%s  candidate.zip\n' "$ARTIFACT_SHA" | sha256sum -c -
+          mkdir candidate
+          unzip -q candidate.zip -d candidate
+          cd candidate
+          sha256sum -c *SHA256.txt
+          original=SG-Gateway-0.1.0-023.07-SOURCE-CANDIDATE18-FIX1.run
+          test -f "$original"
+          LC_ALL=C bash "$original" --verify-only
+          new=SG-Gateway-0.1.0-023.07.081226.run
+          cp "$original" "$new"
+          cmp "$original" "$new"
+          sha256sum "$new" > "$new.SHA256.txt"
+          cat "$new.SHA256.txt"
+      - name: Publish original bytes with dated filename
+        run: |
+          set -Eeuo pipefail
+          cd candidate
+          new=SG-Gateway-0.1.0-023.07.081226.run
+          tag=23.07.081226
+          gh release create "$tag" "$new" "$new.SHA256.txt" --target "$SOURCE_SHA" --title "SG-Gateway 23.07.081226" --notes "Exact verified Candidate18-FIX1 artifact from Actions run 48045944899; filename only changed. Field validation of real HTTPS certificate restore and IPv6 Cascade is still pending." --prerelease --latest=false
+          gh release view "$tag" --json url,assets
