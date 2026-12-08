@@ -12,7 +12,17 @@ def test_mihomo_server_routes_match_to_shared_routing_socks():
     assert '"    type: socks5"' in source
     assert '"    server: 127.0.0.1"' in source
     assert '"    port: 10492"' in source
-    assert 'routing_rule = "  - MATCH,SG-Routing"' in source
+    # The normal shared listener remains the final rule; the separately
+    # authenticated Cascade service may have a preceding rule.
+    assert 'routing_rules = ["  - MATCH,SG-Routing"]' in source
+    from app.mihomo import service
+    from app.cascade import exit_routing
+    from unittest.mock import patch
+    with patch.object(exit_routing, "exit_service_device_id", return_value=None):
+        config = service._render_server_yaml(
+            {"mieru_enabled": False, "anytls_enabled": False, "tuic_enabled": False}, {}
+        )
+    assert config.split("rules:\n", 1)[1].strip() == "- MATCH,SG-Routing"
 
 
 def test_singbox_server_routes_final_to_shared_routing_socks():
@@ -21,7 +31,20 @@ def test_singbox_server_routes_final_to_shared_routing_socks():
     assert '"tag": "sg-routing"' in source
     assert '"server": "127.0.0.1"' in source
     assert '"server_port": 10492' in source
-    assert 'final_outbound = "sg-routing"' in source
+    assert 'route = {"final": "sg-routing"}' in source
+    import json
+    from unittest.mock import patch
+    from sg_hostd import client_runtime
+    from app.cascade import exit_routing
+    with patch.object(exit_routing, "exit_service_device_id", return_value=None), \
+         patch.object(client_runtime, "tls_overview", return_value={"domain":"example.test","https_ready":True}), \
+         patch.object(client_runtime.Path, "is_file", return_value=True):
+        config = json.loads(client_runtime._render_singbox_config(
+            [{"client_id": 1, "client_name": "test", "config_json": '{"password":"test"}'}], [], {}
+        ))
+    assert config["route"] == {"final": "sg-routing"}
+    assert len(config["outbounds"]) == 1
+    assert config["outbounds"][0]["server_port"] == 10492
 
 
 def test_awg_transparent_bridge_uses_tproxy_and_shared_socks():

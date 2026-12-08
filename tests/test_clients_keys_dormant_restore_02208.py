@@ -338,3 +338,42 @@ def test_safety_rollback_refreshes_https_before_health_check() -> None:
     refresh = rollback.index("_refresh_restored_https_from_local_files")
     health = rollback.index("hard._local_panel_health(full)")
     assert refresh < health
+
+
+
+def test_unused_naiveproxy_does_not_defer_clients_keys_restore(tmp_path, monkeypatch):
+    """No NaiveProxy credentials means no client is waiting on its TLS runtime."""
+    from sg_hostd import naiveproxy_client_runtime_patch as naive
+
+    path = tmp_path / "sg-gateway.sqlite"
+    with sqlite3.connect(path) as con:
+        con.execute("CREATE TABLE connection_settings (engine TEXT, host TEXT)")
+        con.execute("CREATE TABLE device_credentials (engine TEXT)")
+        con.execute("INSERT INTO connection_settings VALUES ('naiveproxy', 'vpn.example.test')")
+    binary = tmp_path / "caddy"
+    binary.write_text("test")
+    binary.chmod(0o755)
+    runtime = SimpleNamespace(
+        DB_PATH=path, BINARY=binary,
+        _load=lambda: ({"domain":"vpn.example.test","port":8447,
+                        "certificate_path":str(tmp_path/"missing-cert"),
+                        "private_key_path":str(tmp_path/"missing-key")}, [], []),
+        sync=lambda: pytest.fail("unused listener with no TLS should not be restarted"),
+        _redact=str,
+    )
+    base = {"ok": True, "message": "base applied", "engines": []}
+    client = SimpleNamespace(ClientRuntimeError=RuntimeError)
+    monkeypatch.setenv(naive.RESTORE_CONTEXT_ENV, "1")
+    result = naive._apply_naiveproxy_after_base(base, client, runtime)
+    assert result["ok"] is True
+    engine = result["engines"][-1]
+    assert engine["ok"] is True
+    assert engine["skipped"] is True
+    assert engine["deferred"] is False
+    assert engine["credentials"] == 0
+    assert base["engines"] == []
+
+    # Ordinary apply is still strict; invalid credentials are not masked.
+    runtime._load = lambda: (_ for _ in ()).throw(RuntimeError("invalid credential"))
+    with pytest.raises(RuntimeError, match="invalid credential"):
+        naive._apply_naiveproxy_after_base(base, client, runtime)

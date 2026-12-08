@@ -100,11 +100,16 @@ def _restore_readiness_issue(runtime, settings: dict) -> str:
 
 
 def _deferred_result(base: dict, settings: dict, credential_ids: list[int], reason: str) -> dict:
+    # A configured but unused optional listener is not a deferred client
+    # restoration. Keep genuine restored credentials visibly dormant.
+    pending = bool(credential_ids)
     engine = {
         "engine": "naiveproxy",
-        "ok": False,
-        "deferred": True,
-        "message": f"NaiveProxy dormant: {reason}",
+        "ok": not pending,
+        "deferred": pending,
+        "skipped": not pending,
+        "message": (f"NaiveProxy dormant: {reason}" if pending
+                    else f"NaiveProxy: no credentials to restore ({reason})"),
         "clients": 0,
         "critical": False,
         "service": "sg-gateway-naiveproxy.service",
