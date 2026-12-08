@@ -83,6 +83,13 @@ SOURCE_PRESETS = (
         ),
     },
     {
+        "id": "sg_geofiles",
+        "label": "SG-GeoFiles Hybrid",
+        "note": "Независимая сборка 01. Загрузите проверенную пару DAT; действующий Routing сохраняется.",
+        "geoip_url": "",
+        "geosite_url": "",
+    },
+    {
         "id": "sg_client",
         "label": "Встроенная пара SG Client",
         "note": "Используется, если пара добавлена в assets/geofiles SG-Gateway.",
@@ -742,7 +749,10 @@ def _plan_routing_for_candidate(
     """
     geoip = {str(item).lower() for item in report.geoip.categories}
     geosite = {str(item).lower() for item in report.geosite.categories}
-    if "ru-regional" in geoip and {"ru-regional", "speede-block"} <= geosite:
+    if getattr(report, "source_id", "") == "sg_geofiles" or (
+        {"ru-regional", "ru-delegated", "by", "kz"} <= geoip
+        and {"ru-regional", "category-by", "category-kz"} <= geosite
+    ) or ("ru-regional" in geoip and {"ru-regional", "speede-block"} <= geosite):
         return _hybrid_preserved_plan(report)
     state = _routing_state()
     previous_family = _active_family()
@@ -927,8 +937,8 @@ def stage_pair(
         "geosite_url": (geosite_url or "").strip() if source_id == "custom_url" else "",
         "local_geoip": (local_geoip or "").strip() if source_id == "local" else "",
         "local_geosite": (local_geosite or "").strip() if source_id == "local" else "",
-        "geoip_upload_name": (geoip_upload_name or "").strip() if source_id == "upload" else "",
-        "geosite_upload_name": (geosite_upload_name or "").strip() if source_id == "upload" else "",
+        "geoip_upload_name": (geoip_upload_name or "").strip() if source_id in {"upload", "sg_geofiles"} else "",
+        "geosite_upload_name": (geosite_upload_name or "").strip() if source_id in {"upload", "sg_geofiles"} else "",
         "roscom_block_ads": bool(block_ads) if source_id == "roscomvpn" else False,
         "roscom_block_windows": bool(block_windows_telemetry) if source_id == "roscomvpn" else False,
         "roscom_block_torrent": bool(block_torrent) if source_id == "roscomvpn" else False,
@@ -956,7 +966,7 @@ def stage_pair(
         elif source_id == "custom_url":
             _download(geoip_url, geoip)
             _download(geosite_url, geosite)
-        elif source_id == "upload":
+        elif source_id in {"upload", "sg_geofiles"}:
             if geoip_upload is None or geosite_upload is None:
                 raise GeoFilesError("Выберите оба файла: geoip.dat и geosite.dat")
             _copy_stream(geoip_upload, geoip)
@@ -978,6 +988,13 @@ def stage_pair(
         report = validate_pair(geoip, geosite, source_id, source["label"])
         if not report.valid:
             raise GeoFilesError(report.message)
+        if source_id == "sg_geofiles":
+            expected = (
+                "9bf9a2e1d0c535588c44d6c43b2a24b09325f9e9730e3df9ebf778dd52fcb12d",
+                "1751e489b4c34c3962b06c4c83a921ac48de1963178c5236a8d15e70ab420dc0",
+            )
+            if (report.geoip.sha256.lower(), report.geosite.sha256.lower()) != expected:
+                raise GeoFilesError("SG-GeoFiles 01: контрольные суммы пары не совпадают")
 
         try:
             routing_fragment, routing_plan = _plan_routing_for_candidate(
@@ -1036,6 +1053,7 @@ def stage_pair(
         if _find_xray() is None:
             report = replace(
                 report,
+                ready=False if report.policy_source == "hybrid-preserve" else report.ready,
                 xray_validation="warning",
                 xray_message="Xray не установлен: выполнена только структурная проверка",
             )
@@ -1615,7 +1633,7 @@ def root_validate_candidate() -> dict:
         except Exception as exc:
             xray_status, xray_message = "error", str(exc)
 
-        ready = bool(report.ready) and xray_status != "error"
+        ready = bool(report.ready) and (xray_status == "ok" if report.policy_source == "hybrid-preserve" else xray_status != "error")
         message = report.message if xray_status != "error" else xray_message
         report = replace(
             report,
@@ -1669,7 +1687,7 @@ def root_apply_candidate() -> dict:
             full_candidate,
             asset_dir=candidate,
         )
-        if xray_status == "error":
+        if xray_status == "error" or (manifest.policy_source == "hybrid-preserve" and xray_status != "ok"):
             raise GeoFilesError(xray_message)
 
         asset = _asset_dir()
