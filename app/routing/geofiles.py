@@ -28,6 +28,7 @@ from app.routing.runtime import (
     build_roscom_direct_block_fragment,
     load_managed_fragment,
     managed_routing_path,
+    missing_geo_references,
     restart_xray,
     service_is_active,
     xray_config_path,
@@ -700,6 +701,32 @@ def _template_system_rules(
     return [item for item in rules if item], blockers
 
 
+def _hybrid_preserved_plan(report: GeoPairReport) -> tuple[dict, dict]:
+    """A Hybrid data-only update must not recompile the user's Routing."""
+    path = managed_routing_path()
+    if path.exists():
+        # Read persisted policy, not load_managed_fragment's paused runtime
+        # view (which can temporarily map an unavailable Cascade to block).
+        try:
+            fragment = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(fragment["routing"]["rules"], list):
+                raise ValueError("invalid Routing rules")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise GeoFilesError("Не удалось прочитать действующий Routing") from exc
+    else:
+        fragment = load_managed_fragment()
+    missing = set(report.missing_active_categories) | set(missing_geo_references(
+        fragment, geoip_categories=report.geoip.categories,
+        geosite_categories=report.geosite.categories))
+    return fragment, {
+        "managed_by": "sg-gateway", "family": report.family,
+        "preset": "preserve-active-routing", "policy_source": "hybrid-preserve",
+        "previous_family": _active_family(), "user_rule_count": 0,
+        "system_rule_count": len(fragment["routing"]["rules"]),
+        "blockers": ["Действующий Routing → " + name for name in sorted(missing)],
+    }
+
+
 def _plan_routing_for_candidate(
     report: GeoPairReport,
     *,
@@ -715,6 +742,8 @@ def _plan_routing_for_candidate(
     """
     geoip = {str(item).lower() for item in report.geoip.categories}
     geosite = {str(item).lower() for item in report.geosite.categories}
+    if "ru-regional" in geoip and {"ru-regional", "speede-block"} <= geosite:
+        return _hybrid_preserved_plan(report)
     state = _routing_state()
     previous_family = _active_family()
     user_rules, user_blockers = _user_rules_from_routing_state(
@@ -961,12 +990,15 @@ def stage_pair(
             raise GeoFilesError(str(exc)) from exc
         blockers = tuple(str(item) for item in routing_plan.get("blockers", []))
         compatibility_mode = (
+            "hybrid-preserve-routing" if routing_plan.get("policy_source") == "hybrid-preserve" else
             "roscomvpn-direct-block"
             if report.family == "roscomvpn"
             else "family-aware-managed-routing"
         )
         ready = not blockers
-        if ready:
+        if ready and routing_plan.get("policy_source") == "hybrid-preserve":
+            message = "Hybrid GeoFiles: действующие правила Routing сохранены без пересчёта."
+        elif ready:
             message = (
                 f"Candidate Routing перестроен для family={report.family}; "
                 "пользовательские правила сохранены."
@@ -1625,6 +1657,13 @@ def root_apply_candidate() -> dict:
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             raise GeoFilesError(f"Не найден Routing candidate GeoFiles: {exc}") from exc
 
+        if manifest.policy_source == "hybrid-preserve":
+            if (structural.geoip.sha256 != manifest.geoip.sha256 or
+                    structural.geosite.sha256 != manifest.geosite.sha256):
+                raise GeoFilesError("Hybrid GeoFiles изменились после проверки")
+            current, plan = _hybrid_preserved_plan(structural)
+            if current != routing_fragment or plan["blockers"]:
+                raise GeoFilesError("Routing изменился или несовместим; повторите проверку GeoFiles")
         full_candidate = build_full_config(routing_fragment)
         xray_status, xray_message = xray_test_config(
             full_candidate,
