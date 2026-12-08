@@ -50,3 +50,43 @@ def test_preserve_exact_existing_categories_and_reproducibility(tmp_path, monkey
     assert new_ips["RU-BLOCKED"] == ips["RU-BLOCKED"]
     assert {"BY","KZ","RU-DELEGATED","RU-REGIONAL"} <= new_ips.keys()
     assert {"TRACKING","MALWARE","PHISHING","CRYPTOMINERS","CATEGORY-BY","CATEGORY-KZ","RU-REGIONAL"} <= new_sites.keys()
+
+
+def test_independent_geo_update_preserves_every_persisted_route(tmp_path, monkeypatch):
+    from app.routing import geofiles as gf
+    from types import SimpleNamespace
+    managed = tmp_path / "routing.json"
+    old = {"routing":{"domainStrategy":"IPOnDemand","rules":[
+        {"type":"field","domain":["geosite:tracking"],"outboundTag":"block"},
+        {"type":"field","domain":["geosite:category-ru"],"outboundTag":"direct4"},
+        {"type":"field","ip":["geoip:ru"],"outboundTag":"direct6"},
+        {"type":"field","domain":["geosite:ru-blocked"],"outboundTag":"warp6"},
+        {"type":"field","network":"tcp,udp","outboundTag":"cascade6"}]}}
+    managed.write_text(json.dumps(old))
+    monkeypatch.setattr(gf,"managed_routing_path",lambda:managed)
+    monkeypatch.setattr(gf,"_active_family",lambda:"standard")
+    def no_runtime_view():
+        raise AssertionError("must preserve persisted rules, not paused runtime rules")
+    monkeypatch.setattr(gf,"load_managed_fragment",no_runtime_view)
+    report = SimpleNamespace(source_id="sg_geofiles", family="standard",
+        geoip=SimpleNamespace(categories=("private","ru","ru-regional","ru-delegated","by","kz")),
+        geosite=SimpleNamespace(categories=("tracking","category-ru","ru-blocked","ru-regional","category-by","category-kz")),
+        missing_active_categories=())
+    for source in ("sg_geofiles","upload"):
+        report.source_id = source
+        plan, info = gf._plan_routing_for_candidate(report,block_ads=False,
+                 block_windows_telemetry=False,block_torrent=False)
+        assert plan == old
+        assert info["policy_source"] == "hybrid-preserve"
+        assert not info["blockers"]
+    report.geosite.categories = tuple(x for x in report.geosite.categories if x != "tracking")
+    _, info = gf._hybrid_preserved_plan(report)
+    assert any("geosite:tracking" in x for x in info["blockers"])
+
+def test_native_source_card():
+    from app.routing import geofiles as gf
+    from pathlib import Path
+    assert gf._source("sg_geofiles")["label"] == "SG-GeoFiles Hybrid"
+    template = (Path(__file__).resolve().parents[1] / "app/web/templates/_geofiles_panel.html").read_text()
+    assert 'data-source-info="sg_geofiles"' in template
+    assert "value === 'sg_geofiles' ? 'upload' : value" in template
