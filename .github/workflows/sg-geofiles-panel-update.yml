@@ -78,10 +78,16 @@ jobs:
         run: |
           set -Eeuo pipefail
           cd "$HOME/sg-geofiles-lab"
-          sudo sha256sum /usr/local/share/xray/geoip.dat /usr/local/share/xray/geosite.dat /usr/local/etc/xray/config.json /etc/sg-gateway/xray-routing-managed.json > before.sha
+          sudo sha256sum /usr/local/share/xray/geoip.dat /usr/local/share/xray/geosite.dat /usr/local/etc/xray/config.json > before.sha
+          if sudo test -f /etc/sg-gateway/xray-routing-managed.json; then
+            sudo sha256sum /etc/sg-gateway/xray-routing-managed.json >> before.sha
+          else
+            touch managed-absent
+          fi
           pid="$(sudo systemctl show xray.service -p MainPID --value)"
           sudo bash SG-Gateway-23.07-GEOFILES-HYBRID-01.run
           sudo sha256sum -c before.sha
+          if test -f managed-absent; then sudo test ! -e /etc/sg-gateway/xray-routing-managed.json; fi
           test "$pid" = "$(sudo systemctl show xray.service -p MainPID --value)"
           sudo systemctl is-active --quiet sg-gateway.service sg-hostd.service xray.service
           sudo grep -q 'data-source-info="sg_geofiles"' /opt/sg-gateway/app/web/templates/_geofiles_panel.html
@@ -110,6 +116,46 @@ jobs:
           print("Native SG-GeoFiles source and exact pair: PASS")
           PY
           sudo sha256sum -c before.sha
+          if test -f managed-absent; then sudo test ! -e /etc/sg-gateway/xray-routing-managed.json; fi
+      - name: Apply exact checked pair, test Xray and roll back on disposable VM
+        run: |
+          set -Eeuo pipefail
+          cd "$HOME/sg-geofiles-lab"
+          sudo env SG_GEOFILES_TEST_PAIR="$PWD/pair" /opt/sg-gateway/.venv/bin/python - <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          for line in Path("/etc/sg-gateway/sg-gateway.env").read_text().splitlines():
+              if line and not line.startswith("#") and "=" in line:
+                  k,v=line.split("=",1)
+                  os.environ[k]=v.strip().strip('"')
+          sys.path[:0]=["/opt/sg-gateway","/opt/sg-gateway/hostd"]
+          os.chdir("/opt/sg-gateway")
+          from app.routing import geofiles as g
+          def data(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          assets=g._asset_dir()
+          route=g.managed_routing_path()
+          config=g.xray_config_path()
+          original=[data(assets/name) for name in ("geoip.dat","geosite.dat")]
+          prior_route=json.loads(route.read_text()) if route.is_file() else None
+          prior_config=json.loads(config.read_text())
+          candidate=json.loads(g._candidate_routing_path().read_text())
+          result=g.root_apply_candidate()
+          assert result["ok"], result
+          assert json.loads(route.read_text())==candidate
+          if prior_route is not None:
+              assert json.loads(route.read_text())==prior_route
+          expected=[data(Path(os.environ["SG_GEOFILES_TEST_PAIR"])/name) for name in ("geoip.dat","geosite.dat")]
+          assert [data(assets/name) for name in ("geoip.dat","geosite.dat")]==expected
+          assert g.service_is_active()
+          result=g.root_rollback_latest()
+          assert result["ok"], result
+          assert [data(assets/name) for name in ("geoip.dat","geosite.dat")]==original
+          assert (json.loads(route.read_text()) if route.is_file() else None)==prior_route
+          assert json.loads(config.read_text())==prior_config
+          assert g.service_is_active()
+          print("Actual apply, preserved policy and full GeoFiles rollback: PASS")
+          PY
+          sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
       - name: Record actual lab status without secrets
         if: always()
         run: |
