@@ -1,0 +1,73 @@
+name: SG-GeoFiles refresh candidate (no publication)
+on:
+  push:
+    branches: [feature/sg-geofiles-independent-01]
+    paths: [scripts/refresh_sg_geofiles_sources.py, .github/workflows/sg-geofiles-refresh.yml]
+  workflow_dispatch:
+  schedule:
+    - cron: '21 3 * * *'
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Resolve fresh immutable inputs and build twice
+        run: |
+          set -Eeuo pipefail
+          python scripts/refresh_sg_geofiles_sources.py --out "$RUNNER_TEMP/sg-lock.json"
+          python scripts/build_sg_geofiles.py --source-lock "$RUNNER_TEMP/sg-lock.json" --cache "$RUNNER_TEMP/geo-cache" --out "$RUNNER_TEMP/sg-candidate"
+          python scripts/build_sg_geofiles.py --source-lock "$RUNNER_TEMP/sg-lock.json" --cache "$RUNNER_TEMP/geo-cache" --out "$RUNNER_TEMP/sg-repeat"
+          diff -r "$RUNNER_TEMP/sg-candidate" "$RUNNER_TEMP/sg-repeat"
+      - name: Compare to first approved data schema and size limits
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          p = pathlib.Path(os.environ["RUNNER_TEMP"])/"sg-candidate"
+          m = json.loads((p/"manifest.json").read_text())
+          baseline = {
+              "geoip.dat": {"private":28,"ru":25451,"ru-blocked":88585,"by":139,"kz":714,"ru-delegated":10864,"ru-regional":11468},
+              "geosite.dat":{"private":133,"category-ru":1185,"tld-ru":11,"category-by":2,"category-kz":2,"ru-regional":1184,"ru-blocked":72946,"category-ads-all":194618,"tracking":296876,"malware":626,"phishing":15863,"cryptominers":296,"win-spy":327}}
+          for filename, counts in baseline.items():
+              entry=m["files"][filename]
+              assert entry["bytes"] <= (4_000_000 if filename=="geoip.dat" else 35_000_000), filename
+              for category, count in counts.items():
+                  new=entry["categories"].get(category,0)
+                  assert max(1,count//2)<=new<=count*2, (category,count,new)
+          print("Candidate category and size gates: PASS")
+          PY
+      - name: Validate all actual categories with Xray 26.11.9
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-64.zip -o xray.zip
+          echo 'b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82  xray.zip' | sha256sum -c -
+          mkdir xray-core
+          unzip -q xray.zip -d xray-core
+          python - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("sg-candidate")
+          m=json.loads((p/"manifest.json").read_text())
+          rules=[{"type":"field",key:[prefix+name],"outboundTag":"direct"}
+                 for f,key,prefix in [("geosite.dat","domain","geosite:"),("geoip.dat","ip","geoip:")]
+                 for name in m["files"][f]["categories"]]
+          cfg={"log":{"loglevel":"warning"},"inbounds":[{"port":18089,"listen":"127.0.0.1","protocol":"socks","settings":{"udp":True}}],
+               "outbounds":[{"protocol":"freedom","tag":"direct"},{"protocol":"blackhole","tag":"block"}],"routing":{"domainStrategy":"IPIfNonMatch","rules":rules}}
+          pathlib.Path("parser.json").write_text(json.dumps(cfg))
+          PY
+          XRAY_LOCATION_ASSET="$RUNNER_TEMP/sg-candidate" "$RUNNER_TEMP/xray-core/xray" run -test -config "$RUNNER_TEMP/parser.json"
+      - name: Keep candidate metadata for review only
+        uses: actions/upload-artifact@v4
+        with:
+          name: sg-geofiles-refresh-candidate
+          path: |
+            ${{ runner.temp }}/sg-lock.json
+            ${{ runner.temp }}/sg-candidate/manifest.json
+            ${{ runner.temp }}/sg-candidate/SHA256SUMS.txt
