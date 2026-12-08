@@ -1,0 +1,47 @@
+from pathlib import Path
+import json
+import pytest
+from scripts import build_2307_geofiles_hybrid as h
+
+def item(name, payload):
+    return h.field(1, name.encode()) + h.field(2, payload)
+
+def test_categories_roundtrip_and_attributes_preserved():
+    payload = h.vi(8) + h.vi(2) + h.field(2, b"example.org") + h.field(3, h.field(1, b"test"))
+    msg = item("RU", payload)
+    original = h.serialize({"RU": msg})
+    assert h.parse(original) == {"RU": msg}
+    selected = {}
+    h.select(selected, "RU-REGIONAL", h.parse(original), ("RU",))
+    assert h.parse(h.serialize(selected))["RU-REGIONAL"] == item("RU-REGIONAL", payload)
+
+def test_rejects_bad_inputs():
+    with pytest.raises(ValueError):
+        h.parse(b"\x0a\xff")
+    with pytest.raises(ValueError):
+        h.parse(h.field(1, item("RU", b"x")) * 2)
+    with pytest.raises(ValueError):
+        h.select({}, "PHISHING", {}, ("PHISHING",))
+    with pytest.raises(ValueError):
+        h.parse(h.field(1, h.field(1, b"RU")))
+
+def test_hybrid_preserves_standard_and_separates_regional(tmp_path, monkeypatch):
+    s = {k: item(k, b"standard-"+k.encode()) for k in h.SITE_REQUIRED}
+    ip = {k: item(k, b"standard-"+k.encode()) for k in ("RU", "PRIVATE")}
+    regional = {"RU": item("RU", b"regional"), "BLOCK": item("BLOCK", b"unrelated")}
+    datasets = {"standard_site":h.serialize(s), "standard_ip":h.serialize(ip),
+                "regional_site":h.serialize(regional), "regional_ip":h.serialize({"RU":regional["RU"]})}
+    monkeypatch.setattr(h, "read_source", lambda key, cache: datasets[key])
+    out = tmp_path / "out"
+    h.build(tmp_path, out)
+    sites = h.parse((out / "geosite.dat").read_bytes())
+    ips = h.parse((out / "geoip.dat").read_bytes())
+    assert sites["CATEGORY-RU"] == s["CATEGORY-RU"]
+    assert ips["RU"] == ip["RU"]
+    assert ips["RU-REGIONAL"] == h.rename(regional["RU"], "RU-REGIONAL")
+    assert sites["SPEEDE-BLOCK"] == h.rename(regional["BLOCK"], "SPEEDE-BLOCK")
+    assert sites["RU-BLOCKED"] == s["RU-BLOCKED"]
+    assert "BLOCK" not in sites
+    first = (out / "manifest.json").read_bytes()
+    h.build(tmp_path, out)
+    assert (out / "manifest.json").read_bytes() == first
