@@ -1337,6 +1337,48 @@ verify_vendor_core_set() {
   echo "[SG-Gateway] Vendor core set: OK (8/8, linux/amd64)"
 }
 
+# Routing data are a paired installer asset, independent of the Xray archive.
+# The country lookup DB under assets/geoip and other cores remain unchanged.
+verify_embedded_routing_geofiles() {
+  local pair="$SOURCE_DIR/assets/geofiles"
+  [[ -s "$pair/geoip.dat" && -s "$pair/geosite.dat" && -s "$pair/manifest.json" && -s "$pair/SHA256SUMS.txt" ]] || {
+    echo "[SG-GeoFiles] Missing verified embedded routing pair" >&2
+    return 1
+  }
+  (
+    cd "$pair"
+    printf '%s  %s\n' \
+      '9bf9a2e1d0c535588c44d6c43b2a24b09325f9e9730e3df9ebf778dd52fcb12d' geoip.dat \
+      '1751e489b4c34c3962b06c4c83a921ac48de1963178c5236a8d15e70ab420dc0' geosite.dat | sha256sum -c --quiet -
+    sha256sum -c --quiet SHA256SUMS.txt
+  )
+}
+
+install_or_preserve_routing_geofiles() {
+  local pair="$SOURCE_DIR/assets/geofiles"
+  local target="/usr/local/share/xray"
+  if (( UPDATE_MODE == 1 )); then
+    # Do not silently substitute the bundled data on an update, even if a
+    # vendor Xray reinstall is necessary. A damaged/incomplete old pair must
+    # fail and enter the existing installer rollback.
+    [[ -s "$target/geoip.dat" && -s "$target/geosite.dat" ]] || {
+      echo "[SG-GeoFiles] Existing routing pair is missing or incomplete; update aborted." >&2
+      return 1
+    }
+    echo "[SG-GeoFiles] Existing active pair retained."
+    return 0
+  fi
+  verify_embedded_routing_geofiles
+  install -d -m 0755 "$target"
+  # Xray has already been stopped; if the installer fails, its existing
+  # managed-path backup restores both files.
+  install -m 0644 "$pair/geoip.dat" "$target/geoip.dat"
+  install -m 0644 "$pair/geosite.dat" "$target/geosite.dat"
+  cmp -s "$pair/geoip.dat" "$target/geoip.dat"
+  cmp -s "$pair/geosite.dat" "$target/geosite.dat"
+  echo "[SG-GeoFiles] Embedded SG-GeoFiles Hybrid 01 activated."
+}
+
 install_xray_from_vendor() {
   local archive temp
   archive="$VENDOR_CORES_DIR/$XRAY_VENDOR_FILE"
@@ -1347,8 +1389,7 @@ install_xray_from_vendor() {
 
   install -d -m 0755 /usr/local/bin /usr/local/share/xray /usr/local/etc/xray /var/log/xray
   install -m 0755 "$temp/xray" /usr/local/bin/xray
-  install -m 0644 "$temp/geoip.dat" /usr/local/share/xray/geoip.dat
-  install -m 0644 "$temp/geosite.dat" /usr/local/share/xray/geosite.dat
+  # The paired routing assets are installed separately by the runtime stage.
 
   # Remove drop-ins left by the upstream Xray installer so one deterministic
   # SG-managed unit controls the runtime.
@@ -1636,8 +1677,9 @@ stage_engine_runtimes() {
   else
     install_xray_from_vendor
   fi
-  verify_xray_version
   systemctl disable --now xray.service >/dev/null 2>&1 || true
+  install_or_preserve_routing_geofiles
+  verify_xray_version
 
   echo "[Engine 4/6] Mihomo ${MIHOMO_VERSION}"
   install_mihomo_from_vendor
@@ -3493,6 +3535,7 @@ stage_prepare_install_context() {
 
 stage_vendor_media_contract() {
   verify_vendor_core_set
+  verify_embedded_routing_geofiles
 }
 
 stage_backup_and_prepare() {
@@ -3547,8 +3590,9 @@ stage_xray_runtime() {
   else
     install_xray_from_vendor
   fi
-  verify_xray_version
   systemctl disable --now xray.service >/dev/null 2>&1 || true
+  install_or_preserve_routing_geofiles
+  verify_xray_version
 }
 
 stage_mihomo_runtime() {
