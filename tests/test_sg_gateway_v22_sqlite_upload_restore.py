@@ -127,7 +127,7 @@ def test_maintenance_ui_exposes_clients_keys_https_and_sqlite_file_restore() -> 
     assert base.index("sg-maintenance-recovery-v1.js") < base.index(
         "sg-clients-keys-download-v1.js"
     )
-    assert "?v={{ app_version }}-maintenance-recovery-v2" in base
+    assert "?v={{ app_version }}-maintenance-recovery-v3" in base
     assert "?v={{ app_version }}-clients-keys-https-sqlite-v2" in base
 
     assert "CLIENTS, KEYS & HTTPS" in template
