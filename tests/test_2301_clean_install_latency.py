@@ -15,7 +15,11 @@ def _function(source: str, name: str) -> str:
 def test_2301_clean_install_verifies_vendor_bundle_once_in_main_flow() -> None:
     source = INSTALLER.read_text(encoding="utf-8")
 
-    assert "stage_vendor_media_contract() {\n  verify_vendor_core_set\n}" in source
+    media = _function(source, "stage_vendor_media_contract")
+    assert media.count("verify_vendor_core_set") == 1
+    assert media.count("verify_embedded_routing_geofiles") == 1
+    assert media.index("verify_vendor_core_set") < media.index("verify_embedded_routing_geofiles")
+    assert source.index('run_stage 3 "Проверка установочного комплекта"') < source.index('run_stage 4 "Резервная копия и исходник"')
     assert "verify_vendor_core_set" not in _function(source, "stage_prepare_install_context")
     assert "verify_vendor_core_set" not in _function(source, "stage_xray_runtime")
     assert "verify_vendor_core_set" not in _function(source, "stage_mihomo_runtime")
