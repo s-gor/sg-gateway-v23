@@ -1,0 +1,29 @@
+name: Real 23.06 to 23.07 FIX1 upgrade
+on:
+  push:
+    branches: [test/2306-to-2307-fix1-20261209]
+    paths: [.github/workflows/test-2306-to-2307-fix1.yml]
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SG_LAB_UBUNTU_SERIES: resolute
+      SG_LAB_VM_MEMORY_MB: 1024
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify exact published versions
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/old" "$RUNNER_TEMP/new"
+          gh release download sg-gateway-2306-sgnet11-xray-9abe8f34d49e --repo s-gor/sg-gateway-v23 --pattern 'SG-Gateway-0.1.0-023.06-FULL.run' --dir "$RUNNER_TEMP/old"
+          curl -fLsS --retry 4 https://github.com/s-gor/sg-gateway-release/releases/download/v0.1.0-023.07/SG-Gateway-0.1.0-023.07.091226-FIX1.run -o "$RUNNER_TEMP/new/SG-Gateway-0.1.0-023.07.091226-FIX1.run"
+          (cd "$RUNNER_TEMP/old"; echo '31d4ea23af864222d0ccb401891910376c872fd6455faaa0269eaed9527a2842  SG-Gateway-0.1.0-023.06-FULL.run' | sha256sum -c -)
+          (cd "$RUNNER_TEMP/new"; echo '318a4653c14499c599adb193f0ac6545db143fe5361f813fb8749ba5b3de75c7  SG-Gateway-0.1.0-023.07.091226-FIX1.run' | sha256sum -c -)
+      - name: Install original 23.06, retain client identity on in-place update, then exercise Cascade and reboot
+        run: |
+          export SG_LAB_OLD_RUN="$RUNNER_TEMP/old/SG-Gateway-0.1.0-023.06-FULL.run"
+          bash scripts/ci_2307_two_node.sh "$RUNNER_TEMP/new/SG-Gateway-0.1.0-023.07.091226-FIX1.run"
