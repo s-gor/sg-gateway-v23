@@ -206,7 +206,7 @@ jobs:
       - name: Fetch exact RUN from this build
         uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          name: SG-Gateway-23.07-restore-https-fix1-lab
           path: /home/runner/sg2307-lab
       - name: Clean install on disposable Ubuntu VM
         run: |
@@ -436,7 +436,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          name: SG-Gateway-23.07-restore-https-fix1-lab
           path: ${{ runner.temp }}/sg2307-two-input
       - name: Two real isolated Ubuntu gateways, Routing and Cascade, both OS reboots
         run: |
@@ -457,7 +457,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          name: SG-Gateway-23.07-restore-https-fix1-lab
           path: ${{ runner.temp }}/sg2307-minimal-input
       - name: Untouched official Ubuntu Minimal 26.04, dependency comparison and full real install
         run: |
@@ -476,7 +476,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          name: SG-Gateway-23.07-restore-https-fix1-lab
           path: /home/runner/sg2307-warp-lab
       - name: Install exact candidate and verify real WARP lifecycle
         run: |
@@ -505,9 +505,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          name: SG-Gateway-23.07-restore-https-fix1-lab
           path: /home/runner/restore-lab
-      - name: Validate exact Candidate18-FIX1 artifact and clean install
+      - name: Validate exact restore HTTPS FIX1 artifact and clean install
         run: |
           set -Eeuo pipefail
           test "$GITHUB_ACTIONS" = true
