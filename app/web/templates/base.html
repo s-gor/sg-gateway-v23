@@ -52,7 +52,7 @@
   <link rel="stylesheet" href="{{ static_asset('sg-ui-components-v22-08.css') }}">
   {% block page_styles %}{% endblock %}
   {% if active_page|default('') == 'maintenance' %}
-  <script src="{{ url_for('static', filename='sg-maintenance-recovery-v1.js') }}?v={{ app_version }}-maintenance-recovery-v2" defer></script>
+  <script src="{{ url_for('static', filename='sg-maintenance-recovery-v1.js') }}?v={{ app_version }}-maintenance-recovery-v3" defer></script>
   <script src="{{ url_for('static', filename='sg-clients-keys-download-v1.js') }}?v={{ app_version }}-clients-keys-https-sqlite-v2" defer></script>
   {% endif %}
 </head>
