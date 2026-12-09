@@ -169,6 +169,32 @@
         return;
       }
 
+      // If the restore switched the listener before the log poll delivered the
+      // certificate hostname, probing https://<old IP> may fail TLS validation.
+      // Detect the canonical redirect on the original HTTP terminal instead.
+      // A top-level navigation follows it without cross-origin fetch/CORS or
+      // replaying the restore POST. Preserve this job's path and query.
+      if (root.dataset.kind === "full_backup_restore" && protocolUpgrade) {
+        try {
+          const oldStatusUrl = new URL(root.dataset.statusUrl || currentUrl.pathname, currentUrl);
+          if (oldStatusUrl.origin === currentUrl.origin) {
+            const transition = await fetch(oldStatusUrl.toString(), {
+              redirect: "manual",
+              cache: "no-store",
+              credentials: "same-origin",
+            });
+            if (transition.type === "opaqueredirect" || transition.status === 303) {
+              redirecting = true;
+              window.location.replace(currentUrl.toString());
+              return;
+            }
+          }
+        } catch (_) {
+          // A network outage is not evidence that the protocol changed.
+          // Keep the existing HTTPS probe and retry behavior.
+        }
+      }
+
       const secureStatusUrl = new URL(root.dataset.statusUrl || window.location.pathname, secureJobUrl);
       secureStatusUrl.protocol = "https:";
       secureStatusUrl.hostname = secureJobUrl.hostname;
