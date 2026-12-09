@@ -1,8 +1,8 @@
-name: SG-Gateway 23.07 embedded GeoFiles 01 (lab candidate)
+name: SG-Gateway 23.07 sanitized distribution (lab candidate)
 
 on:
   push:
-    branches: [feature/2307-embedded-sg-geofiles-20261209]
+    branches: [feature/2307-embedded-sg-geofiles-20261209, feature/2307-clean-public-payload-20261209]
   workflow_dispatch:
 
 permissions:
@@ -83,8 +83,46 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.091226-GEOFILES01-FIX1-LAB.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.091226-PUBLIC-CLEAN1-LAB.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
+      - name: Independently inspect exact distribution archive without disclosing any secrets
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+        run: |
+          "$PY312" - "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.091226-PUBLIC-CLEAN1-LAB.run" <<'PY'
+          import hashlib, io, pathlib, re, sys, tarfile
+          data = pathlib.Path(sys.argv[1]).read_bytes()
+          marker = b"\n__SG_GATEWAY_BINARY_PAYLOAD_V1__\n"
+          header, payload = data.split(marker, 1)
+          assert hashlib.sha256(payload).hexdigest().encode() in header
+          with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
+              files = {m.name.split("/", 1)[1]: m for m in archive if m.isfile() and "/" in m.name}
+              assert all(not p.endswith((".py", ".pyw")) for p in files), "Readable Python in runtime payload"
+              assert all(not p.startswith(("scripts/", "tests/", "hostd/tests/", "release-checkpoints/", "release-targets/", ".github/")) for p in files)
+              assert not {"build-run.sh", "build-run-vendored.sh", "requirements-dev.txt"} & files.keys()
+              assert "deploy/cascade-enabled-check.pyc" in files
+              for minor in ("3.12", "3.14"):
+                  assert f".sg-pyc/{minor}/deploy/cascade-enabled-check.pyc" in files
+              unit = archive.extractfile(files["deploy/sg-gateway-cascade.service"]).read()
+              assert b"ExecCondition=/usr/bin/python3 /opt/sg-gateway/deploy/cascade-enabled-check.pyc" in unit
+              patterns = (
+                  re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----"),
+                  re.compile(rb"(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})"),
+              )
+              for name, info in files.items():
+                  if name.startswith(("vendor/", "assets/")) or info.size > 10_000_000 or name.endswith((".sqlite", ".db")):
+                      continue
+                  content = archive.extractfile(info).read()
+                  # Some code may contain literal key-format validators; report
+                  # only a complete private-key block or token-shaped string.
+                  if b"-----END " not in content:
+                      matches = patterns[1].search(content)
+                  else:
+                      matches = any(p.search(content) for p in patterns)
+                  assert not matches, "Potential credential marker: " + name
+              print("First-party readable Python: 0; development files excluded; both compiled Cascade helpers present")
+              print("Limited credential-pattern scan: PASS")
+          PY
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4
         with:
