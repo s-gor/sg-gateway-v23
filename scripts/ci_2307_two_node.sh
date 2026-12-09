@@ -133,9 +133,23 @@ if [[ "$minimal" == 1 ]]; then
   remote "$A" 'set -e; tr "\r" "\n" < /home/ubuntu/sg-install.log | grep -E "\[OK\].*Этап (1|5)/22"; sudo /opt/sg-gateway/.venv/bin/python -m pip --version; sudo /opt/sg-gateway/.venv/bin/python -c "import flask, waitress"; sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json; sudo nginx -t; for svc in sg-gateway sg-hostd xray mihomo nginx sg-gateway-awg31; do sudo systemctl is-active --quiet "$svc"; done; test "$(sudo /opt/sg-gateway/awg31/bin/awg show awg31 listen-port)" = 10451; test "$(sudo systemctl show sg-gateway-awg31.service -p NRestarts --value)" = 0; sudo test -x /opt/sg-gateway/awg31/bin/amneziawg-go; echo "Minimal Ubuntu 26.04 full installation with venv-only pip and live AWG31 userspace: PASS"'
   exit 0
 fi
-install_node "$A" & apid=$!
-install_node "$B" & bpid=$!
-wait "$apid"; wait "$bpid"
+if [[ -n "${SG_LAB_OLD_RUN:-}" ]]; then
+  old_run="$(realpath "$SG_LAB_OLD_RUN")"
+  new_run="$RUN"
+  RUN="$old_run"
+  install_node "$A"
+  RUN="$new_run"
+  remote "$A" 'set -e; test "$(sudo cat /opt/sg-gateway/VERSION)" = 0.1.0-023.06; ! sudo systemctl is-active --quiet sg-gateway-cascade.service; sudo install -d -m 0700 /root/sg-upgrade-proof'
+  copy "$(dirname "$NODE")/ci_2306_upgrade_snapshot.py" "$A" /home/ubuntu/ci-upgrade-snapshot.py
+  remote "$A" 'sudo python3 /home/ubuntu/ci-upgrade-snapshot.py before'
+  install_node "$A"
+  remote "$A" 'set -e; test "$(sudo cat /opt/sg-gateway/VERSION)" = 0.1.0-023.07; grep -F "Выполняется безопасное обновление" /home/ubuntu/sg-install.log; sudo python3 /home/ubuntu/ci-upgrade-snapshot.py after; sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json; for svc in sg-gateway sg-hostd nginx xray mihomo; do sudo systemctl is-active --quiet "$svc"; done; echo "Actual 23.06 to 23.07 in-place upgrade: PASS"'
+  install_node "$B"
+else
+  install_node "$A" & apid=$!
+  install_node "$B" & bpid=$!
+  wait "$apid"; wait "$bpid"
+fi
 node "$B" exit
 scp "${opts[@]}" "ubuntu@$B:/home/ubuntu/bundle.json" "$LAB/bundle.json"
 copy "$LAB/bundle.json" "$A" /home/ubuntu/bundle.json
