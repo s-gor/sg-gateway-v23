@@ -36,6 +36,14 @@ series="${SG_LAB_UBUNTU_SERIES:-noble}"
 case "$series" in noble|resolute) ;; *) echo "Unsupported lab series"; exit 1 ;; esac
 image="$series-server-cloudimg-amd64.img"
 base="https://cloud-images.ubuntu.com/$series/current"
+minimal="${SG_LAB_MINIMAL_BOOTSTRAP_ONLY:-0}"
+nodes=(11 12)
+if [[ "$minimal" == 1 ]]; then
+  [[ "$series" == resolute ]]
+  image="ubuntu-26.04-minimal-cloudimg-amd64.img"
+  base="https://cloud-images.ubuntu.com/minimal/releases/resolute/release"
+  nodes=(11)
+fi
 memory="${SG_LAB_VM_MEMORY_MB:-1536}"
 [[ "$memory" =~ ^[0-9]+$ ]]
 echo "Ubuntu $series: $memory MiB per guest"
@@ -51,7 +59,7 @@ sudo sysctl -w net.ipv4.ip_forward=1
 sudo iptables -t nat -A POSTROUTING -s 10.77.31.0/24 -o "$WAN" -j MASQUERADE
 sudo iptables -I FORWARD -i "$BR" -o "$WAN" -j ACCEPT
 sudo iptables -I FORWARD -o "$BR" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-for n in 11 12; do
+for n in "${nodes[@]}"; do
   ipaddr="10.77.31.$n"
   mac="52:54:00:23:07:$n"
   cat > "user-$n" <<EOF
@@ -116,6 +124,15 @@ install_node() {
   remote "$ip" "sudo sed -i -E 's/^SG_GATEWAY_PUBLIC_ADDRESS=.*/SG_GATEWAY_PUBLIC_ADDRESS=$ip/;s/^SG_GATEWAY_PUBLIC_IPV4=.*/SG_GATEWAY_PUBLIC_IPV4=$ip/' /etc/sg-gateway/sg-gateway.env /etc/sg-gateway/runtime.env; sudo systemctl restart sg-hostd sg-gateway; sudo nginx -t"
 }
 node(){ local ip="$1"; shift; remote "$ip" "sudo /opt/sg-gateway/.venv/bin/python /home/ubuntu/lab-node.py $*"; }
+if [[ "$minimal" == 1 ]]; then
+  wait_ssh "$A"
+  remote "$A" 'sudo cloud-init status --wait; test -f /etc/sg2307-ci-disposable; cat /etc/os-release; free -m; sudo apt-get update -qq'
+  # Compare exact old and new APT requests on the same untouched image.
+  remote "$A" 'set -e; dpkg -l > /home/ubuntu/packages-before.txt; ! grep -Eq "^ii +(build-essential|gcc|g\+\+|python3-dev|python3-pip|dkms) " /home/ubuntu/packages-before.txt; apt-get -s -o APT::Install-Recommends=true install ca-certificates curl tar gzip unzip zstd jq openssl python3 python3-venv python3-pip > /home/ubuntu/apt-before.txt; apt-get -s --no-install-recommends install ca-certificates curl tar gzip unzip zstd jq openssl python3 python3-venv > /home/ubuntu/apt-after.txt; echo "OLD BOOTSTRAP PLAN"; grep -E "^(Inst |[0-9]+ upgraded)" /home/ubuntu/apt-before.txt; echo "NEW BOOTSTRAP PLAN"; grep -E "^(Inst |[0-9]+ upgraded)" /home/ubuntu/apt-after.txt; ! grep -Eq "^Inst (build-essential|gcc(-[0-9]+)?|g\+\+(-[0-9]+)?|python3-dev|python3-pip|dkms)( |$)" /home/ubuntu/apt-after.txt; test "$(grep -c "^Inst " /home/ubuntu/apt-after.txt || true)" -lt "$(grep -c "^Inst " /home/ubuntu/apt-before.txt)"'
+  install_node "$A"
+  remote "$A" 'set -e; tr "\r" "\n" < /home/ubuntu/sg-install.log | grep -E "\[OK\].*Этап (1|5)/22"; sudo /opt/sg-gateway/.venv/bin/python -m pip --version; sudo /opt/sg-gateway/.venv/bin/python -c "import flask, waitress"; sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json; sudo nginx -t; for svc in sg-gateway sg-hostd xray mihomo nginx sg-gateway-awg31; do sudo systemctl is-active --quiet "$svc"; done; sudo modinfo amneziawg >/dev/null; echo "Minimal Ubuntu 26.04 full installation with venv-only pip and retained AWG kernel module: PASS"'
+  exit 0
+fi
 install_node "$A" & apid=$!
 install_node "$B" & bpid=$!
 wait "$apid"; wait "$bpid"
