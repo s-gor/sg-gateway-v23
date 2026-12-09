@@ -83,7 +83,7 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.091226-GEOFILES01-LAB.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.091226-GEOFILES01-FIX1-LAB.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4
@@ -443,6 +443,28 @@ jobs:
           cd "$RUNNER_TEMP/sg2307-two-input"
           sha256sum -c *SHA256.txt
           run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          bash "$GITHUB_WORKSPACE/scripts/ci_2307_two_node.sh" "$run"
+
+  disposable-minimal-ubuntu:
+    needs: source-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SG_LAB_UBUNTU_SERIES: resolute
+      SG_LAB_VM_MEMORY_MB: 1024
+      SG_LAB_MINIMAL_BOOTSTRAP_ONLY: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          path: ${{ runner.temp }}/sg2307-minimal-input
+      - name: Untouched official Ubuntu Minimal 26.04, dependency comparison and full real install
+        run: |
+          cd "$RUNNER_TEMP/sg2307-minimal-input"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
           bash "$GITHUB_WORKSPACE/scripts/ci_2307_two_node.sh" "$run"
 
   disposable-warp:
