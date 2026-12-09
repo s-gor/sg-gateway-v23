@@ -632,7 +632,10 @@ bootstrap_packages() {
     apt_get update
   fi
   echo "[Ubuntu 2/2] Устанавливаю базовые инструменты"
-  apt_get install -y ca-certificates curl tar gzip unzip zstd jq openssl python3 python3-venv python3-pip
+  # The packaged wheelhouse is installed using venv-owned pip. Do not pull
+  # system python3-pip or its recommended compiler/dev toolchain at bootstrap.
+  # AWG kernel/tool build dependencies are explicitly installed at stage 5.
+  apt_get install -y --no-install-recommends ca-certificates curl tar gzip unzip zstd jq openssl python3 python3-venv
 }
 
 require_interactive_tty() {
@@ -1368,7 +1371,7 @@ install_or_preserve_routing_geofiles() {
     echo "[SG-GeoFiles] Existing active pair retained."
     return 0
   fi
-  verify_embedded_routing_geofiles
+  # The exact pair was already verified in stage 3 before mutation.
   install -d -m 0755 "$target"
   # Xray has already been stopped; if the installer fails, its existing
   # managed-path backup restores both files.
