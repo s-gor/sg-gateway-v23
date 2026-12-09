@@ -77,6 +77,22 @@ Path(sys.argv[1]).write_text(
 )
 PYSOURCE
 
+# Public distribution contains runtime media only. Source-tree integrity was
+# already checked above; build/test/legacy material remains in the source repo.
+rm -rf "$STAGE/tests" "$STAGE/hostd/tests" "$STAGE/docs" "$STAGE/tools" \
+  "$STAGE/.github" "$STAGE/scripts" "$STAGE/release-checkpoints" "$STAGE/release-targets"
+rm -f "$STAGE/build-run.sh" "$STAGE/build-run-vendored.sh" "$STAGE/requirements-dev.txt" \
+  "$STAGE/pyproject.toml" "$STAGE/DEVELOPMENT-VERSION" "$STAGE/.gitignore" "$STAGE/.gitattributes" \
+  "$STAGE/SG-GATEWAY-021-REQUIREMENTS.json" "$STAGE/SG-GATEWAY-02112-FINAL-AWG2.json" \
+  "$STAGE/SG-GATEWAY-02112-FINAL-AWG2.md" "$STAGE/deploy/GITHUB-COMMANDS.md" \
+  "$STAGE/deploy/sg-geofiles-01-panel-update.sh"
+# The Cascade ExecCondition is the only live Python helper outside the app
+# tree. Compile it for both supported Python versions, preserving its behavior.
+if [[ -f "$STAGE/deploy/cascade-enabled-check.py" ]]; then
+  sed -i 's|/deploy/cascade-enabled-check\.py$|/deploy/cascade-enabled-check.pyc|' \
+    "$STAGE/deploy/sg-gateway-cascade.service"
+fi
+
 # Public release payload: ship sourceless bytecode for every supported
 # system-Python line. Ubuntu 24 uses Python 3.12; Ubuntu 26 uses Python 3.14.
 # The installer activates only the matching bytecode tree before creating its
@@ -102,9 +118,9 @@ compile_runtime_bytecode() {
   rm -rf "$target"
   mkdir -p "$target"
 
-  for runtime_root in app engines hostd/sg_hostd scripts; do
+  for runtime_root in app engines hostd/sg_hostd deploy; do
     [[ -d "$STAGE/$runtime_root" ]] || continue
-    "$executable" -m compileall -q -b -f --invalidation-mode unchecked-hash "$STAGE/$runtime_root"
+    "$executable" -m compileall -q -b -f -s "$STAGE" --invalidation-mode unchecked-hash "$STAGE/$runtime_root"
     while IFS= read -r -d '' pyc; do
       rel="${pyc#"$STAGE/"}"
       mkdir -p "$target/$(dirname "$rel")"
@@ -125,13 +141,16 @@ compile_runtime_bytecode "3.14" "$PYTHON_314"
 # replaces these files with the tree matching its system Python before import.
 cp -a "$BYTECODE_ROOT/3.12/." "$STAGE/"
 
-for runtime_root in app engines hostd/sg_hostd scripts; do
+for runtime_root in app engines hostd/sg_hostd deploy; do
   [[ -d "$STAGE/$runtime_root" ]] || continue
   find "$STAGE/$runtime_root" -type f -name '*.py' -delete
   find "$STAGE/$runtime_root" -type d -name '__pycache__' -prune -exec rm -rf {} +
 done
-rm -rf "$STAGE/tests" "$STAGE/docs" "$STAGE/tools" "$STAGE/.github"
 rm -f "$STAGE/SOURCE-SHA256SUMS"
+if find "$STAGE" -type f \( -name '*.py' -o -name '*.pyw' \) -print -quit | grep -q .; then
+  echo "[SG-Gateway Build] Unexpected readable first-party Python in release payload" >&2
+  exit 1
+fi
 
 python3 - "$STAGE" <<'PYRUNTIME'
 import hashlib
@@ -216,7 +235,7 @@ verify_runtime() {
     (cd "$root/vendor/cores" && sha256sum -c SHA256SUMS >/dev/null) || fail "Vendored engines повреждены"
   fi
   find "$root" -type f -name '*.sh' -exec bash -n {} \; || fail "Ошибка shell-синтаксиса в package payload"
-  if find "$root/app" "$root/engines" "$root/hostd/sg_hostd" -type f -name '*.py' -print -quit 2>/dev/null | grep -q .; then
+  if find "$root" -type f \( -name '*.py' -o -name '*.pyw' \) -print -quit 2>/dev/null | grep -q .; then
     fail "Public payload содержит readable Python source"
   fi
   [[ -f "$root/app/main.pyc" ]] || fail "Нет compiled app/main.pyc"
@@ -224,6 +243,14 @@ verify_runtime() {
   [[ -f "$root/.sg-pyc/3.12/app/main.pyc" ]] || fail "Нет Python 3.12 bytecode bundle"
   [[ -f "$root/.sg-pyc/3.14/app/main.pyc" ]] || fail "Нет Python 3.14 bytecode bundle"
   [[ -f "$root/install.sh" ]] || fail "Нет installer"
+  for forbidden in scripts tests hostd/tests release-checkpoints release-targets .github build-run.sh build-run-vendored.sh requirements-dev.txt; do
+    [[ ! -e "$root/$forbidden" ]] || fail "Unexpected development material: $forbidden"
+  done
+  if grep -Fq 'cascade-enabled-check.pyc' "$root/deploy/sg-gateway-cascade.service"; then
+    for py in 3.12 3.14; do
+      [[ -f "$root/.sg-pyc/$py/deploy/cascade-enabled-check.pyc" ]] || fail "Missing Python $py Cascade helper"
+    done
+  fi
 }
 
 extract_payload
