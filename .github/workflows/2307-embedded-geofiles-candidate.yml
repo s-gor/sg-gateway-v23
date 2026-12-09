@@ -1,0 +1,557 @@
+name: SG-Gateway 23.07 embedded GeoFiles 01 (lab candidate)
+
+on:
+  push:
+    branches: [feature/2307-embedded-sg-geofiles-20261209]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: py312
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-python@v5
+        id: py314
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Export exact source tree and stage verified publisher bytes
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+          PY314: ${{ steps.py314.outputs.python-path }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/sg2307-src" "$RUNNER_TEMP/sg2307-assets" "$RUNNER_TEMP/sg2307-out"
+          git archive --format=tar HEAD -- . ':(exclude).github' | tar -xf - -C "$RUNNER_TEMP/sg2307-src"
+          cd "$RUNNER_TEMP/sg2307-src"
+          "$PY312" scripts/stage_2307_engine_assets.py --out "$RUNNER_TEMP/sg2307-assets" --include-optional
+          cp "$RUNNER_TEMP/sg2307-assets/"* vendor/cores/
+          fetch() {
+            local url="$1" out="$2" digest="$3"
+            curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 --output "$out" "$url"
+            printf '%s  %s\n' "$digest" "$out" | sha256sum -c -
+          }
+          fetch 'https://codeload.github.com/amnezia-vpn/amneziawg-tools/tar.gz/refs/tags/v3.1.20260812' vendor/cores/amneziawg-tools-3.1.20260812.tar.gz dbd8ce0748d835d18f30bb76720246b7bfc80bd09cd17c379b1c59f683a18493
+          fetch 'https://codeload.github.com/amnezia-vpn/amneziawg-go/tar.gz/refs/tags/v3.1.20261116' vendor/cores/amneziawg-go-3.1.20261116.tar.gz 5390f79949b9972669d006de95778ea9883fc16f7712a8b9ebfe63f96b52cf57
+          fetch 'https://github.com/klzgrad/forwardproxy/releases/download/v2.11.2-naive/caddy-forwardproxy-naive.tar.xz' vendor/cores/caddy-forwardproxy-naive.tar.xz 19eccb7321dd877a5fb4a3dba6ef1b745185188b616c96cc6201f1a1fc0380a8
+          mkdir "$RUNNER_TEMP/awg-go" "$RUNNER_TEMP/awg-tools" "$RUNNER_TEMP/caddy"
+          tar -xzf vendor/cores/amneziawg-go-3.1.20261116.tar.gz -C "$RUNNER_TEMP/awg-go" --strip-components=1
+          tar -xzf vendor/cores/amneziawg-tools-3.1.20260812.tar.gz -C "$RUNNER_TEMP/awg-tools" --strip-components=1
+          tar -xJf vendor/cores/caddy-forwardproxy-naive.tar.xz -C "$RUNNER_TEMP/caddy"
+          "$RUNNER_TEMP/caddy/caddy-forwardproxy-naive/caddy" list-modules | grep -Fx http.handlers.forward_proxy
+          make -C "$RUNNER_TEMP/awg-tools/src" PLATFORM=linux -j2
+          "$RUNNER_TEMP/awg-tools/src/wg" --version | grep -F 3.1.20260812
+          (
+            cd "$RUNNER_TEMP/awg-go"
+            # Match the upstream Makefile's git-describe version generation;
+            # source tar archives do not include git metadata.
+            printf 'package main\n\nconst Version = "v3.1.20261116"\n' > version.go
+            GOTOOLCHAIN=local CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -trimpath -o "$RUNNER_TEMP/sg2307-src/vendor/cores/amneziawg-go-linux-amd64-v3.1.20261116" .
+          )
+          vendor/cores/amneziawg-go-linux-amd64-v3.1.20261116 --version | grep -F 3.1.20261116
+          for minor in 3.12 3.14; do
+            case "$minor" in 3.12) py="$PY312";; 3.14) py="$PY314";; esac
+            mkdir -p "vendor/wheels/$minor"
+            "$py" -m pip download --only-binary=:all: --dest "vendor/wheels/$minor" -r requirements.txt -r hostd/requirements.txt
+            (cd "vendor/wheels/$minor" && sha256sum *.whl > SHA256SUMS)
+          done
+          "$PY312" scripts/stage_2307_embedded_geofiles.py --root "$PWD" --cache "$RUNNER_TEMP/sg-geo-input"
+          find . -type d -name __pycache__ -prune -exec rm -rf {} +
+          PYTHONDONTWRITEBYTECODE=1 "$PY312" scripts/stage_2307_fresh_source.py "$PWD"
+          sha256sum -c --quiet SOURCE-SHA256SUMS
+          (cd vendor/cores && sha256sum -c SHA256SUMS)
+      - name: Compile fresh protected payload for both supported Python versions
+        env:
+          SG_GATEWAY_PYTHON_312: ${{ steps.py312.outputs.python-path }}
+          SG_GATEWAY_PYTHON_314: ${{ steps.py314.outputs.python-path }}
+        run: |
+          set -Eeuo pipefail
+          export SG_GATEWAY_SOURCE_SHA="$(git rev-parse HEAD)"
+          export SG_GATEWAY_SOURCE_TREE="$(git rev-parse HEAD^{tree})"
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
+          export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
+          cd "$RUNNER_TEMP/sg2307-src"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.091226-GEOFILES01-LAB.run"
+          cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
+      - name: Upload source-built candidate (not a production release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          path: |
+            ${{ runner.temp }}/sg2307-out/*.run
+            ${{ runner.temp }}/sg2307-out/*SHA256.txt
+            ${{ runner.temp }}/sg2307-out/2307-BUILD-PROVENANCE.json
+          if-no-files-found: error
+          compression-level: 0
+      - name: Install source regression dependencies
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+        run: |
+          "$PY312" -m pip install -r requirements-dev.txt
+          "$PY312" -m playwright install --with-deps chromium
+      - name: Create local test-only Git snapshot of exact staged sources
+        run: |
+          cp -a .github "$RUNNER_TEMP/sg2307-src/"
+          cd "$RUNNER_TEMP/sg2307-src"
+          git init -b candidate-test
+          git config user.name "SG Gateway CI"
+          git config user.email "ci@example.invalid"
+          git add -f .
+          git commit -qm "Test snapshot of staged candidate"
+      - name: Validate generated Nginx config with actual current stable parser
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+          SG_NGINX_TEST_IMAGE: nginx:1.30.8
+        run: |
+          set -Eeuo pipefail
+          docker pull "$SG_NGINX_TEST_IMAGE"
+          cd "$RUNNER_TEMP/sg2307-src"
+          export PYTHONPATH="$PWD:$PWD/hostd"
+          "$PY312" -m pytest -q tests/test_run32b_nginx_map_hash.py
+      - name: Test newly built source and live config parsers
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP/sg2307-src"
+          export PYTHONPATH="$PWD:$PWD/hostd"
+          "$PY312" -m scripts.check_2307_xray_candidate
+          node --check app/web/static/sg-cascade-v23-02.js
+          node tests/test_2307_cascade_ajax_transaction.js
+          "$PY312" -m pytest -q \
+            tests/test_2307_embedded_sg_geofiles.py \
+            tests/test_sg_geofiles_independent.py \
+            tests/test_geofiles_core_v1.py \
+            tests/test_2307_geofiles_hybrid.py \
+            tests/test_2307_cascade_save_transaction.py \
+            tests/test_2307_cascade_event_sync.py \
+            tests/test_2307_routing_policy.py \
+            tests/test_2307_cascade_exit_ipv6.py \
+            tests/test_2307_cascade_probe_truth.py \
+            tests/test_2307_field_regressions.py \
+            tests/test_2307_cascade_https_security.py \
+            tests/test_2307_engine_bundle.py \
+            tests/test_2307_engine_staging.py \
+            tests/test_2307_lightweight_cpu_cascade.py \
+            tests/test_mihomo_ready_runtime.py \
+            tests/test_2307_uninstall_residue.py \
+            tests/test_cascade_routing_sync.py \
+            tests/test_2302_cascade_ui.py \
+            tests/test_2303_cascade_role_change.py \
+            tests/test_2303_run17_finalmask_cascade_peer.py \
+            tests/test_2305_sgnet_run14.py \
+            tests/test_sg_gateway_v22_awg31_stage3a_install_update.py \
+            tests/test_sg_gateway_02208_xmux_xray2699.py \
+            tests/test_sg_gateway_02204_xmux_sgpanel_contract.py \
+            tests/test_client_exports.py \
+            tests/test_xray_profile_flow_v23.py \
+            tests/test_2303_cascade_runtime21.py
+      - name: Run complete regression suite on candidate
+        if: always() && !cancelled()
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP/sg2307-src"
+          export PYTHONPATH="$PWD:$PWD/hostd"
+          "$PY312" -m pytest -q tests 2>&1 | tee "$RUNNER_TEMP/sg2307-full-tests.txt"
+      - name: Upload actual regression log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SG-Gateway-23.07-embedded-geofiles-regressions
+          path: ${{ runner.temp }}/sg2307-full-tests.txt
+          if-no-files-found: ignore
+  base-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f068c67f8c68eeee2074259d69b51bf0b364af95
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Verify original 23.05 regression baseline (exact released sources)
+        run: |
+          test "$(cat VERSION)" = "0.1.0-023.05"
+          export PYTHONPATH="$PWD:$PWD/hostd"
+          python -m pytest -q \
+            tests/test_cascade_routing_sync.py \
+            tests/test_2302_cascade_ui.py \
+            tests/test_2303_cascade_role_change.py \
+            tests/test_2303_run17_finalmask_cascade_peer.py \
+            tests/test_2305_sgnet_run14.py \
+            tests/test_2303_cascade_runtime21.py
+
+  disposable-clean-install:
+    needs: source-candidate
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch exact RUN from this build
+        uses: actions/download-artifact@v4
+        with:
+          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          path: /home/runner/sg2307-lab
+      - name: Clean install on disposable Ubuntu VM
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/sg2307-lab"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          bash "$run" --verify-only
+          for locale in C C.UTF-8; do
+            LC_ALL="$locale" LANG="$locale" bash "$run" --verify-only
+          done
+          echo "RUN locale-independent payload verification: PASS"
+          pw="$(mktemp)"
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          rm -f "$pw"
+          for svc in sg-gateway.service sg-hostd.service nginx.service xray.service mihomo.service sg-gateway-awg31.service; do sudo systemctl is-active "$svc"; done
+          sudo nginx -t
+          sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+          sudo /usr/local/bin/mihomo -t -f /etc/mihomo/config.yaml
+          curl --fail --silent --show-error --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          curl --fail --silent --show-error --max-time 10 http://127.0.0.1/ -o /dev/null
+          sudo /opt/sg-gateway/awg31/bin/amneziawg-go --version
+          sleep 20
+          sudo systemctl is-active --quiet sg-gateway-awg31.service
+          test "$(sudo systemctl show sg-gateway-awg31.service -p NRestarts --value)" = 0
+          test "$(sudo /opt/sg-gateway/awg31/bin/awg show awg31 listen-port)" = 10451
+      - name: Verify actual embedded assets and built-in panel source without file uploads
+        run: |
+          set -Eeuo pipefail
+          echo '9bf9a2e1d0c535588c44d6c43b2a24b09325f9e9730e3df9ebf778dd52fcb12d  /usr/local/share/xray/geoip.dat' | sha256sum -c -
+          echo '1751e489b4c34c3962b06c4c83a921ac48de1963178c5236a8d15e70ab420dc0  /usr/local/share/xray/geosite.dat' | sha256sum -c -
+          (cd /opt/sg-gateway/assets/geofiles; sha256sum -c SHA256SUMS.txt)
+          test "$(stat -c %s /opt/sg-gateway/assets/geoip/sg-country-geoip.dat)" = 19435989
+          sudo /opt/sg-gateway/.venv/bin/python - <<'PY'
+          import os,sys
+          from pathlib import Path
+          for line in Path("/etc/sg-gateway/sg-gateway.env").read_text().splitlines():
+              if line and not line.startswith("#") and "=" in line:
+                  k,v=line.split("=",1)
+                  os.environ[k]=v.strip().strip('"')
+          sys.path[:0]=["/opt/sg-gateway","/opt/sg-gateway/hostd"]
+          os.chdir("/opt/sg-gateway")
+          from app.routing import geofiles as g
+          active=g._active_report()
+          assert active.source_id=="sg_geofiles",active
+          candidate=g.stage_pair("sg_geofiles")
+          assert candidate.ready and candidate.xray_validation=="ok",candidate
+          assert candidate.policy_source=="hybrid-preserve",candidate
+          print("Actual embedded GeoFiles and native source without uploads: PASS")
+          PY
+      - name: Restart real services and verify persistence
+        run: |
+          set -Eeuo pipefail
+          sudo python3 - <<'PY'
+          import hashlib,sqlite3,pathlib
+          p=pathlib.Path("/var/lib/sg-gateway/sg-gateway.sqlite")
+          with sqlite3.connect(p) as c:
+              rows=c.execute("SELECT id, device_id, engine, config_json FROM device_credentials ORDER BY id").fetchall()
+              assert rows, "no seeded credentials"
+          pathlib.Path("/root/sg2307-identity-test").write_text(hashlib.sha256(repr(rows).encode()).hexdigest())
+          PY
+          sudo systemctl restart sg-gateway-awg31.service xray.service sg-hostd.service sg-gateway.service nginx.service
+          sleep 10
+          for svc in sg-gateway.service sg-hostd.service nginx.service xray.service mihomo.service sg-gateway-awg31.service; do sudo systemctl is-active "$svc"; done
+          curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          curl -fsS --max-time 10 http://127.0.0.1/ -o /dev/null
+          sudo python3 - <<'PY'
+          import hashlib,sqlite3,pathlib
+          with sqlite3.connect("/var/lib/sg-gateway/sg-gateway.sqlite") as c:
+              rows=c.execute("SELECT id, device_id, engine, config_json FROM device_credentials ORDER BY id").fetchall()
+          assert hashlib.sha256(repr(rows).encode()).hexdigest()==pathlib.Path("/root/sg2307-identity-test").read_text()
+          print("Persistent client identity: PASS")
+          PY
+          sudo systemctl show sg-gateway.service sg-hostd.service xray.service sg-gateway-awg31.service -p ActiveState -p NRestarts
+      - name: In-place reinstall with disabled Reality TCP and stopped Mihomo
+        run: |
+          set -Eeuo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/sg2307-lab"
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          before="$(sudo sha256sum /etc/mihomo/config.yaml)"
+          sudo /opt/sg-gateway/.venv/bin/python - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          for line in Path("/etc/sg-gateway/sg-gateway.env").read_text().splitlines():
+              if line and not line.startswith("#") and "=" in line:
+                  key, value = line.split("=", 1)
+                  os.environ[key] = value.strip().strip('"')
+          sys.path[:0] = ["/opt/sg-gateway", "/opt/sg-gateway/hostd"]
+          os.chdir("/opt/sg-gateway")
+          from app.connections.settings import get_connection_settings, update_connection_settings
+          from sg_hostd.client_runtime import apply_xray_runtime
+          settings = get_connection_settings("xray")
+          cfg = dict(settings.config)
+          cfg["reality_tcp_enabled"] = False
+          cfg["xhttp_reality_enabled"] = True
+          update_connection_settings("xray", settings.host, settings.port, cfg)
+          result = apply_xray_runtime(force_profiles=True)
+          assert result["ok"], "could not apply disabled Reality TCP in disposable VM"
+          inbounds = json.loads(Path("/usr/local/etc/xray/config.json").read_text())["inbounds"]
+          assert not any(i.get("tag") == "sg-vless-reality-tcp" for i in inbounds)
+          assert any(i.get("tag") == "sg-vless-xhttp-reality" for i in inbounds), "XHTTP Reality must remain active"
+          print("Prepared update with Reality TCP disabled and XHTTP Reality active")
+          PY
+          sudo systemctl disable --now mihomo.service
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          sudo systemctl is-active --quiet mihomo.service
+          sudo systemctl is-enabled --quiet mihomo.service
+          test "$(sudo sha256sum /etc/mihomo/config.yaml)" = "$before"
+          echo "Mihomo inactive-update regression: PASS"
+          sudo python3 - <<'PY'
+          import json, sqlite3
+          from pathlib import Path
+          with sqlite3.connect("/var/lib/sg-gateway/sg-gateway.sqlite") as db:
+              cfg = json.loads(db.execute("SELECT config_json FROM connection_settings WHERE engine='xray'").fetchone()[0])
+          assert cfg["reality_tcp_enabled"] is False
+          assert cfg["xhttp_reality_enabled"] is True
+          tags = {i.get("tag") for i in json.loads(Path("/usr/local/etc/xray/config.json").read_text())["inbounds"]}
+          assert "sg-vless-reality-tcp" not in tags and "sg-vless-xhttp-reality" in tags
+          PY
+          sudo systemctl is-active --quiet xray.service
+          curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          echo "Disabled Reality TCP in-place update regression: PASS"
+      - name: Verify alternate active GeoFiles are preserved on update
+        run: |
+          set -Eeuo pipefail
+          cd "$HOME/sg2307-lab"
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          # Append a valid unused category with a private-network CIDR and test domain.
+          # The installed pair differs from the built-in pair but remains Xray-valid.
+          sudo python3 - <<'PY'
+          from pathlib import Path
+          def field(n,b): return bytes([8*n+2,len(b)])+b
+          name=field(1,b"SG-UPDATE-TEST")
+          cidr=field(1,bytes([10,0,0,0]))+bytes([16,8])
+          domain=bytes([8,3])+field(2,b"sg-update-test.invalid")
+          for fn,record in [("geoip.dat",cidr),("geosite.dat",domain)]:
+              with (Path("/usr/local/share/xray")/fn).open("ab") as f:
+                  f.write(field(1,name+field(2,record)))
+          PY
+          sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+          sudo sha256sum /usr/local/share/xray/geoip.dat /usr/local/share/xray/geosite.dat /usr/local/etc/xray/config.json > alternate-before.sha
+          # Preserve the running binary while forcing the installer vendor-reinstall path.
+          sudo systemctl stop xray.service
+          sudo sh -c 'printf "\\0" >> /usr/local/bin/xray'
+          sudo /usr/local/bin/xray version
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          sudo sha256sum -c alternate-before.sha
+          sudo systemctl is-active --quiet xray.service
+          sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+          echo "Non-default active GeoFiles and config retained even across Xray reinstall: PASS"
+      - name: Uninstall and reinstall exact RUN on same disposable machine
+        run: |
+          set -Eeuo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/sg2307-lab"
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          sudo cp /opt/sg-gateway/deploy/full-uninstall-ubuntu.sh "$PWD/uninstall-test.sh"
+          sudo env SG_GATEWAY_UNINSTALL_CONFIRM="DELETE SG-GATEWAY" bash "$PWD/uninstall-test.sh"
+          sudo nginx -t
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          sudo nginx -t
+          for svc in sg-gateway.service sg-hostd.service nginx.service xray.service mihomo.service sg-gateway-awg31.service; do sudo systemctl is-active "$svc"; done
+          curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          curl -fsS --max-time 10 http://127.0.0.1/ -o /dev/null
+          sleep 20
+          sudo systemctl is-active --quiet sg-gateway-awg31.service
+          test "$(sudo systemctl show sg-gateway-awg31.service -p NRestarts --value)" = 0
+          test "$(sudo /opt/sg-gateway/awg31/bin/awg show awg31 listen-port)" = 10451
+          if sudo journalctl -u sg-gateway-awg31.service --no-pager | grep -q 'userspace exited unexpectedly'; then
+            echo "AWG31 unexpectedly exited during lifecycle test" >&2
+            exit 1
+          fi
+      - name: Verify fresh reinstall restores embedded defaults
+        run: |
+          echo '9bf9a2e1d0c535588c44d6c43b2a24b09325f9e9730e3df9ebf778dd52fcb12d  /usr/local/share/xray/geoip.dat' | sha256sum -c -
+          echo '1751e489b4c34c3962b06c4c83a921ac48de1963178c5236a8d15e70ab420dc0  /usr/local/share/xray/geosite.dat' | sha256sum -c -
+      - name: Check service states without exposing credentials
+        if: always()
+        run: |
+          sudo systemctl show sg-gateway.service sg-hostd.service nginx.service xray.service mihomo.service sg-gateway-awg31.service -p Id -p ActiveState -p SubState -p Result -p NRestarts || true
+          sudo journalctl -u xray.service -u sg-gateway-awg31.service --no-pager -n 100 | sed -E 's/[A-Za-z0-9+/_-]{43,}={0,2}/[REDACTED]/g' || true
+          if sudo test -f /var/log/sg-gateway-installer-02307.log; then
+            sudo grep -E '^\[SG-Gateway\] \[ERROR\]|^Traceback|^ModuleNotFoundError|^FileNotFoundError' /var/log/sg-gateway-installer-02307.log | cut -c1-300 || true
+          fi
+
+  disposable-two-server:
+    needs: [source-candidate, disposable-clean-install]
+    if: always() && !cancelled() && needs.disposable-clean-install.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - series: noble
+            memory: 1536
+          - series: resolute
+            memory: 1024
+    env:
+      SG_LAB_UBUNTU_SERIES: ${{ matrix.series }}
+      SG_LAB_VM_MEMORY_MB: ${{ matrix.memory }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          path: ${{ runner.temp }}/sg2307-two-input
+      - name: Two real isolated Ubuntu gateways, Routing and Cascade, both OS reboots
+        run: |
+          cd "$RUNNER_TEMP/sg2307-two-input"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          bash "$GITHUB_WORKSPACE/scripts/ci_2307_two_node.sh" "$run"
+
+  disposable-warp:
+    needs: source-candidate
+    if: needs.source-candidate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          path: /home/runner/sg2307-warp-lab
+      - name: Install exact candidate and verify real WARP lifecycle
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/sg2307-warp-lab"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          sudo touch /etc/sg2307-ci-disposable
+          sudo /opt/sg-gateway/.venv/bin/python "$GITHUB_WORKSPACE/scripts/ci_2307_warp.py"
+          sudo systemctl is-active --quiet xray.service
+
+  destructive-restore:
+    needs: source-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SG-Gateway-23.07-embedded-geofiles-01-lab
+          path: /home/runner/restore-lab
+      - name: Validate exact Candidate18-FIX1 artifact and clean install
+        run: |
+          set -Eeuo pipefail
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/restore-lab"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          bash "$run" --verify-only
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+      - name: Seed multiple real clients, devices, keys and subscriptions; archive
+        run: |
+          set -Eeuo pipefail
+          sudo install -d -m 0700 /root/sg2307-restore-proof
+          sudo /opt/sg-gateway/.venv/bin/python "$GITHUB_WORKSPACE/scripts/ci_2307_clients_reinstall.py" backup
+      - name: Full uninstall; verify old database and runtime gone
+        run: |
+          set -Eeuo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/restore-lab"
+          sudo cp /opt/sg-gateway/deploy/full-uninstall-ubuntu.sh "$PWD/uninstall-test.sh"
+          sudo env SG_GATEWAY_UNINSTALL_CONFIRM="DELETE SG-GATEWAY" bash "$PWD/uninstall-test.sh"
+          sudo test ! -e /var/lib/sg-gateway/sg-gateway.sqlite
+          sudo test ! -e /opt/sg-gateway
+          sudo test ! -e /etc/sg-gateway
+          sudo test -s /root/sg2307-restore-proof/clients.sgbackup
+          sudo nginx -t
+          echo "Complete uninstall and external archive survival: PASS"
+      - name: Reinstall exact RUN from scratch
+        run: |
+          set -Eeuo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cd "$HOME/restore-lab"
+          sha256sum -c *SHA256.txt
+          run="$(find "$PWD" -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          pw="$(mktemp)"
+          trap 'rm -f "$pw"' EXIT
+          chmod 600 "$pw"
+          openssl rand -hex 24 > "$pw"
+          echo "::add-mask::$(cat "$pw")"
+          sudo timeout --signal=TERM --kill-after=30s 1200 env SG_GATEWAY_ADMIN_PASSWORD_FILE="$pw" bash "$run"
+          sudo /opt/sg-gateway/.venv/bin/python "$GITHUB_WORKSPACE/scripts/ci_2307_clients_reinstall.py" fresh
+      - name: Verify and restore the external Clients and Keys archive through installed backup runtime
+        run: |
+          set -Eeuo pipefail
+          sudo /opt/sg-gateway/.venv/bin/python "$GITHUB_WORKSPACE/scripts/ci_2307_clients_reinstall.py" restore
+      - name: Verify restored identities and live service configuration after restart
+        run: |
+          set -Eeuo pipefail
+          sudo systemctl restart sg-gateway-awg31.service xray.service mihomo.service sg-hostd.service sg-gateway.service nginx.service
+          sleep 10
+          sudo /opt/sg-gateway/.venv/bin/python "$GITHUB_WORKSPACE/scripts/ci_2307_clients_reinstall.py" verify
+          for svc in sg-gateway.service sg-hostd.service nginx.service xray.service mihomo.service sg-gateway-awg31.service; do
+            sudo systemctl is-active --quiet "$svc"
+          done
+          sudo nginx -t
+          sudo /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+          sudo /usr/local/bin/mihomo -t -f /etc/mihomo/config.yaml
+          curl -fsS --max-time 10 http://127.0.0.1:63443/login -o /dev/null
+          echo "Client identity persistence and runtime health: PASS"
+      - name: Remove private test backup and identity snapshots
+        if: always()
+        run: sudo rm -rf /root/sg2307-restore-proof
