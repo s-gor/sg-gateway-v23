@@ -36,3 +36,19 @@ def test_2301_clean_install_does_not_repeat_package_index_or_xz_install() -> Non
     assert 'SG_GATEWAY_APT_INDEX_READY:-0' in bootstrap
     assert "xz-utils" in system_packages
     assert "apt_get install -y xz-utils" not in compatibility
+
+def test_bootstrap_uses_only_required_packages_and_defers_compilers():
+    import shlex
+    source = INSTALLER.read_text(encoding="utf-8")
+    bootstrap = _function(source, "bootstrap_packages")
+    commands = [line.strip() for line in bootstrap.splitlines() if line.strip().startswith("apt_get install")]
+    assert len(commands) == 1
+    argv = shlex.split(commands[0])
+    assert "--no-install-recommends" in argv
+    assert "python3-pip" not in argv
+    assert "python3-venv" in argv
+    assert not {"gcc", "g++", "python3-dev", "build-essential", "dkms"} & set(argv)
+    system = _function(source, "stage_system_packages")
+    for required in ("build-essential", "dkms", "linux-headers-"):
+        assert required in system
+    assert "verify_embedded_routing_geofiles" not in _function(source, "install_or_preserve_routing_geofiles")
