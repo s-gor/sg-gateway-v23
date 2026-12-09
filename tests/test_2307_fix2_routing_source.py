@@ -1,6 +1,9 @@
 """FIX2 source identity. The archived installer was independently matched to
 20ab267a4dd66db061eb1deb12f07fcfe866a7aa by PEP 552 source hashes.
 The release must retain every Routing module, not just its UI.
+GeoFiles alone is intentionally updated to the reviewed embedded Hybrid 01
+implementation (commit 621befca4c0a76c22190f17a679436fe21e23c3b).
+The other identity guards remain mandatory.
 """
 import hashlib
 from pathlib import Path
@@ -9,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 ROUTING_FIX2 = {
     "app/routing/__init__.py": "6ec8a0feb5d76c6debcce2e2457fd743cd2a2579",
-    "app/routing/geofiles.py": "2c1c154d245663bc505b6fae79979eacf5319ed6",
+    "app/routing/geofiles.py": "78ef460bda1b6db9b318e495cecceed605e0af99",
     "app/routing/geofiles_helper.py": "f7b046a03e489ff0cf2f3d6f434fb407265bd93c",
     "app/routing/runtime.py": "12e02562982bcbb6ddadb5098362f15e7b215308",
     "app/routing/templates.py": "d671102c9af687fe17cdd045a92533d612fc2122",
