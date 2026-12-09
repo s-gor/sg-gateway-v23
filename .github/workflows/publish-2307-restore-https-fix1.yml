@@ -1,0 +1,34 @@
+name: Publish tested restore HTTPS FIX1
+on:
+  push:
+    branches: [release/2307-restore-https-fix1]
+    paths: [.github/workflows/publish-2307-restore-https-fix1.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: s-gor/sg-gateway-v23
+    steps:
+      - name: Validate exact tested artifact and publish
+        run: |
+          set -Eeuo pipefail
+          gh api repos/$GH_REPO/actions/runs/48337086898/jobs --paginate --jq '.jobs[] | [.name,.conclusion] | @tsv' > jobs
+          cat jobs
+          test "$(awk -F '\t' '$2=="success"{n++}END{print n+0}' jobs)" = 7
+          test "$(awk -F '\t' '$2!="success"{print $1}' jobs)" = 'disposable-two-server (noble, 1536)'
+          gh api repos/$GH_REPO/actions/artifacts/16302077319/zip > artifact.zip
+          echo 'd875cb2892e96689d7c49dba04ce0deb471942e32d9b02713271e94cb15001db  artifact.zip' | sha256sum -c -
+          mkdir package
+          unzip -q artifact.zip -d package
+          cd package
+          sha256sum -c *SHA256.txt
+          run="$(find . -maxdepth 1 -name '*.run' -type f -print -quit)"
+          test -n "$run"
+          LC_ALL=C bash "$run" --verify
+          mv "$run" SG-Gateway-0.1.0-023.07.091226-FIX1.run
+          sha256sum SG-Gateway-0.1.0-023.07.091226-FIX1.run | tee SHA256SUMS.txt
+          gh release create 23.07.091226-fix1 SG-Gateway-0.1.0-023.07.091226-FIX1.run SHA256SUMS.txt --target a745bec0dfc23e48ae31623a3c492b18e0161b2c --title 'SG-Gateway 23.07.091226 FIX1' --notes 'Tested Ubuntu 26.04: 7/7 target jobs passed; 1625 tests passed. Restores browser navigation during HTTP to HTTPS transition. Ubuntu 24.04 is outside the target matrix. Exact artifact 16302077319, no rebuild.' --prerelease --latest=false
