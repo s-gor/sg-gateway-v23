@@ -41,6 +41,10 @@ MIN_GEOSITE_SIZE = 1024
 MAX_DOWNLOAD_SIZE = 160 * 1024 * 1024
 GEOFILES_DISK_RESERVE = 64 * 1024 * 1024
 CATEGORY_RE = re.compile(r"^[a-z0-9][a-z0-9_!@.+-]{0,95}$")
+SG_GEOFILES_01_SHA256 = (
+    "9bf9a2e1d0c535588c44d6c43b2a24b09325f9e9730e3df9ebf778dd52fcb12d",
+    "1751e489b4c34c3962b06c4c83a921ac48de1963178c5236a8d15e70ab420dc0",
+)
 
 SOURCE_PRESETS = (
     {
@@ -85,7 +89,7 @@ SOURCE_PRESETS = (
     {
         "id": "sg_geofiles",
         "label": "SG-GeoFiles Hybrid",
-        "note": "Независимая сборка 01. Загрузите проверенную пару DAT; действующий Routing сохраняется.",
+        "note": "Встроенная проверенная пара Hybrid 01. Можно проверить и восстановить без загрузки файлов; Routing сохраняется.",
         "geoip_url": "",
         "geosite_url": "",
     },
@@ -967,10 +971,19 @@ def stage_pair(
             _download(geoip_url, geoip)
             _download(geosite_url, geosite)
         elif source_id in {"upload", "sg_geofiles"}:
-            if geoip_upload is None or geosite_upload is None:
-                raise GeoFilesError("Выберите оба файла: geoip.dat и geosite.dat")
-            _copy_stream(geoip_upload, geoip)
-            _copy_stream(geosite_upload, geosite)
+            if source_id == "sg_geofiles" and geoip_upload is None and geosite_upload is None:
+                # The exact approved pair is included in the autonomous RUN.
+                # No temporary-directory paths, network fetch or local build.
+                bundled_geoip, bundled_geosite = _bundled_pair()
+                if not bundled_geoip.is_file() or not bundled_geosite.is_file():
+                    raise GeoFilesError("Встроенная SG-GeoFiles Hybrid 01 отсутствует")
+                shutil.copy2(bundled_geoip, geoip)
+                shutil.copy2(bundled_geosite, geosite)
+            else:
+                if geoip_upload is None or geosite_upload is None:
+                    raise GeoFilesError("Выберите оба файла: geoip.dat и geosite.dat")
+                _copy_stream(geoip_upload, geoip)
+                _copy_stream(geosite_upload, geosite)
         elif source_id == "local":
             _copy_local(local_geoip, geoip)
             _copy_local(local_geosite, geosite)
@@ -989,11 +1002,7 @@ def stage_pair(
         if not report.valid:
             raise GeoFilesError(report.message)
         if source_id == "sg_geofiles":
-            expected = (
-                "9bf9a2e1d0c535588c44d6c43b2a24b09325f9e9730e3df9ebf778dd52fcb12d",
-                "1751e489b4c34c3962b06c4c83a921ac48de1963178c5236a8d15e70ab420dc0",
-            )
-            if (report.geoip.sha256.lower(), report.geosite.sha256.lower()) != expected:
+            if (report.geoip.sha256.lower(), report.geosite.sha256.lower()) != SG_GEOFILES_01_SHA256:
                 raise GeoFilesError("SG-GeoFiles 01: контрольные суммы пары не совпадают")
 
         try:
@@ -1200,7 +1209,9 @@ def _active_report() -> GeoPairReport | None:
         geosite_stat.st_size,
         geosite_stat.st_mtime_ns,
     )
-    if stored:
+    if stored and (stored.geoip.sha256.lower(), stored.geosite.sha256.lower()) == (
+        checked.geoip.sha256.lower(), checked.geosite.sha256.lower()
+    ):
         checked = GeoPairReport(
             source_id=stored.source_id,
             source_label=stored.source_label,
@@ -1222,6 +1233,12 @@ def _active_report() -> GeoPairReport | None:
             xray_validation=stored.xray_validation,
             xray_message=stored.xray_message,
         )
+    if checked.valid and (checked.geoip.sha256.lower(), checked.geosite.sha256.lower()) == SG_GEOFILES_01_SHA256:
+        checked = replace(checked, source_id="sg_geofiles", source_label="SG-GeoFiles Hybrid 01")
+    elif stored and (stored.geoip.sha256.lower(), stored.geosite.sha256.lower()) != (
+        checked.geoip.sha256.lower(), checked.geosite.sha256.lower()
+    ):
+        checked = replace(checked, source_id="active", source_label="Активная пара (манифест устарел)")
     return checked
 
 
