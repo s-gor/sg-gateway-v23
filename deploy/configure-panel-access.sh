@@ -225,6 +225,10 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    # A restore may switch this exact port from HTTP to TLS before the browser
+    # sees the new address in its next status poll. Use the validated certificate
+    # domain, not the incoming Host/IP. 303 converts a stale POST into GET.
+    error_page 497 =303 https://$domain:$PUBLIC_PORT\$request_uri;
     # SG_GATEWAY_02111_RESTORE_RESTART_PAGE_FIX
     error_page 502 503 504 =200 /__sg_gateway_restarting;
     location = /__sg_gateway_restarting {
