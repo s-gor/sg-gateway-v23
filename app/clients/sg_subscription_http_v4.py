@@ -5,6 +5,7 @@ import json
 from flask import Flask, Response, abort, jsonify, request
 
 from app.clients.qr import ClientQrError, build_qr_svg
+from app.clients.subscription_endpoint import endpoint_addresses, with_endpoint
 from app.clients.repository import get_client, get_device
 from app.clients.sg_subscription import (
     SG_SUBSCRIPTION_FORMAT,
@@ -67,7 +68,39 @@ def _device_json_url(client, device) -> str:
     return f"{url}?format=json" if url else ""
 
 
+def _selected_endpoint() -> tuple[str, str]:
+    mode = request.args.get("endpoint", "").strip().lower()
+    if mode in {"", "domain"}:
+        return "", ""
+    if mode not in {"ipv4", "ipv6"}:
+        abort(400, description="Unknown subscription endpoint")
+    host = endpoint_addresses().get(mode, "")
+    if not host:
+        abort(409, description="Requested address family is not configured")
+    return mode, host
+
+
+def _endpoint_url(url: str, mode: str) -> str:
+    if not url or not mode:
+        return url
+    return url + ("&" if "?" in url else "?") + "endpoint=" + mode
+
+
+def _selected_document(document: dict, endpoint: tuple[str, str]) -> dict:
+    mode, host = endpoint
+    return with_endpoint(document, mode, host) if mode else document
+
+
+def _endpoint_headers(response, document):
+    selected = document.get("endpoint")
+    if selected:
+        response.headers["X-SG-Subscription-Endpoint"] = selected["family"]
+        response.headers["X-SG-Subscription-Omitted"] = str(selected["omitted"])
+
+
 def _qr_response(url: str):
+    mode, _ = _selected_endpoint()
+    url = _endpoint_url(url, mode)
     if not url:
         abort(409)
     try:
@@ -83,19 +116,21 @@ def register_sg_subscription(app: Flask) -> None:
             client = get_client_by_subscription_token(token)
             if client is None or not client.enabled:
                 abort(404)
-            document = build_sg_subscription_document(client)
+            endpoint = _selected_endpoint()
+            document = _selected_document(build_sg_subscription_document(client), endpoint)
+            selected = {"document": document} if endpoint[0] else {}
             mode = request.args.get("format", "").strip().lower()
             if mode == "json":
                 body = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
                 response = Response(body, content_type="application/json; charset=utf-8")
             elif mode == "sg":
                 response = Response(
-                    build_sg_subscription_text(client),
+                    build_sg_subscription_text(client, **selected),
                     content_type="text/plain; charset=utf-8",
                 )
             else:
                 response = Response(
-                    build_compatible_subscription_body(client),
+                    build_compatible_subscription_body(client, **selected),
                     content_type="text/plain; charset=utf-8",
                 )
             summary = document.get("summary") or {}
@@ -107,6 +142,7 @@ def register_sg_subscription(app: Flask) -> None:
             response.headers["X-SG-Subscription-Devices"] = str(summary.get("devices", 0))
             response.headers["X-SG-Subscription-Profiles-Assigned"] = str(summary.get("profiles_assigned", 0))
             response.headers["X-SG-Subscription-Profiles-Ready"] = str(summary.get("profiles_ready", 0))
+            _endpoint_headers(response, document)
             return response
 
         app.add_url_rule(
@@ -121,8 +157,9 @@ def register_sg_subscription(app: Flask) -> None:
             client = get_client(client_id)
             if client is None:
                 abort(404)
-            universal_url = _universal_url(client)
-            native_url = _native_url(client)
+            endpoint = _selected_endpoint()
+            universal_url = _endpoint_url(_universal_url(client), endpoint[0])
+            native_url = _endpoint_url(_native_url(client), endpoint[0])
             if not universal_url:
                 return jsonify({
                     "ok": False,
@@ -140,8 +177,8 @@ def register_sg_subscription(app: Flask) -> None:
                 # Explicit names are the stable dual-format contract from 022.05 onward.
                 "universal_url": universal_url,
                 "native_url": native_url,
-                "json_url": _json_url(client),
-                "summary": build_sg_subscription_document(client)["summary"],
+                "json_url": _endpoint_url(_json_url(client), endpoint[0]),
+                "summary": _selected_document(build_sg_subscription_document(client), endpoint)["summary"],
             })
 
         app.add_url_rule(
@@ -189,21 +226,24 @@ def register_sg_subscription(app: Flask) -> None:
             device = _device_for_client(client, device_id)
             if device is None:
                 abort(404)
+            endpoint = _selected_endpoint()
             document = build_sg_device_subscription_document(client, device.id)
             if document is None:
                 abort(404)
+            document = _selected_document(document, endpoint)
+            selected = {"document": document} if endpoint[0] else {}
             mode = request.args.get("format", "").strip().lower()
             if mode == "json":
                 body = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
                 response = Response(body, content_type="application/json; charset=utf-8")
             elif mode == "sg":
                 response = Response(
-                    build_sg_device_subscription_text(client, device.id),
+                    build_sg_device_subscription_text(client, device.id, **selected),
                     content_type="text/plain; charset=utf-8",
                 )
             else:
                 response = Response(
-                    build_compatible_device_subscription_body(client, device.id),
+                    build_compatible_device_subscription_body(client, device.id, **selected),
                     content_type="text/plain; charset=utf-8",
                 )
             summary = document.get("summary") or {}
@@ -216,6 +256,7 @@ def register_sg_subscription(app: Flask) -> None:
             response.headers["X-SG-Subscription-Device"] = str(device.id)
             response.headers["X-SG-Subscription-Profiles-Assigned"] = str(summary.get("profiles_assigned", 0))
             response.headers["X-SG-Subscription-Profiles-Ready"] = str(summary.get("profiles_ready", 0))
+            _endpoint_headers(response, document)
             return response
 
         app.add_url_rule(
@@ -233,8 +274,9 @@ def register_sg_subscription(app: Flask) -> None:
             device = _device_for_client(client, device_id)
             if device is None:
                 abort(404)
-            universal_url = _device_universal_url(client, device)
-            native_url = _device_native_url(client, device)
+            endpoint = _selected_endpoint()
+            universal_url = _endpoint_url(_device_universal_url(client, device), endpoint[0])
+            native_url = _endpoint_url(_device_native_url(client, device), endpoint[0])
             if not universal_url:
                 return jsonify({"ok": False, "message": "Для устройства не включена SG Subscription"}), 409
             document = build_sg_device_subscription_document(client, device.id)
@@ -244,8 +286,8 @@ def register_sg_subscription(app: Flask) -> None:
                 "compat_url": universal_url,
                 "universal_url": universal_url,
                 "native_url": native_url,
-                "json_url": _device_json_url(client, device),
-                "summary": (document or {}).get("summary", {}),
+                "json_url": _endpoint_url(_device_json_url(client, device), endpoint[0]),
+                "summary": _selected_document(document, endpoint)["summary"] if document else {},
             })
 
         app.add_url_rule(
@@ -293,6 +335,7 @@ def register_sg_subscription(app: Flask) -> None:
         def template_context():
             return {
                 # Historical aliases stay intact so older patches keep working.
+                "sg_subscription_endpoint_addresses": endpoint_addresses,
                 "sg_subscription_url": _native_url,
                 "sg_subscription_compat_url": _universal_url,
                 # New UI must use these explicit names instead of guessing format.

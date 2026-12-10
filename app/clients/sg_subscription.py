@@ -343,9 +343,10 @@ def _ready_uri_lines(document: dict) -> list[str]:
     return lines
 
 
-def build_compatible_subscription_body(client: Client) -> str:
+def build_compatible_subscription_body(client: Client, *, document: dict | None = None) -> str:
     """Return the URI-only compatible Base64 subscription transport."""
-    document = build_sg_subscription_document(client)
+    if document is None:
+        document = build_sg_subscription_document(client)
     lines = _ready_uri_lines(document)
     decoded = "\n".join(lines)
     if decoded:
@@ -353,8 +354,9 @@ def build_compatible_subscription_body(client: Client) -> str:
     return base64.b64encode(decoded.encode("utf-8")).decode("ascii")
 
 
-def build_compatible_device_subscription_body(client: Client, device_id: int) -> str:
-    document = build_sg_device_subscription_document(client, device_id)
+def build_compatible_device_subscription_body(client: Client, device_id: int, *, document: dict | None = None) -> str:
+    if document is None:
+        document = build_sg_device_subscription_document(client, device_id)
     if document is None:
         return ""
     lines = _ready_uri_lines(document)
@@ -364,9 +366,10 @@ def build_compatible_device_subscription_body(client: Client, device_id: int) ->
     return base64.b64encode(decoded.encode("utf-8")).decode("ascii")
 
 
-def build_sg_subscription_text(client: Client) -> str:
+def build_sg_subscription_text(client: Client, *, document: dict | None = None) -> str:
     """Build the SG v1 human-readable envelope with URI and SG-CONFIG records."""
-    document = build_sg_subscription_document(client)
+    if document is None:
+        document = build_sg_subscription_document(client)
     summary = document["summary"]
     lines = [
         "# SG-SUBSCRIPTION/1",
@@ -407,8 +410,9 @@ def build_sg_subscription_text(client: Client) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build_sg_device_subscription_text(client: Client, device_id: int) -> str:
-    document = build_sg_device_subscription_document(client, device_id)
+def build_sg_device_subscription_text(client: Client, device_id: int, *, document: dict | None = None) -> str:
+    if document is None:
+        document = build_sg_device_subscription_document(client, device_id)
     if document is None:
         return ""
     summary = document["summary"]

@@ -6,6 +6,7 @@
     <strong>Подписки клиента</strong>
     <span>Два формата одной подписки.</span>
     <small>Универсальная — стандартные URI для совместимых клиентов. SG — расширенный формат для SG Client и SG Mobile, включая конфигурации AmneziaWG 3.1.</small>
+    {% if sg_subscription_endpoint_addresses is defined %}{% include "_sg_subscription_endpoint.html" %}{% endif %}
   </div>
 
   <div class="sg-subscription-format-grid" aria-label="Форматы подписки клиента">

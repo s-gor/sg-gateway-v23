@@ -120,6 +120,7 @@
           {% if device_subscription_universal and device_subscription_native %}
           <span>{{ display_name }} · два формата отдельной подписки.</span>
           <small>Содержит только профили этого устройства. Имя устройства сохраняется в профилях подписки.</small>
+          {% if sg_subscription_endpoint_addresses is defined %}{% include "_sg_subscription_endpoint.html" %}{% endif %}
           {% else %}
           <span>Подписка устройства недоступна.</span>
           {% endif %}
@@ -434,6 +435,31 @@
       } else {
         button.hidden = true;
       }
+    });
+
+    // Each subscription scope has its own selector. Update copy and QR together.
+    document.querySelectorAll('[data-sg-subscription-endpoint]').forEach(select => {
+      const section = select.closest('.sg-subscription-dual');
+      if (!section) return;
+      const buttons = Array.from(section.querySelectorAll('[data-copy-value]')).map(
+        element => [element, element.dataset.copyValue]
+      );
+      const images = Array.from(section.querySelectorAll('.dv16-qr img')).map(
+        element => [element, element.getAttribute('src')]
+      );
+      function selectedUrl(base) {
+        if (select.value === 'domain') return base;
+        return base + (base.includes('?') ? '&' : '?') + 'endpoint=' + encodeURIComponent(select.value);
+      }
+      select.addEventListener('change', () => {
+        buttons.forEach(([element, base]) => { element.dataset.copyValue = selectedUrl(base); });
+        images.forEach(([element, base]) => {
+          element.closest('details')?.removeAttribute('open');
+          element.src = selectedUrl(base);
+        });
+      });
+      // Browser history/form restoration must not disagree with the original QR.
+      select.value = 'domain';
     });
 
     document.querySelectorAll('[data-copy-value]').forEach(button => {

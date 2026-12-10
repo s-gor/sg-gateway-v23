@@ -156,3 +156,22 @@
     flex: 1 1 auto;
   }
 }
+
+
+.sg-subscription-endpoint {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: .82rem;
+}
+.sg-subscription-endpoint select {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}
+.sg-subscription-endpoint small {
+  color: var(--sg-muted);
+  font-size: .78rem;
+  line-height: 1.4;
+}
