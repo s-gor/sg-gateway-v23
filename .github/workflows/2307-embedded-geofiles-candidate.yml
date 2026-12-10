@@ -1,8 +1,8 @@
-name: SG-Gateway 23.07 restore HTTPS reconnection (lab candidate)
+name: SG-Gateway 23.07 subscription endpoint (lab candidate)
 
 on:
   push:
-    branches: [feature/2307-restore-https-reconnect-20261209]
+    branches: [feature/2307-subscription-endpoint-family-20261210]
   workflow_dispatch:
 
 permissions:
@@ -83,12 +83,12 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.091226-RESTORE-HTTPS-FIX1-LAB.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.101226-IPFAMILY-LAB.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4
         with:
-          name: SG-Gateway-23.07-restore-https-fix1-lab
+          name: SG-Gateway-23.07-ipfamily-lab
           path: |
             ${{ runner.temp }}/sg2307-out/*.run
             ${{ runner.temp }}/sg2307-out/*SHA256.txt
@@ -171,7 +171,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SG-Gateway-23.07-embedded-geofiles-regressions
+          name: SG-Gateway-23.07-ipfamily-regressions
           path: ${{ runner.temp }}/sg2307-full-tests.txt
           if-no-files-found: ignore
   base-regressions:
@@ -206,7 +206,7 @@ jobs:
       - name: Fetch exact RUN from this build
         uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-restore-https-fix1-lab
+          name: SG-Gateway-23.07-ipfamily-lab
           path: /home/runner/sg2307-lab
       - name: Clean install on disposable Ubuntu VM
         run: |
@@ -434,7 +434,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-restore-https-fix1-lab
+          name: SG-Gateway-23.07-ipfamily-lab
           path: ${{ runner.temp }}/sg2307-two-input
       - name: Two real isolated Ubuntu gateways, Routing and Cascade, both OS reboots
         run: |
@@ -455,7 +455,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-restore-https-fix1-lab
+          name: SG-Gateway-23.07-ipfamily-lab
           path: ${{ runner.temp }}/sg2307-minimal-input
       - name: Untouched official Ubuntu Minimal 26.04, dependency comparison and full real install
         run: |
@@ -474,7 +474,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-restore-https-fix1-lab
+          name: SG-Gateway-23.07-ipfamily-lab
           path: /home/runner/sg2307-warp-lab
       - name: Install exact candidate and verify real WARP lifecycle
         run: |
@@ -503,7 +503,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SG-Gateway-23.07-restore-https-fix1-lab
+          name: SG-Gateway-23.07-ipfamily-lab
           path: /home/runner/restore-lab
       - name: Validate exact restore HTTPS FIX1 artifact and clean install
         run: |
