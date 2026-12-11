@@ -83,7 +83,7 @@ jobs:
           export SG_GATEWAY_BUILD_TMPDIR="$RUNNER_TEMP/sg2307-buildtmp"
           export SG_GATEWAY_RUN_TMPDIR="$RUNNER_TEMP/sg2307-runtmp"
           cd "$RUNNER_TEMP/sg2307-src"
-          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.111226-IPV6-LAB.run"
+          bash build-run.sh "$RUNNER_TEMP/sg2307-out/SG-Gateway-0.1.0-023.07.111226-IPV6-NAIVE-LAB.run"
           cp 2307-BUILD-PROVENANCE.json "$RUNNER_TEMP/sg2307-out/"
       - name: Upload source-built candidate (not a production release)
         uses: actions/upload-artifact@v4

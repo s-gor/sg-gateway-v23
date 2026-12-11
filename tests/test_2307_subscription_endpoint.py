@@ -1,14 +1,14 @@
 import base64
 import json
 from types import SimpleNamespace
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from flask import Flask
 
 from app.clients import sg_subscription as sg
 from app.clients import sg_subscription_http_v4 as http
-from app.clients.subscription_endpoint import with_endpoint
+from app.clients.subscription_endpoint import naive_ipv6_uri, with_endpoint
 
 HOST6 = "2a01:cb15:569:700::1234"
 HOST4 = "1.2.3.4"
@@ -43,13 +43,22 @@ def test_explicit_address_changes_only_dial_endpoint(family, host):
     original = document()
     changed = with_endpoint(original, family, host)
     assert original == document()
-    assert changed["summary"]["profiles_ready"] == 8
-    assert changed["endpoint"]["omitted"] == 1
+    assert changed["summary"]["profiles_ready"] == (9 if family == "ipv6" else 8)
+    assert changed["endpoint"]["omitted"] == (0 if family == "ipv6" else 1)
     profiles = {p["id"]: p for p in changed["devices"][0]["profiles"]}
     for key, uri in URIS.items():
         profile = profiles[key]
         if key == "naiveproxy":
-            assert not profile["ready"] and "uri" not in profile
+            if family == "ipv4":
+                assert not profile["ready"] and "uri" not in profile
+            else:
+                assert profile["ready"]
+                old, new = urlsplit(uri), urlsplit(profile["uri"])
+                assert new.hostname == HOST6
+                assert (new.scheme, new.username, new.password, new.port, new.path, new.fragment) == (
+                    old.scheme, old.username, old.password, old.port, old.path, old.fragment
+                )
+                assert parse_qs(new.query) == {"sni": ["vpn.example"]}
             continue
         old, new = urlsplit(uri), urlsplit(profile["uri"])
         assert new.hostname == host
@@ -94,16 +103,21 @@ def test_all_feed_formats_and_legacy(app, suffix):
     result = client.get(path + "?format=json&endpoint=ipv6")
     assert result.status_code == 200
     assert result.headers["X-SG-Subscription-Endpoint"] == "ipv6"
-    assert result.get_json()["summary"]["profiles_ready"] == 8
+    assert result.get_json()["summary"]["profiles_ready"] == 9
+    assert result.get_json()["endpoint"]["omitted"] == 0
     native = client.get(path + "?format=sg&endpoint=ipv6").get_data(as_text=True)
     assert f"@[{HOST6}]:443" in native
-    assert "naive+https" not in native
+    naive = next(line for line in native.splitlines() if line.startswith("naive+https://"))
+    assert urlsplit(naive).hostname == HOST6
+    assert parse_qs(urlsplit(naive).query)["sni"] == ["vpn.example"]
     marker = next(line for line in native.splitlines() if line.startswith("# SG-CONFIG "))
     data = json.loads(marker.removeprefix("# SG-CONFIG "))["data"]
     assert f"Endpoint = [{HOST6}]:443" in base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)).decode()
     compatible = base64.b64decode(client.get(path + "?endpoint=ipv6").data).decode()
     assert f"@[{HOST6}]:443" in compatible
-    assert "naive+https" not in compatible
+    naive = next(line for line in compatible.splitlines() if line.startswith("naive+https://"))
+    assert urlsplit(naive).hostname == HOST6
+    assert parse_qs(urlsplit(naive).query)["sni"] == ["vpn.example"]
     assert "naive+https" in base64.b64decode(client.get(path).data).decode()
     assert client.get(path + "?endpoint=anything").status_code == 400
     assert client.get("/sg/sub/v1/unknown?endpoint=ipv6").status_code == 404
@@ -145,3 +159,41 @@ def test_existing_ipv4_subscription_links_remain_valid(app):
     assert response.status_code == 200
     assert response.headers["X-SG-Subscription-Endpoint"] == "ipv4"
     assert response.get_json()["summary"]["profiles_ready"] == 8
+
+@pytest.mark.parametrize("scheme", ["naive+https", "naive+quic"])
+def test_naive_ipv6_keeps_credentials_port_fragment_and_query(scheme):
+    original = f"{scheme}://user:p%40ss@vpn.example:8447?extra-headers=X-Test%3Aone%20two#label%20A"
+    changed = naive_ipv6_uri(original, HOST6)
+    assert changed == (
+        f"{scheme}://user:p%40ss@[{HOST6}]:8447?extra-headers=X-Test%3Aone%20two&sni=vpn.example#label%20A"
+    )
+
+
+def test_naive_ipv6_preserves_explicit_sni():
+    original = "naive+https://u:p@vpn.example:443?sni=cert.example&padding=1#name"
+    assert naive_ipv6_uri(original, HOST6) == (
+        f"naive+https://u:p@[{HOST6}]:443?sni=cert.example&padding=1#name"
+    )
+
+
+@pytest.mark.parametrize("uri", [
+    "naive+https://u:p@1.2.3.4:443",
+    "naive+https://u:p@vpn.example:443?sni=1.2.3.4",
+    "naive+https://u:p@vpn.example:443?sni=",
+    "naive+https://u:p@vpn.example:443?sni=good.example&sni=bad.example",
+    "naive+https://u:p@vpn.example:443?sni=bad%20name",
+])
+def test_naive_ipv6_invalid_tls_name_fails_closed(uri):
+    with pytest.raises(ValueError):
+        naive_ipv6_uri(uri, HOST6)
+
+
+def test_invalid_naive_does_not_remove_other_ipv6_profiles():
+    original = document()
+    naive = next(p for p in original["devices"][0]["profiles"] if p["id"] == "naiveproxy")
+    naive["uri"] = "naive+https://u:p@1.2.3.4:443"
+    result = with_endpoint(original, "ipv6", HOST6)
+    assert result["summary"]["profiles_ready"] == 8
+    assert result["endpoint"]["omitted"] == 1
+    omitted = next(p for p in result["devices"][0]["profiles"] if p["id"] == "naiveproxy")
+    assert not omitted["ready"] and omitted["endpoint_unavailable"] and "uri" not in omitted
