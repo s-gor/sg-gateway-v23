@@ -133,8 +133,7 @@ def test_shared_non_xray_ingress_is_forced_to_cascade4(monkeypatch):
 def test_naiveproxy_render_uses_shared_routing_with_or_without_cascade(tmp_path, monkeypatch):
     state = tmp_path / "cascade.json"
     monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(state))
-    settings = 
-{
+    settings = {
         "port": 10447,
         "domain": "example.com",
         "certificate_path": "/tmp/fullchain.pem",
