@@ -568,44 +568,11 @@ def _cascade_ingress_refresh() -> HostCommandResult:
                 payload={"split": split},
             )
 
-        naive_state = Path("/var/lib/sg-gateway/naiveproxy/state.json")
-        naive_refreshed = False
-        if naive_state.is_file():
-            from app.naiveproxy.runtime import (
-                NaiveProxySettings,
-                NaiveProxyUser,
-                validate_runtime,
-                write_runtime,
-            )
-
-            raw = json.loads(naive_state.read_text(encoding="utf-8"))
-            settings_raw = raw.get("settings") if isinstance(raw, dict) else None
-            users_raw = raw.get("users") if isinstance(raw, dict) else None
-            if isinstance(settings_raw, dict) and isinstance(users_raw, list):
-                settings = NaiveProxySettings(**settings_raw)
-                users = [
-                    NaiveProxyUser(**item)
-                    for item in users_raw
-                    if isinstance(item, dict)
-                ]
-                write_runtime(settings, users)
-                validate_runtime()
-                prepare_planned_restart("sg-gateway-naiveproxy.service")
-                restart = subprocess.run(
-                    ["systemctl", "restart", "sg-gateway-naiveproxy.service"],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                    timeout=90,
-                )
-                if restart.returncode != 0:
-                    return HostCommandResult(
-                        command=command,
-                        status="error",
-                        message=(restart.stderr or restart.stdout or "NaiveProxy restart failed").strip(),
-                        payload={"split": split},
-                    )
-                naive_refreshed = True
+        # Production hostd state records a user count, not credential objects.
+        # Use the same guarded DB-backed renderer as normal client application.
+        # The shared Xray policy can change without restarting Caddy again.
+        from sg_hostd import naiveproxy_runtime
+        naive_refreshed = naiveproxy_runtime.refresh_shared_routing()
 
         unit = "sg-gateway-cascade-awg-ingress.service"
         enable = subprocess.run(

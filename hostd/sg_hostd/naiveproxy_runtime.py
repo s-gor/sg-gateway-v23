@@ -23,8 +23,9 @@ DEFAULT_PORT = 10447
 XHTTP_TLS_INTERNAL_PORT = 10445
 XHTTP_TLS_DEFAULT_PATH = "/sg-xhttp-tls"
 PLACEHOLDER_HTTP_INTERNAL_PORT = 10446
-CASCADE_STATE_PATH = Path("/var/lib/sg-gateway/cascade.json")
-CASCADE_SOCKS_PORT = 10490
+# The common Xray Routing ingress applies the configured Direct/WARP/Cascade
+# policy, including domain blocks and strict IPv4/IPv6 family gates.
+ROUTING_UPSTREAM = "socks5://127.0.0.1:10492"
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 PASSWORD_RE = re.compile(r"^[A-Za-z0-9._~-]{16,256}$")
 
@@ -166,30 +167,14 @@ def _validate(settings: dict) -> None:
         raise RuntimeError("NaiveProxy runtime is not installed")
 
 
-def _cascade_upstream() -> str:
-    try:
-        payload = json.loads(CASCADE_STATE_PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError, json.JSONDecodeError):
-        return ""
-    if not isinstance(payload, dict) or not payload.get("enabled"):
-        return ""
-    active = str(payload.get("active_channel") or "").strip()
-    channels = payload.get("channels")
-    if not active or not isinstance(channels, dict):
-        return ""
-    channel = channels.get(active)
-    if not isinstance(channel, dict) or not channel.get("ready"):
-        return ""
-    return f"socks5://127.0.0.1:{CASCADE_SOCKS_PORT}"
-
-
 def _render(settings: dict, users: list[dict]) -> str:
     auth = "\n".join(
         f"        basic_auth {item['username']} {item['password']}" for item in users
     )
     order = "    order forward_proxy before reverse_proxy\n" if users else ""
-    cascade = _cascade_upstream()
-    upstream = f"        upstream {cascade}\n" if cascade else ""
+    # Never choose Cascade independently or omit the upstream: both would
+    # bypass the single authoritative Routing policy in Xray.
+    upstream = f"        upstream {ROUTING_UPSTREAM}\n"
     proxy = (
         "    forward_proxy {\n"
         + auth
@@ -461,6 +446,32 @@ def sync() -> dict:
         "port": settings["port"],
         "users": len(users),
     }
+
+
+def refresh_shared_routing() -> bool:
+    """Migrate an existing legacy Caddyfile via the guarded DB-backed sync.
+
+    Normal Routing/WARP/Cascade changes take effect in Xray, so a correctly
+    configured Caddy instance need not restart. Never read credentials from
+    the old state.json schema: production state stores only a user count.
+    A dormant installation without a Caddyfile is left untouched.
+    """
+    if not CONFIG_PATH.is_file():
+        return False
+    lines = [line.strip() for line in CONFIG_PATH.read_text(encoding="utf-8").splitlines()]
+    proxies = lines.count("forward_proxy {")
+    upstreams = [line for line in lines if line.startswith("upstream ")]
+    if (proxies == 0 and not upstreams) or (
+        proxies == 1 and upstreams == [f"upstream {ROUTING_UPSTREAM}"]
+    ):
+        return False
+    from app.cascade.service_control import prepare_planned_restart
+
+    prepare_planned_restart(SERVICE)
+    result = sync()
+    if not result.get("ok"):
+        raise RuntimeError("NaiveProxy shared Routing migration failed")
+    return True
 
 
 def rollback(restart: bool = True) -> dict:
