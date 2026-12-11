@@ -90,11 +90,32 @@ def test_naiveproxy_routes_through_shared_routing_upstream():
     assert "upstream socks5://127.0.0.1:10492" in source
 
 
-def test_hostd_refreshes_naiveproxy_when_runtime_exists():
+def test_hostd_refreshes_naiveproxy_when_runtime_exists(tmp_path, monkeypatch):
+    from sg_hostd import naiveproxy_runtime
+    from app.cascade import service_control
+
     source = (ROOT / "hostd/sg_hostd/commands.py").read_text(encoding="utf-8")
-    assert 'Path("/var/lib/sg-gateway/naiveproxy/state.json")' in source
-    assert "NaiveProxySettings" in source
-    assert '["systemctl", "restart", "sg-gateway-naiveproxy.service"]' in source
+    start = source.index("def _cascade_ingress_refresh")
+    end = source.index("def _cascade_service", start)
+    assert "naiveproxy_runtime.refresh_shared_routing()" in source[start:end]
+
+    cfg = tmp_path / "Caddyfile"
+    monkeypatch.setattr(naiveproxy_runtime, "CONFIG_PATH", cfg)
+    calls = []
+    monkeypatch.setattr(service_control, "prepare_planned_restart", lambda unit: calls.append(unit))
+
+    def sync():
+        calls.append("sync")
+        cfg.write_text("forward_proxy {\n    upstream socks5://127.0.0.1:10492\n}\n")
+        return {"ok": True}
+
+    monkeypatch.setattr(naiveproxy_runtime, "sync", sync)
+    assert naiveproxy_runtime.refresh_shared_routing() is False
+    cfg.write_text("forward_proxy {\n    upstream socks5://127.0.0.1:10490\n}\n")
+    assert naiveproxy_runtime.refresh_shared_routing() is True
+    assert calls == ["sg-gateway-naiveproxy.service", "sync"]
+    assert naiveproxy_runtime.refresh_shared_routing() is False
+    assert calls == ["sg-gateway-naiveproxy.service", "sync"]
 
 def test_client_xray_renderer_preserves_shared_cascade_ingress_rule():
     source = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")

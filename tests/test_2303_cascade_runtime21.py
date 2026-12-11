@@ -130,22 +130,28 @@ def test_shared_non_xray_ingress_is_forced_to_cascade4(monkeypatch):
     }
 
 
-def test_naiveproxy_render_adds_cascade_socks_upstream(monkeypatch):
-    monkeypatch.setattr(
-        naiveproxy_runtime,
-        "_cascade_upstream",
-        lambda: "socks5://127.0.0.1:10490",
-    )
-    body = naiveproxy_runtime._render(
-        {
-            "port": 10447,
-            "domain": "example.com",
-            "certificate_path": "/tmp/fullchain.pem",
-            "private_key_path": "/tmp/privkey.pem",
-        },
-        [{"username": "user", "password": "password123456789"}],
-    )
-    assert "upstream socks5://127.0.0.1:10490" in body
+def test_naiveproxy_render_uses_shared_routing_with_or_without_cascade(tmp_path, monkeypatch):
+    state = tmp_path / "cascade.json"
+    monkeypatch.setenv("SG_GATEWAY_CASCADE_STATE_PATH", str(state))
+    settings = 
+{
+        "port": 10447,
+        "domain": "example.com",
+        "certificate_path": "/tmp/fullchain.pem",
+        "private_key_path": "/tmp/privkey.pem",
+    }
+    users = [{"username": "user", "password": "password123456789"}]
+    expected = f"upstream socks5://127.0.0.1:{routing_runtime.SHARED_ROUTING_SOCKS_PORT}"
+    for enabled in (False, True):
+        state.write_text(json.dumps({
+            "enabled": enabled, "active_channel": "reality_tcp",
+            "channels": {"reality_tcp": {"ready": True}},
+        }), encoding="utf-8")
+        body = naiveproxy_runtime._render(settings, users)
+        assert [line.strip() for line in body.splitlines() if line.strip().startswith("upstream ")] == [expected]
+        assert "10490" not in body
+        assert "basic_auth user password123456789" in body
+        assert "probe_resistance" in body
 
 
 def test_singbox_sidecar_loads_cronet_library_path():
