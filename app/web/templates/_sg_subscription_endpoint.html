@@ -3,8 +3,7 @@
   <span>Адрес подключения в профилях</span>
   <select data-sg-subscription-endpoint aria-label="Адрес подключения в профилях">
     <option value="domain">Стандартный (домен)</option>
-    <option value="ipv4"{% if not endpoint_addresses.ipv4 %} disabled{% endif %}>IPv4</option>
     <option value="ipv6"{% if not endpoint_addresses.ipv6 %} disabled{% endif %}>IPv6</option>
   </select>
-  <small>IPv4 и IPv6 меняют только адрес подключения. NaiveProxy доступен в стандартной подписке.</small>
+  <small>IPv6 меняет только адрес подключения. NaiveProxy доступен в стандартной подписке.</small>
 </label>

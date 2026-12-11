@@ -122,3 +122,26 @@ def test_qr_same_feed_as_copy(app, scope, suffix):
 def test_unavailable_family_not_silently_downgraded(app, monkeypatch):
     monkeypatch.setattr(http, "endpoint_addresses", lambda: {"ipv4": HOST4, "ipv6": ""})
     assert app.test_client().get("/sg/sub/v1/sg1_test?endpoint=ipv6").status_code == 409
+
+
+@pytest.mark.parametrize("ipv6", [HOST6, ""])
+def test_endpoint_selector_has_only_standard_and_ipv6(ipv6):
+    from pathlib import Path
+    from jinja2 import Environment, FileSystemLoader
+
+    root = Path(__file__).resolve().parents[1]
+    env = Environment(loader=FileSystemLoader(root / "app/web/templates"))
+    html = env.get_template("_sg_subscription_endpoint.html").render(
+        sg_subscription_endpoint_addresses=lambda: {"ipv4": HOST4, "ipv6": ipv6},
+    )
+    assert html.count("<option ") == 2
+    assert 'value="domain"' in html
+    assert 'value="ipv4"' not in html
+    assert ('value="ipv6" disabled' in html) == (not ipv6)
+
+
+def test_existing_ipv4_subscription_links_remain_valid(app):
+    response = app.test_client().get("/sg/sub/v1/sg1_test?format=json&endpoint=ipv4")
+    assert response.status_code == 200
+    assert response.headers["X-SG-Subscription-Endpoint"] == "ipv4"
+    assert response.get_json()["summary"]["profiles_ready"] == 8
