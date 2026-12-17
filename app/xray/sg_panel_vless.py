@@ -175,7 +175,7 @@ def xhttp_reality_link(
         )
         extra = f"&extra={quote(extra_json, safe='')}"
     query = (
-        f"encryption={encrypted}&flow={REALITY_TCP_FLOW}"
+        f"encryption={encrypted}"
         "&type=xhttp&security=reality"
         f"&pbk={quote(str(public_key), safe='-_')}"
         f"&fp={fp}&sni={quote(str(server_name), safe='')}"
