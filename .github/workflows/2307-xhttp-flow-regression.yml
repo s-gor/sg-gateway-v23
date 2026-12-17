@@ -1,0 +1,31 @@
+name: SG-Gateway 23.07 XHTTP Vision flow regression
+on:
+  push:
+    branches:
+      - fix/2307-xhttp-flow-fingerprint-20261217
+  pull_request:
+    paths:
+      - app/xray/sg_panel_vless.py
+      - app/clients/exports.py
+      - app/xray/profiles.py
+      - hostd/sg_hostd/client_runtime.py
+      - tests/test_2307_xhttp_flow_isolation.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  xhttp-flow-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Validate Python syntax
+        run: python -m py_compile app/xray/sg_panel_vless.py app/xray/profiles.py app/clients/exports.py hostd/sg_hostd/client_runtime.py
+      - name: Run regression
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q tests/test_2307_xhttp_flow_isolation.py tests/test_client_exports.py
