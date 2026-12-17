@@ -446,7 +446,8 @@ def _rewrite_xhttp_link(body: str, profile_id: str, config: dict) -> str:
     rewritten: list[tuple[str, str]] = []
     mode_seen = False
     for key, value in pairs:
-        if key == "extra":
+        if key in {"extra", "flow"}:
+            # Vision belongs to RAW/TCP; never propagate legacy flow to XHTTP.
             continue
         if profile_id == "xhttp_reality" and key == "mode":
             value = "stream-one"
@@ -605,7 +606,6 @@ def build_xray_profile_link(
             query_values = {
                     "type": "xhttp",
                     "security": "tls",
-                    "flow": REALITY_TCP_FLOW,
                     "encryption": vless_encryption,
                     "fp": fingerprint,
                     "sni": domain,
