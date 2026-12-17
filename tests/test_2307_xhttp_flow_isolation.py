@@ -50,3 +50,13 @@ def test_xhttp_legacy_link_rewriter_removes_vision() -> None:
     source = (ROOT / "app/clients/exports.py").read_text(encoding="utf-8")
     section = source.split("def _rewrite_xhttp_link(", 1)[1].split("def build_xray_profile_link(", 1)[0]
     assert 'key in {"extra", "flow"}' in section
+
+
+def test_server_inbound_assignment_separates_tcp_and_xhttp() -> None:
+    source = (ROOT / "hostd/sg_hostd/client_runtime.py").read_text(encoding="utf-8")
+    start = source.index('            elif profile_id == "reality_tcp":')
+    end = source.index('    sniffing = {', start)
+    section = source[start:end]
+    assert '"flow": REALITY_TCP_FLOW' in section
+    assert 'elif profile_id in {"reality_tcp", "xhttp_reality", "xhttp_tls"}' not in section
+    assert 'grouped[profile_id].append({"id": user_id, "email": email})' in section
