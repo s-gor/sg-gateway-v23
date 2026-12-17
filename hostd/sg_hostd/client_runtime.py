@@ -1056,7 +1056,8 @@ def _render_xray_config(rows) -> str:
                 grouped[profile_id].append(
                     {"auth": str(config.get("hysteria_auth") or user_id), "email": email, "level": 0}
                 )
-            elif profile_id in {"reality_tcp", "xhttp_reality", "xhttp_tls"}:
+            elif profile_id == "reality_tcp":
+                # Vision is a RAW/TCP flow, not an XHTTP transport setting.
                 grouped[profile_id].append(
                     {"id": user_id, "email": email, "flow": REALITY_TCP_FLOW}
                 )
