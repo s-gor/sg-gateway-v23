@@ -43,6 +43,10 @@ jobs:
           grep -q '^Xray 26.12.22 ' "$RUNNER_TEMP/xray-version.txt"
           printf '{"log":{"loglevel":"warning"},"inbounds":[],"outbounds":[{"protocol":"freedom","tag":"direct"}]}\n' > "$RUNNER_TEMP/empty.json"
           "$RUNNER_TEMP/xray-new/xray" run -test -config "$RUNNER_TEMP/empty.json"
+      - name: Verify isolated lab staging script and TURN generator syntax
+        run: |
+          bash -n deploy/xray-261222-lab-stage.sh
+          python -m py_compile app/xray/turn_lab.py
       - name: Validate compatibility tests
         run: |
           python -m pip install -r requirements-dev.txt
