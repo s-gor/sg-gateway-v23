@@ -43,6 +43,10 @@ jobs:
           grep -q '^Xray 26.12.22 ' "$RUNNER_TEMP/xray-version.txt"
           printf '{"log":{"loglevel":"warning"},"inbounds":[],"outbounds":[{"protocol":"freedom","tag":"direct"}]}\n' > "$RUNNER_TEMP/empty.json"
           "$RUNNER_TEMP/xray-new/xray" run -test -config "$RUNNER_TEMP/empty.json"
+          SG_TURN_USERNAME=lab-user SG_TURN_PASSWORD=lab-password \
+            python -m app.xray.turn_lab --input "$RUNNER_TEMP/empty.json" \
+            --output "$RUNNER_TEMP/turn-lab.json" --outbound-tag direct --server turn.example.com:3478
+          "$RUNNER_TEMP/xray-new/xray" run -test -config "$RUNNER_TEMP/turn-lab.json"
       - name: Verify isolated lab staging script and TURN generator syntax
         run: |
           bash -n deploy/xray-261222-lab-stage.sh
