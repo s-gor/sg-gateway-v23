@@ -1,0 +1,25 @@
+{
+  "format": "sg-gateway-2307-xray-lab-v1",
+  "status": "laboratory-only; not production-enabled",
+  "upstream_release": "v26.12.22",
+  "upstream_commit": "cb0b20e",
+  "platform": "linux/amd64",
+  "asset": "Xray-linux-64.zip",
+  "source_url": "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-64.zip",
+  "sha256": "70d9c5eaee8950b117c1a00ee118ae1e65d3bfd4217c7447a4b37b0cb9d7d34e",
+  "sha256_provenance": "Verified 2026-12-24 in GitHub Actions against GitHub upstream release asset metadata digest",
+  "runtime_version": "Xray 26.12.22",
+  "turn": {
+    "enabled_by_default": false,
+    "transport": "udp",
+    "mode": "finalmask.udp mask",
+    "requires": "external authorized TURN relay and credentials",
+    "limitation": "no TURN TCP/TLS, server-side TURN or dual-stack relay"
+  },
+  "safety": [
+    "Existing /usr/local/bin/xray unchanged",
+    "No live configs modified by turn_lab.py",
+    "No automatic restart or migration",
+    "Full reality/cascade service regression and external TURN end-to-end pending"
+  ]
+}
