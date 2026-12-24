@@ -46,7 +46,7 @@ jobs:
       - name: Validate compatibility tests
         run: |
           python -m pip install -r requirements-dev.txt
-          PYTHONPATH="$PWD:$PWD/hostd" python -m pytest -q tests/test_2307_xhttp_flow_isolation.py tests/test_client_exports.py
+          PYTHONPATH="$PWD:$PWD/hostd" python -m pytest -q tests/test_2307_xhttp_flow_isolation.py tests/test_client_exports.py tests/test_2307_xray_261222_turn_lab.py
       - name: Publish attestation and archive for gated LAB
         uses: actions/upload-artifact@v4
         with:
