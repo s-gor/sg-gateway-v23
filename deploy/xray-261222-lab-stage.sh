@@ -7,7 +7,7 @@ umask 077
 VERSION='26.12.22'
 SHA256='70d9c5eaee8950b117c1a00ee118ae1e65d3bfd4217c7447a4b37b0cb9d7d34e'
 URL='https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-64.zip'
-MODE="\${1:---verify}"
+MODE="${1:---verify}"
 
 say() { printf '[SG-Gateway Xray 26.12.22 LAB] %s\n' "$*"; }
 fail() { say "ERROR: $*" >&2; exit 1; }
@@ -22,7 +22,7 @@ require_host() {
 }
 resolve_config() {
   local candidate
-  for candidate in "\${SG_XRAY_CONFIG_PATH:-}" /usr/local/etc/xray/config.json /etc/xray/config.json; do
+  for candidate in "${SG_XRAY_CONFIG_PATH:-}" /usr/local/etc/xray/config.json /etc/xray/config.json; do
     if [[ -n "$candidate" && -f "$candidate" ]]; then
       printf '%s\n' "$candidate"
       return 0
@@ -43,7 +43,7 @@ stage() {
   verify
   local cfg dir zip candidate
   cfg="$(resolve_config)"
-  dir="$(mktemp -d "\${TMPDIR:-/tmp}/sg-gateway-xray-261222.XXXXXXXX")"
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/sg-gateway-xray-261222.XXXXXXXX")"
   zip="$dir/Xray-linux-64.zip"
   candidate="$dir/xray"
   say 'Downloading exact upstream release...'
@@ -59,7 +59,7 @@ stage() {
   [[ "$version" == "Xray $VERSION "* ]] || fail "Unexpected version: $version"
   say "Candidate: $version"
   # Candidate config test, no live changes; log remains private.
-  if ! XRAY_LOCATION_ASSET="\${XRAY_LOCATION_ASSET:-/usr/local/share/xray}" \
+  if ! XRAY_LOCATION_ASSET="${XRAY_LOCATION_ASSET:-/usr/local/share/xray}" \
       "$candidate" run -test -config "$cfg" >"$dir/config-test.log" 2>&1; then
     fail "Candidate rejected config; details in $dir/config-test.log (mode 0600). No production change"
   fi
